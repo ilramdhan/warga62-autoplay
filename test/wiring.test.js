@@ -18,10 +18,10 @@ test('planner terpasang: policyFlags & roomPreset terisi (grind + pencapaian akt
 test('pencapaian mati + tanpa auto room: flag kosong, akses tetap aman', () => {
   const cfg = cfgOf({
     achievements: { enabled: false },
-    room: { autoByAchievement: false, access: 'publik' },
+    room: { autoByAchievement: false, access: 'umum' },
   });
   assert.deepEqual(cfg.policyFlags, {});
-  assert.equal(cfg.roomPreset.access, 'privat', 'akses publik dijepit ke privat');
+  assert.equal(cfg.roomPreset.access, 'privat', 'akses tak dikenal dijepit ke privat');
 });
 
 test('Ronde: roomPreset punya rounds; Survival: rounds null', () => {

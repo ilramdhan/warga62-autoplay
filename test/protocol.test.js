@@ -25,7 +25,7 @@ test('filterHostMessage: config dinormalisasi, kunci tak dikenal dibuang, galat 
   const r = filterHostMessage({
     source: 'w62-host',
     type: 'config',
-    config: { myName: 'A', enabled: 'true', evil: 'x', __proto__: { polluted: true }, room: { access: 'publik' } },
+    config: { myName: 'A', enabled: 'true', evil: 'x', __proto__: { polluted: true }, room: { access: 'umum' } },
   });
   assert.equal(r.type, 'config');
   assert.equal(r.config.enabled, true);

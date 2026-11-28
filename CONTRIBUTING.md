@@ -55,14 +55,12 @@ Hapus data pribadi yang tidak perlu dari log sebelum mengunggahnya. Jangan perna
 Pull request berikut akan ditolak:
 
 - Fitur anti-deteksi, misalnya spoofing fingerprint, penyamaran user-agent, atau gerakan mouse palsu.
-- Fitur untuk bergabung ke room publik atau membuat room publik.
 - Prediksi RNG, misalnya membaca `game.seed`, `game.rng`, atau state acak lain untuk memprediksi dadu atau kartu.
 
-Selain itu, patuhi seluruh [aturan integritas game](.claude/rules/game-integrity.md). Aksi hanya boleh lewat UI, room selalu Privat atau Teman, dan chat otomatis hanya di room yang dibuat sendiri. Bagian "Gunakan dengan bijak" di README juga tidak boleh dihapus.
+Selain itu, patuhi seluruh [aturan integritas game](.claude/rules/game-integrity.md). Aksi hanya boleh lewat UI, dan chat otomatis hanya di room yang dibuat sendiri. Bagian "Gunakan dengan bijak" di README juga tidak boleh dihapus.
 
 ## Pull request
 
 - Isi seluruh bagian template pull request.
 - Pastikan `npm run check` lolos di lokal.
 - Perbarui dokumentasi dan tambahkan entri di `CHANGELOG.md` pada bagian `[Unreleased]` jika perilaku berubah.
-- Uji hanya di game sungguhan dengan akun milik sendiri di room privat.

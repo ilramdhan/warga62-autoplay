@@ -81,7 +81,7 @@ export default [
     rules,
   },
   {
-    files: ['src/runner/**/*.js', 'scripts/**/*.js', 'test/**/*.js', '*.js'],
+    files: ['src/runner/**/*.js', 'scripts/**/*.js', 'test/**/*.js', 'sim/**/*.js', '*.js'],
     languageOptions: { ecmaVersion: 2023, sourceType: 'module', globals: { ...node, ...browser } },
     rules,
   },

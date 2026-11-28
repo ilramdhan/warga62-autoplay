@@ -7,13 +7,14 @@ import { createLogger } from './log.js';
 import { createEngine } from './engine.js';
 import { planAchievements } from './strategy/index.js';
 import { ACHIEVEMENTS } from './data/achievements.js';
+import { safeAccess } from './handlers/util.js';
 
 const ROUND_FOR = (r) => (r <= 10 ? 10 : r <= 15 ? 15 : 20);
 
 /** roomPreset dasar dari cfg.room (tanpa pencapaian): akses dijepit, rounds hanya untuk Ronde. */
 function baseRoomPreset(room = {}) {
   const preset = { ...room };
-  preset.access = room.access === 'teman' ? 'teman' : 'privat';
+  preset.access = safeAccess(room.access);
   preset.rounds = room.mode === 'ronde' ? ROUND_FOR(room.rounds ?? 15) : null;
   return preset;
 }

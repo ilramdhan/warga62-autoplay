@@ -168,7 +168,7 @@
                 data-err-path="accounts"
                 autocomplete="off"
                 spellcheck="false"
-                placeholder="nick baru"
+                placeholder="nick baru (boleh banyak: a, b, c)"
               />
               <button type="button" id="add-account" class="btn">Tambah</button>
             </div>
@@ -230,18 +230,23 @@
             ><input type="checkbox" data-path="autoStart" /> Mulai game otomatis (Mulai main / Mulai lagi), juga saat
             guest dipindahi kursi host oleh game</label
           >
+          <label class="check"
+            ><input type="checkbox" data-path="trustRoom" /> Percayai semua pemain di ruang tunggu (tanpa daftar nick).
+            Room Publik: kamu cek &amp; kick sendiri, lalu tekan Mulai main.</label
+          >
         </section>
 
         <section id="tab-room" class="tab" role="tabpanel" aria-labelledby="tabbtn-room" tabindex="0" hidden>
           <h2>Aturan main</h2>
           <p class="hint">
-            Sama dengan panel Aturan main di game; dipasang host saat membuat room. Publik tidak tersedia di bot.
+            Sama dengan panel Aturan main di game; dipasang host saat membuat room. Room Publik: bot tidak memulai
+            selama ada pemain yang bukan akunmu.
           </p>
           <div class="seg-group">
             <fieldset class="seg">
               <legend>Akses room</legend>
               <label
-                ><input type="radio" name="room.access" value="publik" data-path="room.access" disabled /><span
+                ><input type="radio" name="room.access" value="publik" data-path="room.access" /><span
                   >Publik</span
                 ></label
               >

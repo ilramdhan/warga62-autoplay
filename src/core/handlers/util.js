@@ -78,9 +78,12 @@ export function nameFromTitle(text, suffix) {
   return m ? m[1].trim() : null;
 }
 
-/** Label tombol opsi segmented ruang tunggu dari cfg.room. Akses selain privat/teman dipaksa ke Privat. */
+/** Akses yang dikenal (privat/teman/publik); selain itu dipaksa privat. */
+export const safeAccess = (a) => (a === 'teman' || a === 'publik' ? a : 'privat');
+
+/** Label tombol opsi segmented ruang tunggu dari cfg.room. Akses tak dikenal dipaksa ke Privat. */
 export function roomOptionLabels(room = {}) {
-  const access = room.access === 'teman' ? 'Teman' : 'Privat';
+  const access = { privat: 'Privat', teman: 'Teman', publik: 'Publik' }[safeAccess(room.access)];
   const cash = { 5: 'Rp5 jt', 10: 'Rp10 jt', 15: 'Rp15 jt' }[room.startingCash];
   const players = { 4: '4 orang', 6: '6 orang', 8: '8 orang' }[room.maxPlayers];
   const map = {
@@ -110,6 +113,12 @@ export function roomOptionLabels(room = {}) {
 }
 
 export const IGNORED_LABELS = new Set(['tutup', 'chat', 'aset', 'riwayat', 'menu', 'stiker', 'nanti']);
+
+/** Nama pemain yang bukan akun milik user (tanpa beda huruf besar/kecil). */
+export function foreignPlayers(players, accounts) {
+  const own = new Set((accounts ?? []).map((n) => String(n).trim().toLowerCase()));
+  return players.filter((n) => !own.has(String(n).trim().toLowerCase()));
+}
 
 export function nowMs(ctx) {
   const n = ctx?.now;

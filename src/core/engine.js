@@ -9,6 +9,7 @@ import { buildView } from './state/view.js';
 import { createPolicy } from './strategy/index.js';
 import { buildInsight } from './strategy/insight.js';
 import { handlers as allHandlers } from './handlers/index.js';
+import { foreignPlayers } from './handlers/util.js';
 import { createChat } from './social/chat.js';
 
 const STATUS_GAP_MS = 1000;
@@ -69,11 +70,7 @@ export function runTimeoutFor(handler, { tempo = 1, fallbackMs = RUN_TIMEOUT_MS 
 /** Batas total di ruang tunggu (kelipatan watchdogMs) walau handler terus "beraksi"; lalu pulang. */
 export const LOBBY_DEADLINE_MULT = 5;
 
-/** Nama pemain yang bukan akun milik user (tanpa beda huruf besar/kecil). */
-export function foreignPlayers(players, accounts) {
-  const own = new Set((accounts ?? []).map((n) => String(n).trim().toLowerCase()));
-  return players.filter((n) => !own.has(String(n).trim().toLowerCase()));
-}
+export { foreignPlayers };
 
 export const isActivePath = (p) => p === '/' || p === '/online' || p === '/online/' || p.startsWith('/room/');
 
@@ -159,6 +156,8 @@ export function createEngine({ getConfig, emit, log, handlers = allHandlers, env
   let configOk = true;
   let hiddenLogged = false;
   let foreignLogged = null;
+  /** trustRoom: pemain ruang tunggu terakhir per path (yang di-kick ikut hilang). */
+  let roomTrusted = { path: null, names: [] };
   let progressSig = null;
   const idleRuns = new Map();
   const decisions = [];
@@ -283,7 +282,13 @@ export function createEngine({ getConfig, emit, log, handlers = allHandlers, env
       const players = playersOf(game)
         .map((p) => String(p.name ?? '').trim())
         .filter(Boolean);
-      const foreign = foreignPlayers(players, cfg.accounts);
+      let known = cfg.accounts;
+      if (cfg.trustRoom) {
+        if (roomTrusted.path !== path) roomTrusted = { path, names: [] };
+        if (dom.inLobby()) roomTrusted.names = players;
+        known = [...(cfg.accounts ?? []), ...roomTrusted.names];
+      }
+      const foreign = foreignPlayers(players, known);
       if (foreign.length) {
         const key = foreign.join('|');
         if (foreignLogged !== key) {

@@ -68,8 +68,8 @@ test('singleDieOdds: Perfect = maks dua dadu; Biasa/Cupu = 1/3 rata', () => {
     close(o.mid, 1 / 3);
     close(o.high, 1 / 3);
   }
-  // Pengacara + Perfect: maks empat dadu.
-  close(singleDieOdds('perfect', 2).low, 1 / 81);
+  // Pengacara + Perfect: 1 + 1 + 1 = maks tiga dadu (game: cl), bukan empat.
+  close(singleDieOdds('perfect', 2).low, 1 / 27);
 });
 
 test('landingCost/visit: Razia & Pengadilan lebih murah dengan Perfect, Lapas lebih jarang', () => {
@@ -155,7 +155,7 @@ test('Negara: Ronde akhir tahan jaminan kalau membayar membuat kita di bawah Kas
 });
 
 // ---------- 7. pinjaman pemain sekali per game ----------
-test('debtStep: pinjaman pemain disimpan sebagai penyelamat kecuali game hampir selesai', () => {
+test('debtStep: jual/gadai dulu (aturan game), pinjaman pemain baru setelah aset habis', () => {
   const mk = (settings) => ({
     round: 5,
     settings: { difficulty: 'medium', ...settings },
@@ -169,7 +169,8 @@ test('debtStep: pinjaman pemain disimpan sebagai penyelamat kecuali game hampir 
   const p = createPolicy(ARENA);
   assert.equal(p.debtStep(buildView(mk({}), 'me', ARENA), args).type, 'mortgage');
   const end = buildView(mk({ mode: 'ronde', maxRounds: 6 }), 'me', ARENA);
-  assert.equal(p.debtStep(end, args).type, 'requestLoan');
+  assert.equal(p.debtStep(end, args).type, 'mortgage', 'game belum menawarkan pinjaman selama bisa gadai');
+  assert.equal(p.debtStep(end, { owe: 200_000, canMortgage: [], canLoan: true }).type, 'requestLoan');
 });
 
 // ---------- 8. Joki Dadu keluar Lapas ----------

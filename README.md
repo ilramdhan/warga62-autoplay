@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/banner.png" alt="Warga +62 Autoplay — bot auto-play untuk akun sendiri di room Privat" width="100%" />
+  <img src="docs/images/banner.png" alt="Warga +62 Autoplay — bot auto-play" width="100%" />
 </p>
 
 # Warga +62 Autoplay
@@ -10,10 +10,10 @@
 ![Node 20+](https://img.shields.io/badge/node-%3E%3D20-green)
 ![License MIT](https://img.shields.io/badge/license-MIT-lightgrey)
 
-Bot auto-play untuk **[Warga +62](https://mainwarga62.id)**, game monopoli satir Indonesia. Bot ini mengurus satu pertandingan penuh: membuat room, mengundang akun-akunmu, mengocok dadu tepat di zona ★ Perfect, mengambil keputusan beli/bangun/gadai/pinjam, hingga memulai game berikutnya. Semua itu hanya untuk **akun milik sendiri di room Privat/Teman**.
+Bot auto-play untuk **[Warga +62](https://mainwarga62.id)**, game monopoli satir Indonesia. Bot ini mengurus satu pertandingan penuh: membuat room, mengundang akun-akunmu, mengocok dadu tepat di zona ★ Perfect, mengambil keputusan beli/bangun/gadai/pinjam, hingga memulai game berikutnya.
 
 > [!WARNING]
-> **Gunakan dengan bijak.** Pakai hanya dengan akun-akun milikmu sendiri di room Privat atau Teman yang kamu buat. Jangan memakainya di room publik atau melawan pemain lain. Proyek ini tidak berafiliasi dengan developer Warga +62. Bot bisa melanggar ketentuan game dan berisiko membuat akun diblokir, dan risiko itu ditanggung sendiri. Dukung developernya: game ini dibuat oleh developer indie dan dibiayai donasi. Baca [docs/responsible-use.md](docs/responsible-use.md) dan [DISCLAIMER.md](DISCLAIMER.md) (penafian lengkap: tidak berafiliasi, risiko ditanggung pengguna, tanpa jaminan, privasi, dan permintaan dari developer game).
+> **Gunakan dengan bijak.** Proyek ini tidak berafiliasi dengan developer Warga +62. Bot bisa melanggar ketentuan game dan berisiko membuat akun diblokir, dan risiko itu ditanggung sendiri. Dukung developernya: game ini dibuat oleh developer indie dan dibiayai donasi. Baca [docs/responsible-use.md](docs/responsible-use.md) dan [DISCLAIMER.md](DISCLAIMER.md) (penafian lengkap: tidak berafiliasi, risiko ditanggung pengguna, tanpa jaminan, privasi, dan permintaan dari developer game).
 
 ## Daftar isi
 
@@ -44,7 +44,7 @@ Mode bisa diganti di tengah pertandingan. Penjelasan lengkap heuristiknya ada di
 
 ### Room & undangan
 
-- **Buat & atur room otomatis** lewat tombol _Atur_: akses, mode, batas ronde, tingkat, modal, jumlah pemain, peta, malam penghargaan. Akses selalu **Privat/Teman**.
+- **Buat & atur room otomatis** lewat tombol _Atur_: akses, mode, batas ronde, tingkat, modal, jumlah pemain, peta, malam penghargaan.
 - **Undang akun sendiri**: host membuka _Undang teman_, menunggu daftar teman termuat, lalu mengundang akun di daftarmu yang belum hadir. Guest menerima undangan hanya dari host.
 - **Mulai otomatis** setelah semua akun hadir (atau setelah jendela undangan lewat).
 - **Gabung di tengah game**: nyalakan bot kapan saja; cukup isi nick sendiri. Bot berhenti bila ada pemain yang bukan akunmu.

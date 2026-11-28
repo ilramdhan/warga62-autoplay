@@ -469,7 +469,14 @@ export function createSmartPolicy(cfg = {}) {
     // Ambang ikut sisa horizon: awal game/Survival boleh rugi sewa jangka pendek demi provinsi; menjelang akhir
     // Ronde tanah harus balik modal sendiri.
     const w = investWeight(view);
-    const ok = open ? value >= (-0.35 * w + 0.1 * (1 - w)) * cost : value >= (0.1 + 0.2 * (1 - w)) * cost;
+    // Mode Ronde: peringkat = kekayaan bersih dengan tanah dihitung harga penuh, jadi membeli tidak mengurangi
+    // kekayaan; cukup sewa yang didapat menutup pajak per properti (likuiditas sudah dijaga cadangan di atas).
+    const ronde = view.gameMode === 'ronde' && !finalRound(view); // ronde terakhir: sewanya tak sempat masuk
+    const ok = ronde
+      ? value >= (open ? -0.35 * w : -0.05) * cost
+      : open
+        ? value >= (-0.35 * w + 0.1 * (1 - w)) * cost
+        : value >= (0.1 + 0.2 * (1 - w)) * cost;
     return why(
       ok
         ? `beli: ${open ? 'membuka/menambah provinsi' : 'nilai sewa positif'}`
@@ -810,33 +817,21 @@ export function createSmartPolicy(cfg = {}) {
       opts.push({ action: { type: 'mortgage', tile: t }, raise, loss: (price * (rRatio - mRatio) + lost) * full });
     }
     const pinjolMax = num(view.difficulty.pinjol?.max);
-    const pinjolRate = num(view.difficulty.pinjol?.interest, 1);
     const richest = Math.max(0, ...view.opponents.map((o) => o.cash));
     const loanOk = Boolean(canLoan) && !triedLoan;
     if (opts.length) {
       opts.forEach((o) => (o.rate = o.loss / Math.max(1, o.raise) - (o.raise >= need ? 0.01 : 0)));
       opts.sort((x, y) => x.rate - y.rate || x.action.tile - y.action.tile);
       const best = opts[0];
-      // Kalau game menampilkan Pinjol/pinjaman bersamaan dengan jual/gadai, bandingkan biayanya: menghancurkan
-      // provinsi lengkap (bangunan dijual rugi + sewa hilang) bisa lebih mahal dari bunga Pinjol.
-      if (canPinjol && pinjolMax >= need && pinjolRate < best.rate) {
-        return why(`Pinjol (${Math.round(pinjolRate * 100)}%) lebih murah dari ${best.action.type}`, {
-          type: 'pinjol',
-        });
-      }
-      // Pinjaman pemain hanya sekali per game: simpan sebagai penyelamat kecuali game hampir selesai.
-      const nearEnd = num(view.roundsLeft, Infinity) <= num(view.difficulty.loanTurns, 3) + 1;
-      const lifeline = nearEnd ? 0 : 0.35;
-      if (loanOk && richest >= need && 0.25 + lifeline < best.rate) {
-        return why(`minta pinjaman: lebih murah dari ${best.action.type}`, { type: 'requestLoan' });
-      }
+      // Aturan game: selama masih ada bangunan untuk dijual atau kota untuk digadai, Pinjol & minta pinjaman
+      // belum boleh dipilih (tombolnya baru muncul setelah jual/gadai habis). Jawaban lain dianggap tidak sah dan
+      // game memilihkan jual/gadai sembarang, jadi selalu kembalikan opsi jual/gadai termurah.
       return why(`gali lubang: ${best.action.type} ${best.action.tile} (kerugian per rupiah terkecil)`, best.action);
     }
     if (loanOk && richest >= need) {
       return why('minta pinjaman pemain (bunga biasanya < Pinjol)', { type: 'requestLoan' });
     }
     if (canPinjol && pinjolMax >= need) return why('ambil Pinjol untuk bertahan', { type: 'pinjol' });
-    if (loanOk) return why('minta pinjaman (upaya terakhir)', { type: 'requestLoan' });
     if (canPinjol) return why('Pinjol walau mungkin kurang', { type: 'pinjol' });
     return why(pinjolSeen ? 'Pinjol nonaktif & tidak ada pinjaman: bangkrut' : 'tidak ada pilihan lain: bangkrut', {
       type: 'bankrupt',

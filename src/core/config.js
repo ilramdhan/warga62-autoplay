@@ -16,6 +16,8 @@ export const DEFAULT_CONFIG = {
   winnerName: 'JULE',
   // Mulai game otomatis saat bertindak sebagai host (termasuk guest yang dipindahi kursi host), grind & arena.
   autoStart: true,
+  // Percayai semua pemain di ruang tunggu (diperbarui tiap tick; yang di-kick hilang). Room Publik: mulai manual.
+  trustRoom: false,
   room: {
     access: 'privat',
     mode: 'survival',
@@ -48,7 +50,7 @@ export const DEFAULT_CONFIG = {
 export const MAX_KNOWN_ACCOUNTS = 30;
 export const MAX_ROSTER = 8;
 
-export const ALLOWED_ACCESS = ['privat', 'teman'];
+export const ALLOWED_ACCESS = ['privat', 'teman', 'publik'];
 export const ROLES = ['host', 'guest'];
 export const MODES = ['grind', 'arena'];
 const ROOM_MODES = ['survival', 'ronde'];
@@ -181,6 +183,7 @@ export function normalizeConfig(partial = {}) {
     hostName: str(src.hostName) || (oneOf(src.role, ROLES, d.role) === 'host' ? str(src.myName) : ''),
     winnerName: str(src.winnerName),
     autoStart: bool(src.autoStart, d.autoStart),
+    trustRoom: bool(src.trustRoom, d.trustRoom),
     room: {
       access: typeof room.access === 'string' ? room.access.trim().toLowerCase() : d.room.access,
       mode: oneOf(room.mode, ROOM_MODES, d.room.mode),
@@ -284,7 +287,7 @@ export function validateConfigDetailed(cfg) {
 
   const room = isObj(c.room) ? c.room : {};
   if (!ALLOWED_ACCESS.includes(room.access)) {
-    add('room.access', 'Akses room harus Privat atau Teman (room publik tidak diizinkan).');
+    add('room.access', 'Akses room harus Privat, Teman, atau Publik.');
   }
   if (Number.isFinite(room.maxPlayers) && roster.length > room.maxPlayers) {
     add(

@@ -1,13 +1,13 @@
 # CLAUDE.md — konteks proyek untuk AI & kontributor
 
-Bot auto-play untuk **Warga +62** (game monopoli Indonesia, <https://mainwarga62.id>) yang dipakai **hanya** dengan akun milik sendiri di room Privat/Teman. Ada dua cara menjalankan bot dengan kode inti yang sama:
+Bot auto-play untuk **Warga +62** (game monopoli Indonesia, <https://mainwarga62.id>) yang dipakai **hanya** dengan akun milik sendiri. Ada dua cara menjalankan bot dengan kode inti yang sama:
 
 - **Chrome extension (MV3)**: `src/extension/` → `dist/extension/` (Load unpacked).
 - **Playwright runner**: `src/runner/cli.js`, menjalankan banyak akun sekaligus di latar belakang (headless).
 
 ## Wajib dibaca sebelum mengubah kode
 
-1. `.claude/rules/game-integrity.md` — batasan yang **tidak boleh** dilonggarkan (tanpa prediksi RNG, aksi hanya lewat UI, tanpa anti-deteksi, room privat saja).
+1. `.claude/rules/game-integrity.md` — batasan yang **tidak boleh** dilonggarkan (tanpa prediksi RNG, aksi hanya lewat UI, tanpa anti-deteksi, room Publik dijaga pengaman pemain asing).
 2. `docs/architecture.md` — kontrak antar modul (config, protokol host⇄bot, Handler, Policy, View).
 3. `docs/ui-labels.md` — label tombol & fakta DOM yang sudah diverifikasi di game asli.
 4. `.claude/rules/coding.md`, `.claude/rules/handlers.md`, `.claude/rules/testing.md`.

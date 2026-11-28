@@ -1,6 +1,8 @@
 import { ALLOWED_ACCESS } from '../config.js';
 import { roomOptionLabels, actsAsHost } from './util.js';
 
+const ACCESS_LABEL = { privat: 'Privat', teman: 'Teman', publik: 'Publik' };
+
 const MAX_TRIES = 4;
 
 /**
@@ -8,7 +10,8 @@ const MAX_TRIES = 4;
  * dari cfg.roomPreset (atau cfg.room), lalu tutup dengan "Selesai".
  *
  * Opsi di game adalah komponen Segmented: tiap pilihan sebuah `<label>` dengan `<input type=radio>`
- * (bukan `<button>`), terpilih = radio `checked`. Akses selain Privat/Teman ditolak (dipaksa Privat).
+ * (bukan `<button>`), terpilih = radio `checked`. Akses tak dikenal dipaksa Privat. Room Publik dijaga lobby-start
+ * (tidak mulai selama ada pemain yang bukan akunmu).
  */
 export default {
   id: 'lobby-configure',
@@ -63,11 +66,11 @@ export default {
     }
 
     // Keamanan akses (fail closed): aman HANYA bila opsi yang diinginkan terlihat dan jelas terpilih,
-    // dan Publik tidak terpilih. Opsi tak ditemukan / status tak terbaca = tidak aman.
-    const publik = optionByText('Publik');
-    const wanted = optionByText(room.access === 'teman' ? 'Teman' : 'Privat');
-    const publicOn = optionChecked(publik) === true;
-    ctx.memo.accessUnsafe = publicOn || wanted == null || optionChecked(wanted) !== true;
+    // dan Publik tidak terpilih kecuali memang diminta. Opsi tak ditemukan / status tak terbaca = tidak aman.
+    const publicOn = optionChecked(optionByText('Publik')) === true;
+    const wanted = optionByText(ACCESS_LABEL[room.access]);
+    ctx.memo.accessUnsafe = (publicOn && room.access !== 'publik') || wanted == null || optionChecked(wanted) !== true;
+    ctx.memo.publicRoom = room.access === 'publik';
 
     // Tutup panel dengan "Selesai" (simpan), fallback "Tutup".
     const box = climb(anchor, (p) => findButton(/^(selesai|tutup)$/, p)) ?? document;
@@ -78,7 +81,7 @@ export default {
     }
 
     if (ctx.memo.accessUnsafe) {
-      ctx.log.error('Akses room bukan Privat/Teman; tidak akan memulai. Periksa setelan akses.');
+      ctx.log.error(`Akses room tidak sesuai setelan (${room.access}); tidak akan memulai. Periksa setelan akses.`);
       return true;
     }
     ctx.memo.configured = 'ok';

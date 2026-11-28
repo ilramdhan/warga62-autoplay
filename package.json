@@ -22,13 +22,15 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "lint:md": "markdownlint-cli2 \"**/*.md\" \"#node_modules\" \"#dist\" \"#CHANGELOG.md\"",
+    "lint:md": "markdownlint-cli2 \"**/*.md\" \"#node_modules\" \"#dist\" \"#CHANGELOG.md\" \"#sim/out\"",
     "test": "node --test",
     "test:coverage": "node --test --experimental-test-coverage",
     "validate": "node scripts/validate-manifest.js",
     "check": "npm run lint && npm run lint:md && npm run format:check && npm test && npm run build && npm run validate",
     "screenshots": "node scripts/screenshots.js",
-    "runner": "node src/runner/cli.js"
+    "runner": "node src/runner/cli.js",
+    "sim": "node sim/run.js",
+    "sim:quick": "node sim/run.js --quick"
   },
   "devDependencies": {
     "esbuild": "^0.28.0",

@@ -70,9 +70,10 @@ test('parser teks kecil', () => {
   assert.equal(nameFromTitle('Kirim / minta uang', 'minta'), null);
 });
 
-test('roomOptionLabels: akses publik dipaksa privat', () => {
+test('roomOptionLabels: akses tak dikenal dipaksa privat, publik dihormati', () => {
+  assert.equal(roomOptionLabels({ access: 'publik' })[0].label, 'Publik');
   const labels = roomOptionLabels({
-    access: 'publik',
+    access: 'umum',
     mode: 'survival',
     difficulty: 'inflasi',
     startingCash: 15,

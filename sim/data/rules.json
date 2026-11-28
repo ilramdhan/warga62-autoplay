@@ -1,0 +1,524 @@
+{
+  "version": "0.1",
+  "currency": "IDR",
+  "buildings": ["KPR Subsidi", "Dua KPR Subsidi", "Perumahan Elit"],
+  "provinces": [
+    {
+      "id": "aceh",
+      "name": "Aceh",
+      "color": "#8D5524",
+      "price": 500000,
+      "rent": [100000, 300000, 600000, 1000000],
+      "upgrade_cost": 250000
+    },
+    {
+      "id": "ntt",
+      "name": "NTT",
+      "color": "#5BC0DE",
+      "price": 500000,
+      "rent": [100000, 300000, 600000, 1000000],
+      "upgrade_cost": 250000
+    },
+    {
+      "id": "sumbar",
+      "name": "Sumbar",
+      "color": "#E56BA8",
+      "price": 700000,
+      "rent": [140000, 420000, 840000, 1400000],
+      "upgrade_cost": 350000
+    },
+    {
+      "id": "sumsel",
+      "name": "Sumsel",
+      "color": "#F08A24",
+      "price": 700000,
+      "rent": [140000, 420000, 840000, 1400000],
+      "upgrade_cost": 350000
+    },
+    {
+      "id": "jateng",
+      "name": "Jateng",
+      "color": "#D62839",
+      "price": 900000,
+      "rent": [180000, 540000, 1080000, 1800000],
+      "upgrade_cost": 450000
+    },
+    {
+      "id": "diy",
+      "name": "DIY",
+      "color": "#F4C430",
+      "price": 900000,
+      "rent": [180000, 540000, 1080000, 1800000],
+      "upgrade_cost": 450000
+    },
+    {
+      "id": "sulsel",
+      "name": "Sulsel",
+      "color": "#3BA55C",
+      "price": 1100000,
+      "rent": [220000, 660000, 1320000, 2200000],
+      "upgrade_cost": 550000
+    },
+    {
+      "id": "sumut",
+      "name": "Sumut",
+      "color": "#138A8A",
+      "price": 1100000,
+      "rent": [220000, 660000, 1320000, 2200000],
+      "upgrade_cost": 550000
+    },
+    {
+      "id": "bali",
+      "name": "Bali",
+      "color": "#8E5BD9",
+      "price": 1400000,
+      "rent": [280000, 840000, 1680000, 2800000],
+      "upgrade_cost": 700000
+    },
+    {
+      "id": "jatim",
+      "name": "Jatim",
+      "color": "#3166D6",
+      "price": 1400000,
+      "rent": [280000, 840000, 1680000, 2800000],
+      "upgrade_cost": 700000
+    },
+    {
+      "id": "jabar",
+      "name": "Jabar",
+      "color": "#A5C93A",
+      "price": 1600000,
+      "rent": [320000, 960000, 1920000, 3200000],
+      "upgrade_cost": 800000
+    },
+    {
+      "id": "dki",
+      "name": "DKI Jakarta",
+      "color": "#1F2F6B",
+      "price": 1800000,
+      "rent": [360000, 1080000, 2160000, 3600000],
+      "upgrade_cost": 900000
+    }
+  ],
+  "tiles": [
+    {
+      "kind": "start",
+      "name": "START"
+    },
+    {
+      "kind": "city",
+      "city": "banda-aceh",
+      "name": "Banda Aceh",
+      "province": "aceh"
+    },
+    {
+      "kind": "city",
+      "city": "lhokseumawe",
+      "name": "Lhokseumawe",
+      "province": "aceh"
+    },
+    {
+      "kind": "city",
+      "city": "sabang",
+      "name": "Sabang",
+      "province": "aceh"
+    },
+    {
+      "kind": "takdir",
+      "name": "Takdir"
+    },
+    {
+      "kind": "city",
+      "city": "kupang",
+      "name": "Kupang",
+      "province": "ntt"
+    },
+    {
+      "kind": "city",
+      "city": "ende",
+      "name": "Ende",
+      "province": "ntt"
+    },
+    {
+      "kind": "city",
+      "city": "labuan-bajo",
+      "name": "Labuan Bajo",
+      "province": "ntt"
+    },
+    {
+      "kind": "tax",
+      "name": "Pajak Tahunan"
+    },
+    {
+      "kind": "city",
+      "city": "padang",
+      "name": "Padang",
+      "province": "sumbar"
+    },
+    {
+      "kind": "city",
+      "city": "bukittinggi",
+      "name": "Bukittinggi",
+      "province": "sumbar"
+    },
+    {
+      "kind": "city",
+      "city": "payakumbuh",
+      "name": "Payakumbuh",
+      "province": "sumbar"
+    },
+    {
+      "kind": "jail",
+      "name": "Lapas"
+    },
+    {
+      "kind": "city",
+      "city": "palembang",
+      "name": "Palembang",
+      "province": "sumsel"
+    },
+    {
+      "kind": "city",
+      "city": "prabumulih",
+      "name": "Prabumulih",
+      "province": "sumsel"
+    },
+    {
+      "kind": "city",
+      "city": "lubuklinggau",
+      "name": "Lubuklinggau",
+      "province": "sumsel"
+    },
+    {
+      "kind": "musibah",
+      "name": "Musibah"
+    },
+    {
+      "kind": "city",
+      "city": "tegal",
+      "name": "Tegal",
+      "province": "jateng"
+    },
+    {
+      "kind": "city",
+      "city": "semarang",
+      "name": "Semarang",
+      "province": "jateng"
+    },
+    {
+      "kind": "city",
+      "city": "solo",
+      "name": "Solo",
+      "province": "jateng"
+    },
+    {
+      "kind": "toll",
+      "name": "Gerbang Tol Barat"
+    },
+    {
+      "kind": "city",
+      "city": "bantul",
+      "name": "Bantul",
+      "province": "diy"
+    },
+    {
+      "kind": "city",
+      "city": "sleman",
+      "name": "Sleman",
+      "province": "diy"
+    },
+    {
+      "kind": "city",
+      "city": "kota-yogyakarta",
+      "name": "Kota Yogyakarta",
+      "province": "diy"
+    },
+    {
+      "kind": "parking",
+      "name": "Parkiran Liar"
+    },
+    {
+      "kind": "city",
+      "city": "palopo",
+      "name": "Palopo",
+      "province": "sulsel"
+    },
+    {
+      "kind": "city",
+      "city": "parepare",
+      "name": "Parepare",
+      "province": "sulsel"
+    },
+    {
+      "kind": "city",
+      "city": "makassar",
+      "name": "Makassar",
+      "province": "sulsel"
+    },
+    {
+      "kind": "takdir",
+      "name": "Takdir"
+    },
+    {
+      "kind": "city",
+      "city": "binjai",
+      "name": "Binjai",
+      "province": "sumut"
+    },
+    {
+      "kind": "city",
+      "city": "pematangsiantar",
+      "name": "Pematangsiantar",
+      "province": "sumut"
+    },
+    {
+      "kind": "city",
+      "city": "medan",
+      "name": "Medan",
+      "province": "sumut"
+    },
+    {
+      "kind": "raid",
+      "name": "Razia"
+    },
+    {
+      "kind": "city",
+      "city": "gianyar",
+      "name": "Gianyar",
+      "province": "bali"
+    },
+    {
+      "kind": "city",
+      "city": "badung",
+      "name": "Badung",
+      "province": "bali"
+    },
+    {
+      "kind": "city",
+      "city": "denpasar",
+      "name": "Denpasar",
+      "province": "bali"
+    },
+    {
+      "kind": "court",
+      "name": "Pengadilan"
+    },
+    {
+      "kind": "city",
+      "city": "sidoarjo",
+      "name": "Sidoarjo",
+      "province": "jatim"
+    },
+    {
+      "kind": "city",
+      "city": "malang",
+      "name": "Malang",
+      "province": "jatim"
+    },
+    {
+      "kind": "city",
+      "city": "surabaya",
+      "name": "Surabaya",
+      "province": "jatim"
+    },
+    {
+      "kind": "musibah",
+      "name": "Musibah"
+    },
+    {
+      "kind": "city",
+      "city": "bogor",
+      "name": "Bogor",
+      "province": "jabar"
+    },
+    {
+      "kind": "city",
+      "city": "depok",
+      "name": "Depok",
+      "province": "jabar"
+    },
+    {
+      "kind": "city",
+      "city": "bandung",
+      "name": "Bandung",
+      "province": "jabar"
+    },
+    {
+      "kind": "toll",
+      "name": "Gerbang Tol Timur"
+    },
+    {
+      "kind": "city",
+      "city": "jakarta-timur",
+      "name": "Jakarta Timur",
+      "province": "dki"
+    },
+    {
+      "kind": "city",
+      "city": "jakarta-selatan",
+      "name": "Jakarta Selatan",
+      "province": "dki"
+    },
+    {
+      "kind": "city",
+      "city": "jakarta-pusat",
+      "name": "Jakarta Pusat",
+      "province": "dki"
+    }
+  ],
+  "tile_rules": {
+    "tax": {
+      "per_property": 300000,
+      "no_property": 200000,
+      "crisis_per_property": 500000
+    },
+    "toll": {
+      "fee": 500000,
+      "crisis_fee": 700000
+    },
+    "parking": {
+      "fee": 1000000
+    },
+    "raid": {
+      "effect": {
+        "type": "dice_table",
+        "table": {
+          "1-2": {
+            "type": "go_jail",
+            "who": "self"
+          },
+          "3-6": {
+            "type": "pay",
+            "amount": 500000,
+            "to": "state"
+          }
+        }
+      }
+    },
+    "jail": {
+      "max_turns": 3
+    },
+    "court": {
+      "effect": {
+        "type": "dice_table",
+        "table": {
+          "1-2": {
+            "type": "sequence",
+            "effects": [
+              {
+                "type": "go_jail",
+                "who": "self"
+              },
+              {
+                "type": "pay_percent",
+                "percent": 40
+              }
+            ]
+          },
+          "3-4": {
+            "type": "sequence",
+            "effects": [
+              {
+                "type": "go_jail",
+                "who": "self"
+              },
+              {
+                "type": "pay",
+                "amount": 1000000,
+                "to": "state"
+              }
+            ]
+          },
+          "5-6": {
+            "type": "gain",
+            "amount": 800000
+          }
+        }
+      }
+    }
+  },
+  "crisis": {
+    "max_rent_multiplier": 10
+  },
+  "difficulty": {
+    "easy": {
+      "name": "Santai",
+      "salary": 1500000,
+      "rent_multiplier": 0.75,
+      "fee_multiplier": 0.5,
+      "crisis_after_passes": 3,
+      "crisis_rent_escalation_percent": 15,
+      "building_refund_percent": 75,
+      "mortgage_percent": 60,
+      "redeem_percent": 60,
+      "loan_turns": 4,
+      "pinjol": {
+        "uses": 2,
+        "max": 3000000,
+        "interest_percent": 30,
+        "turns": 3
+      },
+      "takeover_multiplier": 2.5,
+      "jail_bail": 300000,
+      "court_seize_percent": 25
+    },
+    "medium": {
+      "name": "Normal",
+      "salary": 1000000,
+      "rent_multiplier": 1,
+      "fee_multiplier": 1,
+      "crisis_after_passes": 2,
+      "crisis_rent_escalation_percent": 25,
+      "building_refund_percent": 50,
+      "mortgage_percent": 50,
+      "redeem_percent": 60,
+      "loan_turns": 3,
+      "pinjol": {
+        "uses": 1,
+        "max": 2000000,
+        "interest_percent": 50,
+        "turns": 2
+      },
+      "takeover_multiplier": 2,
+      "jail_bail": 500000,
+      "court_seize_percent": 40
+    },
+    "hard": {
+      "name": "Inflasi",
+      "salary": 800000,
+      "rent_multiplier": 1.25,
+      "fee_multiplier": 1.5,
+      "crisis_after_passes": 2,
+      "crisis_rent_escalation_percent": 35,
+      "building_refund_percent": 50,
+      "mortgage_percent": 50,
+      "redeem_percent": 70,
+      "loan_turns": 3,
+      "pinjol": {
+        "uses": 1,
+        "max": 1500000,
+        "interest_percent": 75,
+        "turns": 2
+      },
+      "takeover_multiplier": 2,
+      "jail_bail": 750000,
+      "court_seize_percent": 50
+    },
+    "extreme": {
+      "name": "Krismon",
+      "salary": 600000,
+      "rent_multiplier": 1.5,
+      "fee_multiplier": 2,
+      "crisis_after_passes": 1,
+      "crisis_rent_escalation_percent": 50,
+      "building_refund_percent": 40,
+      "mortgage_percent": 40,
+      "redeem_percent": 80,
+      "loan_turns": 2,
+      "pinjol": null,
+      "takeover_multiplier": 1.5,
+      "jail_bail": 1000000,
+      "court_seize_percent": 60
+    }
+  }
+}

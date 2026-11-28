@@ -13,3 +13,6 @@ runner.config.json
 
 # Cache hook desain lokal
 .impeccable/
+
+# Hasil simulasi
+sim/out/

@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import preRoll from '../src/core/handlers/pre-roll.js';
 import lobbyConfigure from '../src/core/handlers/lobby-configure.js';
+import lobbyStart from '../src/core/handlers/lobby-start.js';
 import { originFrom } from '../src/core/handlers/joki-dadu.js';
 import { sanitizeGame } from '../src/core/state/reader.js';
 import { matchLabel, norm } from '../src/core/dom/query.js';
@@ -162,6 +163,51 @@ test('lobby-configure: Privat terpilih, Publik tidak -> ok', async () => {
   await lobbyConfigure.run(ctx);
   assert.equal(ctx.memo.accessUnsafe, false);
   assert.equal(ctx.memo.configured, 'ok');
+});
+
+test('lobby-configure: Publik diminta & terpilih -> ok, ditandai publicRoom', async () => {
+  const ctx = configureCtx({ Privat: false, Publik: true, Survival: true });
+  ctx.cfg.room.access = 'publik';
+  await lobbyConfigure.run(ctx);
+  assert.equal(ctx.memo.accessUnsafe, false);
+  assert.equal(ctx.memo.publicRoom, true);
+});
+
+function startCtx(players) {
+  const start = btn('Mulai main');
+  return {
+    cfg: normalizeConfig({ myName: 'A', role: 'host', accounts: ['A', 'B'], roster: ['A', 'B'] }),
+    game: { players },
+    dom: { ...fakeDom([start]), inLobby: () => true, findLeaf: () => null },
+    act: { ...fakeAct(), click: (el) => ((el.clicks = (el.clicks ?? 0) + 1), true) },
+    log: log(),
+    now: 10000,
+    memo: {
+      configured: 'ok',
+      accessUnsafe: false,
+      publicRoom: true,
+      __presence: { t: 10000, v: { present: ['B'], missing: [], count: 2 } },
+    },
+    start,
+  };
+}
+
+test('lobby-start room publik: pemain asing -> tidak mulai; semua akun sendiri -> mulai', async () => {
+  const bad = startCtx([{ name: 'A' }, { name: 'orang' }]);
+  assert.equal(await lobbyStart.run(bad, bad.start), false);
+  assert.equal(bad.start.clicks ?? 0, 0);
+  const none = startCtx([]);
+  assert.equal(await lobbyStart.run(none, none.start), false, 'daftar tak terbaca = fail closed');
+  const ok = startCtx([{ name: 'A' }, { name: 'b' }]);
+  assert.equal(await lobbyStart.run(ok, ok.start), true);
+  assert.equal(ok.start.clicks, 1);
+});
+
+test('lobby-start room publik + trustRoom: tidak pernah mulai otomatis', async () => {
+  const ctx = startCtx([{ name: 'A' }, { name: 'B' }]);
+  ctx.cfg.trustRoom = true;
+  assert.equal(await lobbyStart.run(ctx, ctx.start), false);
+  assert.equal(ctx.start.clicks ?? 0, 0);
 });
 
 test('lobby-configure: Publik terpilih -> tidak aman', async () => {
