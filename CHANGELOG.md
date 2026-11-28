@@ -4,6 +4,14 @@ Semua perubahan penting pada proyek ini dicatat di berkas ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
+## [2.4.0](https://github.com/ilramdhan/warga62-autoplay/compare/v2.3.0...v2.4.0) (2026-11-28)
+
+
+### Features
+
+* aturan main sama persis dengan game, mulai otomatis, strategi dinamis ([#21](https://github.com/ilramdhan/warga62-autoplay/issues/21)) ([3865930](https://github.com/ilramdhan/warga62-autoplay/commit/38659305148773852b8265f3fd53a1c0de7cc8ca))
+* simulator aturan game + fine-tune strategi dari hasil sweep ([#23](https://github.com/ilramdhan/warga62-autoplay/issues/23)) ([35fbc40](https://github.com/ilramdhan/warga62-autoplay/commit/35fbc40adaf0c73038680e7a89b16a9c7a70701c))
+
 ## [2.3.0](https://github.com/ilramdhan/warga62-autoplay/compare/v2.2.1...v2.3.0) (2026-11-24)
 
 
