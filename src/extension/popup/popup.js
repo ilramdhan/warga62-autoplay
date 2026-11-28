@@ -119,7 +119,7 @@ function renderPlayers(f) {
 async function adoptForeign() {
   const names = foreignNames;
   if (!names.length) return;
-  if (!window.confirm(`Pastikan SEMUA pemain berikut akun milikmu sendiri: ${names.join(', ')}. Lanjutkan?`)) return;
+  // Tanpa confirm(): tombol ini sendiri sudah konfirmasi, dan ada "Batalkan" setelahnya.
   // Hanya ke daftar akun milikmu (pengaman), TIDAK ke Akun yang ikut main: undangan & kursi room tidak berubah.
   const { accounts, added, error } = addKnownAccounts(config, names);
   const err = $('adopt-err');

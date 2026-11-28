@@ -90,6 +90,7 @@ test/                  # node:test
   strategy: { riskTolerance: 0.5, reserveRounds: 1.0, lendInterest: 'auto' | 0 | 10 | 25 | 50, usePinjol: 'auto' | 'never' | 'always' },
   chat: { enabled: true, stickers: true, quickPhrases: true, customPhrases: [] },
   autoStart: true, // mulai otomatis saat bertindak sebagai host (termasuk guest yang dipindahi kursi host)
+  trustRoom: false, // percayai pemain ruang tunggu (yang di-kick hilang); masuk setelah mulai tetap dijeda; Publik = mulai manual
   timing: { tickMs: 350, actionDelayMs: [250, 700], buildDelayPerTileMs: 1200, watchdogMs: 180000, minStartPlayers: 2, inviteRetryMs: 45000 },
   debug: false,
 }

@@ -203,6 +203,13 @@ test('lobby-start room publik: pemain asing -> tidak mulai; semua akun sendiri -
   assert.equal(ok.start.clicks, 1);
 });
 
+test('lobby-start room publik + trustRoom: tidak pernah mulai otomatis', async () => {
+  const ctx = startCtx([{ name: 'A' }, { name: 'B' }]);
+  ctx.cfg.trustRoom = true;
+  assert.equal(await lobbyStart.run(ctx, ctx.start), false);
+  assert.equal(ctx.start.clicks ?? 0, 0);
+});
+
 test('lobby-configure: Publik terpilih -> tidak aman', async () => {
   const ctx = configureCtx({ Privat: true, Publik: true });
   await lobbyConfigure.run(ctx);

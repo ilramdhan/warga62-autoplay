@@ -279,25 +279,34 @@ function renderRoster() {
 
 function addAccount() {
   const input = $('new-account');
-  const nick = input.value.trim();
-  if (!nick) return;
+  // Boleh tempel banyak nick sekaligus, dipisah koma / titik koma / baris baru.
+  const nicks = input.value
+    .split(/[,;\n]+/)
+    .map((n) => n.trim())
+    .filter(Boolean);
+  if (!nicks.length) return;
   draft.accounts = draft.accounts || [];
-  if (inList(draft.accounts, nick)) {
-    $('save-state').textContent = `Nick ${nick} sudah ada.`;
-  } else if (draft.accounts.length >= MAX_KNOWN_ACCOUNTS) {
-    $('save-state').textContent = `Maksimal ${MAX_KNOWN_ACCOUNTS} akun.`;
-  } else {
-    draft.accounts.push(nick);
-    // Ada kursi kosong: langsung ikut main (bisa dilepas centangnya).
-    const view = normalizeSafe(draft);
-    const roster = view.roster || [];
-    if (roster.length < Math.min(MAX_ROSTER, view.room?.maxPlayers ?? 4)) {
-      draft.roster = [...roster, nick];
-      markDirty('roster');
+  const msgs = [];
+  for (const nick of nicks) {
+    if (inList(draft.accounts, nick)) {
+      msgs.push(`Nick ${nick} sudah ada.`);
+    } else if (draft.accounts.length >= MAX_KNOWN_ACCOUNTS) {
+      msgs.push(`Maksimal ${MAX_KNOWN_ACCOUNTS} akun.`);
+      break;
+    } else {
+      draft.accounts.push(nick);
+      // Ada kursi kosong: langsung ikut main (bisa dilepas centangnya).
+      const view = normalizeSafe(draft);
+      const roster = view.roster || [];
+      if (roster.length < Math.min(MAX_ROSTER, view.room?.maxPlayers ?? 4)) {
+        draft.roster = [...roster, nick];
+        markDirty('roster');
+      }
+      markDirty('accounts');
     }
-    input.value = '';
-    markDirty('accounts');
   }
+  input.value = '';
+  $('save-state').textContent = msgs.join(' ');
   renderAccounts();
   showErrors();
 }

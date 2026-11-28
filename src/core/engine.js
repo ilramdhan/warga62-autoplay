@@ -156,6 +156,8 @@ export function createEngine({ getConfig, emit, log, handlers = allHandlers, env
   let configOk = true;
   let hiddenLogged = false;
   let foreignLogged = null;
+  /** trustRoom: pemain ruang tunggu terakhir per path (yang di-kick ikut hilang). */
+  let roomTrusted = { path: null, names: [] };
   let progressSig = null;
   const idleRuns = new Map();
   const decisions = [];
@@ -280,7 +282,13 @@ export function createEngine({ getConfig, emit, log, handlers = allHandlers, env
       const players = playersOf(game)
         .map((p) => String(p.name ?? '').trim())
         .filter(Boolean);
-      const foreign = foreignPlayers(players, cfg.accounts);
+      let known = cfg.accounts;
+      if (cfg.trustRoom) {
+        if (roomTrusted.path !== path) roomTrusted = { path, names: [] };
+        if (dom.inLobby()) roomTrusted.names = players;
+        known = [...(cfg.accounts ?? []), ...roomTrusted.names];
+      }
+      const foreign = foreignPlayers(players, known);
       if (foreign.length) {
         const key = foreign.join('|');
         if (foreignLogged !== key) {

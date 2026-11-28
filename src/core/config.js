@@ -16,6 +16,8 @@ export const DEFAULT_CONFIG = {
   winnerName: 'JULE',
   // Mulai game otomatis saat bertindak sebagai host (termasuk guest yang dipindahi kursi host), grind & arena.
   autoStart: true,
+  // Percayai semua pemain di ruang tunggu (diperbarui tiap tick; yang di-kick hilang). Room Publik: mulai manual.
+  trustRoom: false,
   room: {
     access: 'privat',
     mode: 'survival',
@@ -181,6 +183,7 @@ export function normalizeConfig(partial = {}) {
     hostName: str(src.hostName) || (oneOf(src.role, ROLES, d.role) === 'host' ? str(src.myName) : ''),
     winnerName: str(src.winnerName),
     autoStart: bool(src.autoStart, d.autoStart),
+    trustRoom: bool(src.trustRoom, d.trustRoom),
     room: {
       access: typeof room.access === 'string' ? room.access.trim().toLowerCase() : d.room.access,
       mode: oneOf(room.mode, ROOM_MODES, d.room.mode),

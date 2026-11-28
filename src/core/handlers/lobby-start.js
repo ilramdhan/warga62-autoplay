@@ -21,6 +21,13 @@ export default {
       }
       return false;
     }
+    // Room Publik + trustRoom: pemilik yang verifikasi & menekan "Mulai main" sendiri.
+    if (ctx.memo.publicRoom && ctx.cfg.trustRoom) {
+      if (throttle(ctx, 'public-manual', 60000)) {
+        ctx.log.info('Room publik: cek pemain, kick yang bukan akunmu, lalu tekan Mulai main sendiri.');
+      }
+      return false;
+    }
     // Room Publik: orang asing bisa masuk. Mulai HANYA bila daftar pemain terbaca dan semuanya akunmu (fail closed).
     if (ctx.memo.publicRoom) {
       const names = playersOf(ctx.game)

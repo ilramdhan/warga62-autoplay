@@ -197,3 +197,23 @@ test('tab tersembunyi tidak menjeda bot (handler tetap jalan)', async (t) => {
   assert.equal(runs, 2);
   assert.equal(logs.filter(([, m]) => /latar belakang/.test(m)).length, 1, 'log sekali saja');
 });
+
+test('trustRoom: pemain ruang tunggu dipercaya, masuk setelah game mulai tetap dijeda', async (t) => {
+  let lobby = true;
+  let players = [{ name: 'A' }, { name: 'X' }];
+  let runs = 0;
+  const { engine, cfg } = setup(t, {
+    lobby: () => lobby,
+    games: () => ({ phase: lobby ? 'lobby' : 'turn', players }),
+    handlers: [handler({ scope: 'any', run: async () => (runs++, true) })],
+  });
+  await engine.tick();
+  assert.equal(runs, 0, 'tanpa trustRoom: X asing -> dijeda');
+  cfg.trustRoom = true;
+  await engine.tick();
+  assert.equal(runs, 1, 'X ada di ruang tunggu -> dipercaya');
+  lobby = false;
+  players = [{ name: 'A' }, { name: 'X' }, { name: 'Y' }];
+  await engine.tick();
+  assert.equal(runs, 1, 'Y tidak pernah ada di ruang tunggu -> dijeda');
+});
