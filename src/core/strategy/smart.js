@@ -17,6 +17,7 @@ import {
   passStartProbability,
   policyReserve,
   propertyEV,
+  rollTargetScores,
   visitProbabilities,
 } from './risk.js';
 
@@ -136,6 +137,23 @@ export function normalizeTrade(trade) {
   };
 }
 
+/**
+ * Zona terbaik. Selisih kecil (< Rp25 rb) dianggap seri dan dimenangkan Perfect: model peluang tidak sempurna
+ * (efek kartu, gerak lawan) dan zona Perfect yang sempit sering meleset ke Biasa, jadi berganti zona hanya bila
+ * jelas untung.
+ */
+export const ROLL_SWITCH_MARGIN = 25_000;
+export function pickRollTarget(scores) {
+  const order = ['perfect', 'biasa', 'cupu'];
+  return order.reduce((best, t) => (num(scores[t]) > num(scores[best]) + ROLL_SWITCH_MARGIN ? t : best), 'perfect');
+}
+
+function rollReason(scores, best, jailed) {
+  if (jailed) return best === 'perfect' ? 'di Lapas, kembar = bebas' : 'di Lapas, lebih untung tetap di dalam';
+  const gain = Math.round(num(scores[best]) - num(scores.perfect));
+  return best === 'perfect' ? 'sebaran tujuan terbaik / kembar' : `hindari petak mahal (+${gain} vs Perfect)`;
+}
+
 export function createSmartPolicy(cfg = {}) {
   const c = cfg && typeof cfg === 'object' ? cfg : {};
   const flags = { ...(c.policyFlags ?? {}) };
@@ -180,6 +198,17 @@ export function createSmartPolicy(cfg = {}) {
 
   const reserveFor = (view) =>
     policyReserve(view, { riskTolerance: rt, reserveRounds: strat.reserveRounds, flags, target: targetOf(view) });
+
+  /**
+   * Seberapa "investasi" masih menguntungkan (0..1): tanah/bangunan butuh waktu untuk balik modal lewat sewa.
+   * Survival = horizon panjang (1). Ronde: turun menuju 0 di ronde terakhir. Krisis mempercepat balik modal
+   * (sewa naik tiap putaran) jadi sedikit menaikkan nilai sisa horizon.
+   */
+  const investWeight = (view) => {
+    if (view.gameMode !== 'ronde' || !Number.isFinite(view.roundsLeft)) return 1;
+    const crisisBoost = view.crisis ? 1 + num(view.difficulty?.crisisRentEscalation) : 1;
+    return Math.max(0, Math.min(1, ((view.roundsLeft - 1) / 6) * crisisBoost));
+  };
 
   /** Tambahan Pajak Tahunan per kota selama horizon (pajak dihitung per properti). */
   const taxDrag = (view) => {
@@ -257,11 +286,14 @@ export function createSmartPolicy(cfg = {}) {
 
   policy.rollTarget = (view) => {
     if (ROLL_TARGETS.includes(flags.rollTarget)) return why(`flag rollTarget=${flags.rollTarget}`, flags.rollTarget);
-    const jailed = view?.me?.inJail;
-    return why(
-      jailed ? 'di Lapas: Perfect menambah peluang kembar' : 'Perfect: kembar & lemparan satu dadu terbaik',
-      'perfect',
-    );
+    const p = me(view);
+    if (!p) return why('view kosong', 'perfect');
+    // Lemparan satu dadu (Razia, Pengadilan, kartu): Perfect = dua dadu, game memilih angka terbaik untuk kita.
+    if (view.phase === 'awaiting_dice') return why('lemparan satu dadu: Perfect (game pilih angka terbaik)', 'perfect');
+    // Nilai kota kosong ikut sisa horizon: menjelang akhir Ronde, mendarat di kota kosong tidak lagi berharga.
+    const scores = rollTargetScores(view, p.id, { buyWeight: 0.3 * investWeight(view) });
+    const best = pickRollTarget(scores);
+    return why(`kocok ${best}: ${rollReason(scores, best, p.inJail)}`, best);
   };
 
   policy.preRoll = (view) => {
@@ -434,7 +466,10 @@ export function createSmartPolicy(cfg = {}) {
     // Harga tanah tetap dihitung di kekayaan bersih, jadi biaya riil = likuiditas + pajak per properti.
     const value = ownershipValue(view, tile, cost);
     // Provinsi terbuka: nilai utamanya peluang monopoli (sewa 2× + bangun), cukup asal likuid.
-    const ok = open ? value >= -0.25 * cost : value >= cost * 0.1;
+    // Ambang ikut sisa horizon: awal game/Survival boleh rugi sewa jangka pendek demi provinsi; menjelang akhir
+    // Ronde tanah harus balik modal sendiri.
+    const w = investWeight(view);
+    const ok = open ? value >= (-0.35 * w + 0.1 * (1 - w)) * cost : value >= (0.1 + 0.2 * (1 - w)) * cost;
     return why(
       ok
         ? `beli: ${open ? 'membuka/menambah provinsi' : 'nilai sewa positif'}`

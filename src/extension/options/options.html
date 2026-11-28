@@ -226,63 +226,220 @@
               sama antar akun.</span
             >
           </label>
+          <label class="check"
+            ><input type="checkbox" data-path="autoStart" /> Mulai game otomatis (Mulai main / Mulai lagi), juga saat
+            guest dipindahi kursi host oleh game</label
+          >
         </section>
 
         <section id="tab-room" class="tab" role="tabpanel" aria-labelledby="tabbtn-room" tabindex="0" hidden>
-          <h2>Aturan room</h2>
-          <p class="hint">Diterapkan oleh host saat membuat room. Akses hanya Privat atau Teman.</p>
-          <div class="grid">
-            <label class="field"
-              ><span>Akses</span>
-              <select data-path="room.access">
-                <option value="privat">Privat</option>
-                <option value="teman">Teman</option>
-              </select>
-            </label>
-            <label class="field"
-              ><span>Mode permainan</span>
-              <select data-path="room.mode">
-                <option value="survival">Survival</option>
-                <option value="ronde">Ronde</option>
-              </select>
-            </label>
-            <label class="field"
-              ><span>Tingkat kesulitan</span>
-              <select data-path="room.difficulty">
-                <option value="santai">Santai</option>
-                <option value="normal">Normal</option>
-                <option value="inflasi">Inflasi</option>
-                <option value="krismon">Krismon</option>
-              </select>
-            </label>
-            <label class="field"
-              ><span>Modal awal</span>
-              <select data-path="room.startingCash" data-kind="num">
-                <option value="5">Rp5 juta</option>
-                <option value="10">Rp10 juta</option>
-                <option value="15">Rp15 juta</option>
-              </select>
-            </label>
-            <label class="field"
-              ><span>Maks. pemain</span>
-              <select data-path="room.maxPlayers" data-kind="num">
-                <option value="4">4</option>
-                <option value="6">6</option>
-                <option value="8">8</option>
-              </select>
-            </label>
-            <label class="field"
-              ><span>Peta</span>
-              <select data-path="room.map">
-                <option value="pulau">Pulau</option>
-                <option value="kota-banjir">Kota Banjir</option>
-                <option value="ibu-kota-baru">Ibu Kota Baru</option>
-                <option value="desa-sawah">Desa Sawah</option>
-                <option value="acak">Acak</option>
-              </select>
-            </label>
+          <h2>Aturan main</h2>
+          <p class="hint">
+            Sama dengan panel Aturan main di game; dipasang host saat membuat room. Publik tidak tersedia di bot.
+          </p>
+          <div class="seg-group">
+            <fieldset class="seg">
+              <legend>Akses room</legend>
+              <label
+                ><input type="radio" name="room.access" value="publik" data-path="room.access" disabled /><span
+                  >Publik</span
+                ></label
+              >
+              <label
+                ><input type="radio" name="room.access" value="teman" data-path="room.access" /><span
+                  >Teman</span
+                ></label
+              >
+              <label
+                ><input type="radio" name="room.access" value="privat" data-path="room.access" /><span
+                  >Privat</span
+                ></label
+              >
+            </fieldset>
+            <p class="hint seg-hint" id="hint-access"></p>
           </div>
-          <label class="check"><input type="checkbox" data-path="room.awards" /> Malam penghargaan</label>
+          <div class="seg-group">
+            <fieldset class="seg">
+              <legend>Tempo</legend>
+              <label
+                ><input type="radio" name="room.tempo" value="santai" data-path="room.tempo" /><span
+                  >Santai</span
+                ></label
+              >
+              <label
+                ><input type="radio" name="room.tempo" value="normal" data-path="room.tempo" /><span
+                  >Normal</span
+                ></label
+              >
+              <label
+                ><input type="radio" name="room.tempo" value="kilat" data-path="room.tempo" /><span>Kilat</span></label
+              >
+            </fieldset>
+            <p class="hint seg-hint" id="hint-tempo"></p>
+          </div>
+          <div class="seg-group">
+            <fieldset class="seg">
+              <legend>Mode</legend>
+              <label
+                ><input type="radio" name="room.mode" value="survival" data-path="room.mode" /><span
+                  >Survival</span
+                ></label
+              >
+              <label
+                ><input type="radio" name="room.mode" value="ronde" data-path="room.mode" /><span>Ronde</span></label
+              >
+            </fieldset>
+            <p class="hint seg-hint" id="hint-mode"></p>
+          </div>
+          <div class="seg-group" id="group-rounds">
+            <fieldset class="seg">
+              <legend>Batas ronde</legend>
+              <label
+                ><input type="radio" name="room.rounds" value="10" data-path="room.rounds" data-kind="num" /><span
+                  >10 ronde</span
+                ></label
+              >
+              <label
+                ><input type="radio" name="room.rounds" value="15" data-path="room.rounds" data-kind="num" /><span
+                  >15 ronde</span
+                ></label
+              >
+              <label
+                ><input type="radio" name="room.rounds" value="20" data-path="room.rounds" data-kind="num" /><span
+                  >20 ronde</span
+                ></label
+              >
+            </fieldset>
+          </div>
+          <div class="seg-group">
+            <fieldset class="seg">
+              <legend>Tingkat kesulitan</legend>
+              <label
+                ><input type="radio" name="room.difficulty" value="santai" data-path="room.difficulty" /><span
+                  >Santai</span
+                ></label
+              >
+              <label
+                ><input type="radio" name="room.difficulty" value="normal" data-path="room.difficulty" /><span
+                  >Normal</span
+                ></label
+              >
+              <label
+                ><input type="radio" name="room.difficulty" value="inflasi" data-path="room.difficulty" /><span
+                  >Inflasi</span
+                ></label
+              >
+              <label
+                ><input type="radio" name="room.difficulty" value="krismon" data-path="room.difficulty" /><span
+                  >Krismon</span
+                ></label
+              >
+            </fieldset>
+            <p class="hint seg-hint" id="hint-difficulty"></p>
+          </div>
+          <div class="seg-group">
+            <fieldset class="seg">
+              <legend>Modal awal</legend>
+              <label
+                ><input
+                  type="radio"
+                  name="room.startingCash"
+                  value="5"
+                  data-path="room.startingCash"
+                  data-kind="num"
+                /><span>Rp5 jt</span></label
+              >
+              <label
+                ><input
+                  type="radio"
+                  name="room.startingCash"
+                  value="10"
+                  data-path="room.startingCash"
+                  data-kind="num"
+                /><span>Rp10 jt</span></label
+              >
+              <label
+                ><input
+                  type="radio"
+                  name="room.startingCash"
+                  value="15"
+                  data-path="room.startingCash"
+                  data-kind="num"
+                /><span>Rp15 jt</span></label
+              >
+            </fieldset>
+          </div>
+          <div class="seg-group">
+            <fieldset class="seg">
+              <legend>Maksimal pemain</legend>
+              <label
+                ><input
+                  type="radio"
+                  name="room.maxPlayers"
+                  value="4"
+                  data-path="room.maxPlayers"
+                  data-kind="num"
+                /><span>4 orang</span></label
+              >
+              <label
+                ><input
+                  type="radio"
+                  name="room.maxPlayers"
+                  value="6"
+                  data-path="room.maxPlayers"
+                  data-kind="num"
+                /><span>6 orang</span></label
+              >
+              <label
+                ><input
+                  type="radio"
+                  name="room.maxPlayers"
+                  value="8"
+                  data-path="room.maxPlayers"
+                  data-kind="num"
+                /><span>8 orang</span></label
+              >
+            </fieldset>
+          </div>
+          <div class="seg-group">
+            <fieldset class="seg">
+              <legend>Peta</legend>
+              <label><input type="radio" name="room.map" value="pulau" data-path="room.map" /><span>Pulau</span></label>
+              <label
+                ><input type="radio" name="room.map" value="kota-banjir" data-path="room.map" /><span
+                  >Kota Banjir</span
+                ></label
+              >
+              <label
+                ><input type="radio" name="room.map" value="ibu-kota-baru" data-path="room.map" /><span
+                  >Ibu Kota Baru</span
+                ></label
+              >
+              <label
+                ><input type="radio" name="room.map" value="desa-sawah" data-path="room.map" /><span
+                  >Desa Sawah</span
+                ></label
+              >
+              <label><input type="radio" name="room.map" value="acak" data-path="room.map" /><span>Acak</span></label>
+            </fieldset>
+            <p class="hint seg-hint" id="hint-map"></p>
+          </div>
+          <div class="seg-group">
+            <fieldset class="seg">
+              <legend>Malam penghargaan</legend>
+              <label
+                ><input type="radio" name="room.awards" value="true" data-path="room.awards" data-kind="bool" /><span
+                  >Ada</span
+                ></label
+              >
+              <label
+                ><input type="radio" name="room.awards" value="false" data-path="room.awards" data-kind="bool" /><span
+                  >Lewati</span
+                ></label
+              >
+            </fieldset>
+            <p class="hint seg-hint" id="hint-awards"></p>
+          </div>
           <label class="check"
             ><input type="checkbox" data-path="room.autoByAchievement" /> Atur otomatis sesuai target pencapaian (boleh
             menimpa pilihan di atas)</label

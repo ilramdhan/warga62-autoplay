@@ -1,4 +1,4 @@
-import { nowMs, lobbyPresence, throttle, inviteModalBox } from './util.js';
+import { nowMs, lobbyPresence, throttle, inviteModalBox, actsAsHost } from './util.js';
 
 /**
  * Ruang tunggu (host): "Mulai main" bila cukup akun hadir — semua akun, atau minimal
@@ -10,7 +10,7 @@ export default {
   scope: 'lobby',
   priority: 84,
   detect(ctx) {
-    if (ctx.cfg.role !== 'host' || !ctx.dom.inLobby() || inviteModalBox(ctx.dom)) return null;
+    if (!ctx.cfg.autoStart || !ctx.dom.inLobby() || inviteModalBox(ctx.dom) || !actsAsHost(ctx)) return null;
     return ctx.dom.findButton('mulai main');
   },
   async run(ctx, btn) {

@@ -14,6 +14,8 @@ export const DEFAULT_CONFIG = {
   roster: ['ilramdhan.dev', 'JULE'],
   hostName: 'ilramdhan.dev',
   winnerName: 'JULE',
+  // Mulai game otomatis saat bertindak sebagai host (termasuk guest yang dipindahi kursi host), grind & arena.
+  autoStart: true,
   room: {
     access: 'privat',
     mode: 'survival',
@@ -23,6 +25,7 @@ export const DEFAULT_CONFIG = {
     maxPlayers: 4,
     map: 'pulau',
     awards: false,
+    tempo: 'normal',
     // Default mati: grinding XP jadi Survival cepat (host cepat bangkrut, game pendek, ulang).
     // Nyalakan di Pengaturan kalau mau mengejar pencapaian (sebagian memaksa mode Ronde yang lebih lama).
     autoByAchievement: false,
@@ -53,6 +56,7 @@ const DIFFICULTIES = ['santai', 'normal', 'inflasi', 'krismon'];
 const CASH_OPTIONS = [5, 10, 15];
 const PLAYER_OPTIONS = [4, 6, 8];
 const ROUND_OPTIONS = [10, 15, 20];
+const TEMPOS = ['santai', 'normal', 'kilat'];
 const MAPS = ['pulau', 'kota-banjir', 'ibu-kota-baru', 'desa-sawah', 'acak'];
 const LEND_OPTIONS = [0, 10, 25, 50];
 const PINJOL_OPTIONS = ['auto', 'never', 'always'];
@@ -176,6 +180,7 @@ export function normalizeConfig(partial = {}) {
     roster: lists.roster,
     hostName: str(src.hostName) || (oneOf(src.role, ROLES, d.role) === 'host' ? str(src.myName) : ''),
     winnerName: str(src.winnerName),
+    autoStart: bool(src.autoStart, d.autoStart),
     room: {
       access: typeof room.access === 'string' ? room.access.trim().toLowerCase() : d.room.access,
       mode: oneOf(room.mode, ROOM_MODES, d.room.mode),
@@ -185,6 +190,7 @@ export function normalizeConfig(partial = {}) {
       maxPlayers,
       map: oneOf(room.map, MAPS, d.room.map),
       awards: bool(room.awards, d.room.awards),
+      tempo: oneOf(room.tempo, TEMPOS, d.room.tempo),
       autoByAchievement: bool(room.autoByAchievement, d.room.autoByAchievement),
     },
     achievements: { enabled: bool(ach.enabled, true), targets: strList(ach.targets, 50, 80) },

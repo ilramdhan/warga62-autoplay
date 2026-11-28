@@ -180,6 +180,16 @@ export function optionByText(text, root = document) {
   );
 }
 
+/** `<fieldset>` terlihat dengan `<legend>` berteks persis `legend` (grup Segmented di Aturan main). */
+export function fieldsetByLegend(legend, root = document) {
+  const want = norm(legend);
+  return (
+    [...root.querySelectorAll('fieldset')].find(
+      (f) => isVisible(f) && norm(f.querySelector(':scope > legend')?.textContent) === want,
+    ) ?? null
+  );
+}
+
 /** Apakah opsi (label radio / tombol) sedang terpilih: dari input di dalamnya, lalu aria/data-state. */
 export function optionChecked(el) {
   if (!el) return null;

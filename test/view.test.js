@@ -102,3 +102,9 @@ test('ronde: roundsLeft', () => {
   assert.equal(buildView(g, 'a').roundsLeft, 1);
   assert.equal(buildView(baseGame(), 'a').roundsLeft, Infinity);
 });
+
+test('buildView: settings.mode "rounds" (nilai asli game) = mode Ronde', () => {
+  const v = buildView({ round: 8, settings: { mode: 'rounds', maxRounds: 10 }, players: {} }, 'x');
+  assert.equal(v.gameMode, 'ronde');
+  assert.equal(v.roundsLeft, 3);
+});

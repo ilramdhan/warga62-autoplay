@@ -136,10 +136,17 @@ export function buildView(game, meId, cfg = {}) {
   const rentMultiplier = Math.min(TILE_RULES.maxRentMultiplier, ruleMult ?? difficulty.rentMultiplier);
   const feeMultiplier = optNum(rules.feeMultiplier) ?? difficulty.feeMultiplier;
 
-  const gameMode = String(settings.mode ?? 'survival').toLowerCase() === 'ronde' ? 'ronde' : 'survival';
+  // Game mengirim 'rounds' (bundle 28 Nov 2026); 'ronde' tetap diterima untuk tes/versi lama.
+  const gameMode = ['ronde', 'rounds'].includes(String(settings.mode ?? '').toLowerCase()) ? 'ronde' : 'survival';
   const round = Math.max(1, Math.trunc(num(g.round, 1)));
   const maxRounds = optNum(settings.maxRounds ?? settings.rounds);
   const roundsLeft = gameMode === 'ronde' && maxRounds ? Math.max(0, maxRounds - round + 1) : Infinity;
+
+  // Modal awal room (rupiah). Game mengirim rupiah penuh; setelan bot dalam juta. Fallback Rp10 jt.
+  const rawStart = optNum(settings.startingCash);
+  const cfgStart = optNum((c.roomPreset ?? c.room)?.startingCash);
+  const startingCash =
+    [rawStart, cfgStart].map((v) => (v && v < 1000 ? v * 1_000_000 : v)).find((v) => v > 0) ?? 10_000_000;
 
   const idOf = (key) => findPlayer(key)?.id ?? (key == null ? null : String(key));
   const ownerOf = (i) => properties[i]?.owner ?? null;
@@ -287,6 +294,8 @@ export function buildView(game, meId, cfg = {}) {
     opponents,
     allPlayers,
     activePlayers: allPlayers.filter((p) => !p.bankrupt),
+    playerCount: allPlayers.filter((p) => !p.bankrupt).length,
+    startingCash,
     phase: g.phase ?? null,
     round,
     maxRounds: maxRounds ?? null,

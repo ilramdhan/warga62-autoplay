@@ -1,4 +1,4 @@
-import { throttle } from './util.js';
+import { throttle, actsAsHost } from './util.js';
 
 const SKIP = /^lewati \d+\s*\/\s*\d+$/;
 
@@ -13,7 +13,7 @@ export default {
       ctx.game?.phase === 'game_over' ||
       findButton(SKIP, document, { enabledOnly: false }) ||
       findButton(/^(bagikan hasil|simpan gambar)$/) ||
-      (ctx.cfg.role === 'host' && findButton(/^(mulai lagi|main lagi)$/))
+      (ctx.cfg.autoStart && actsAsHost(ctx) && findButton(/^(mulai lagi|main lagi)$/))
     );
   },
   async run(ctx) {
@@ -36,7 +36,7 @@ export default {
       await ctx.act.sleep(1000);
       return true;
     }
-    if (ctx.cfg.role === 'host') {
+    if (ctx.cfg.autoStart && actsAsHost(ctx)) {
       const again = findButton(/^(mulai lagi|main lagi)$/);
       if (again && throttle(ctx, 'endgame-again', 5000)) {
         ctx.act.click(again);

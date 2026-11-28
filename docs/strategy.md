@@ -37,6 +37,10 @@ Selain field di `docs/architecture.md`, View juga menyediakan: `gameMode` (`surv
 - `treasury` = Kas Negara (`game.stateTreasury`). `turn` = `{ dice, doubles, salary }` giliran berjalan, dibaca dari
   `game.lastRoll|lastDice|dice` dan `game.salaryThisTurn|passedStartThisTurn|pending.salaryTurn` (bentuk **perlu
   verifikasi di game**; tanpa data semuanya `undefined`/`null`).
+- `startingCash` (rupiah; dari `settings.startingCash`, fallback setelan room bot) dan `playerCount` (pemain aktif).
+- Cadangan kas dikali `tableScale(view)` (`risk.js`, 0,65–1,25): jumlah pemain, sisa kota kosong, modal awal,
+  dan selisih kekayaan dengan lawan terkaya. Ambang beli kota di `smart.js` ikut `investWeight` (sisa ronde di mode
+  Ronde, dipercepat Krisis): menjelang akhir, kota harus balik modal sendiri.
 - Tingkat bisa ditulis `easy/medium/hard/extreme` atau `santai/normal/inflasi/krismon`.
 
 ## Model peluang (`risk.js`)
@@ -235,3 +239,17 @@ Dokumentasi tiap flag ada di `ACHIEVEMENT_FLAGS` (`src/core/strategy/index.js`).
 - Preset room dari planner berisi field tambahan `rounds` (10/15/20, untuk mode Ronde).
 - `node --test test/` tidak menerima folder di Node 22; pakai `node --test` (penemuan otomatis) atau `npm test`
   di Node ≥ 23.
+
+## Zona kocok dinamis (`rollTarget`)
+
+Zona power bar tidak mengubah rata-rata langkah (selalu 7), hanya peluang kembar: Perfect 2×, Cupu ½. Jadi zona
+menggeser sebaran petak tujuan, terutama jumlah genap (2, 4, …, 12). `rollTargetScores()` (`risk.js`) menilai
+tiap zona dari posisi sekarang: −biaya petak tujuan (sewa, pajak, tol, Razia/Pengadilan, Musibah) + nilai kota
+kosong yang terjangkau (dikali sisa horizon) + gaji lewat START + kartu Takdir dari kembar.
+
+- **Arena / pemenang grind**: zona dengan skor tertinggi. Perfect menang kalau selisihnya < Rp25 rb.
+- **Di Lapas**: kembar = bebas, jadi Perfect.
+- **Lemparan satu dadu** (`phase === 'awaiting_dice'`: Razia, Pengadilan, kartu): Perfect = dua dadu dan game
+  memilih angka terbaik, jadi selalu Perfect.
+- **Pengumpan grind**: zona dengan ekspektasi sewa terbesar ke kota pemenang.
+- Flag `rollTarget` dari pencapaian (mis. "Lempar Cupu") selalu menang.

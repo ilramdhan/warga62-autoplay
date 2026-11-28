@@ -259,14 +259,11 @@ export function createEngine({ getConfig, emit, log, handlers = allHandlers, env
         errs.forEach((e) => log.error(`Konfigurasi: ${e}`));
       }
       if (!configOk) return idle({ state: 'paused', handler: null, reason: 'config' });
-      if (isHidden()) {
-        if (!hiddenLogged) {
-          hiddenLogged = true;
-          log.info('Tab tidak terlihat; bot dijeda sampai tab aktif lagi.');
-        }
-        return idle({ state: 'paused', handler: null, reason: 'hidden' });
-      }
-      hiddenLogged = false;
+      // Tab latar TIDAK menjeda bot (seperti miniplayer); timer lewat Worker supaya tidak di-throttle.
+      if (isHidden() && !hiddenLogged) {
+        hiddenLogged = true;
+        log.info('Tab di latar belakang; bot tetap jalan.');
+      } else if (!isHidden()) hiddenLogged = false;
       const path = currentPath();
       if (!isActivePath(path)) return idle({ state: 'idle', handler: null, reason: null });
 
@@ -447,7 +444,7 @@ export function createEngine({ getConfig, emit, log, handlers = allHandlers, env
   function schedule(gen) {
     if (!running || gen !== generation) return;
     const ms = getConfig().timing?.tickMs ?? 350;
-    timer = setTimeout(async () => {
+    timer = (act.backgroundTimeout ?? setTimeout)(async () => {
       if (gen !== generation) return;
       await tick();
       schedule(gen);
@@ -466,7 +463,7 @@ export function createEngine({ getConfig, emit, log, handlers = allHandlers, env
     stop() {
       running = false;
       generation++;
-      clearTimeout(timer);
+      (act.clearBackgroundTimeout ?? clearTimeout)(timer);
       sendStatus({ state: 'paused', handler: null }, true);
       log.info('Bot dihentikan.');
     },

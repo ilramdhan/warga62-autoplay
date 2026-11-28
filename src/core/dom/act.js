@@ -3,9 +3,46 @@
  */
 import { invalidate } from './query.js';
 
+/**
+ * setTimeout yang tetap jalan saat tab tersembunyi. Timer halaman latar dijepit Chrome ke ≥1 dtk lalu
+ * 1×/menit ("intensive throttling"); timer di dedicated Worker tidak. Fallback ke setTimeout biasa
+ * (Node/tes, atau Worker diblokir CSP).
+ */
+let worker = null;
+let nextId = 0;
+const pending = new Map();
+export function backgroundTimeout(fn, ms) {
+  if (worker === null && typeof globalThis.Worker === 'function' && typeof Blob === 'function') {
+    try {
+      const src = 'onmessage=(e)=>setTimeout(()=>postMessage(e.data.id),e.data.ms)';
+      worker = new globalThis.Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+      worker.onmessage = (e) => {
+        const f = pending.get(e.data);
+        pending.delete(e.data);
+        f?.();
+      };
+    } catch {
+      worker = false;
+    }
+  }
+  if (!worker) return setTimeout(fn, ms);
+  const id = ++nextId;
+  pending.set(id, fn);
+  worker.postMessage({ id, ms });
+  return id;
+}
+export function clearBackgroundTimeout(id) {
+  if (worker) pending.delete(id);
+  else clearTimeout(id);
+}
+
+/** requestAnimationFrame berhenti total di tab tersembunyi; pakai timer ~16 ms sebagai gantinya. */
+const nextFrame = (fn) =>
+  typeof document !== 'undefined' && document.hidden ? backgroundTimeout(fn, 16) : requestAnimationFrame(fn);
+
 export const sleep = (ms) =>
   new Promise((resolve) =>
-    setTimeout(
+    backgroundTimeout(
       () => {
         invalidate();
         resolve();
@@ -116,7 +153,7 @@ function needlePos(needle, bar) {
 /**
  * Tahan tombol kocok (Enter keydown), baca posisi jarum tiap frame, lepas saat masuk zona target.
  * Mode ketuk: keydown pertama memulai, keydown kedua melempar. Pengaman: lepas otomatis setelah 4 dtk
- * (timer cadangan timeoutMs+500 ms bila requestAnimationFrame tidak berjalan, mis. tab tersembunyi).
+ * (timer cadangan timeoutMs+500 ms). Di tab tersembunyi jarum dibaca tiap ~16 ms lewat timer Worker.
  * @param {HTMLElement} button
  * @param {{target?: 'perfect'|'cupu'|'biasa', timeoutMs?: number}} [opts]
  * @returns {Promise<{pos:number, reason:'zona'|'timeout'|'tanpa-jarum', ms:number}>}
@@ -135,13 +172,13 @@ export function holdRoll(button, { target = 'perfect', timeoutMs = 4000 } = {}) 
     const finish = (reason, pos) => {
       if (done) return;
       done = true;
-      clearTimeout(fallback);
+      clearBackgroundTimeout(fallback);
       release();
       invalidate();
       resolve({ pos, reason, ms: Math.round(performance.now() - t0) });
     };
-    // rAF berhenti di tab tersembunyi: timer cadangan memastikan tombol selalu dilepas.
-    fallback = setTimeout(() => finish('timeout', NaN), timeoutMs + 500);
+    // Pengaman terakhir: tombol selalu dilepas walau loop jarum macet.
+    fallback = backgroundTimeout(() => finish('timeout', NaN), timeoutMs + 500);
     const loop = () => {
       if (done) return;
       const el = performance.now() - t0;
@@ -150,9 +187,9 @@ export function holdRoll(button, { target = 'perfect', timeoutMs = 4000 } = {}) 
       if (!needle && el > 400) return finish('tanpa-jarum', NaN);
       if (Number.isFinite(pos) && el > 40 && isInZone(pos, target)) return finish('zona', pos);
       if (el > timeoutMs) return finish('timeout', pos);
-      requestAnimationFrame(loop);
+      nextFrame(loop);
     };
-    requestAnimationFrame(loop);
+    nextFrame(loop);
   });
 }
 
