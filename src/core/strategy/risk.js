@@ -19,6 +19,11 @@ export const HOTSPOTS = [0, JAIL_TILE, ...TOLL_TILES];
 
 /** Perkiraan rata-rata kerugian satu kartu Musibah (asumsi, lihat docs/strategy.md). */
 export const MUSIBAH_EXPECTED_LOSS = 300_000;
+/**
+ * Rata-rata nilai satu kartu Takdir (dek 56 kartu di bundle game 28 Nov 2026: hadiah, kartu Simpanan, gaji naik,
+ * dikurangi tagihan & lempar-dadu). Ditarik di akhir giliran saat dadu kembar (bukan dari Lapas).
+ */
+export const TAKDIR_EXPECTED_GAIN = 50_000;
 
 const num = (v, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
 
@@ -200,6 +205,44 @@ export function landingCost(view, playerId, t, target = 'biasa') {
     default:
       return 0;
   }
+}
+
+/**
+ * Nilai harapan (rupiah, besar = baik) satu lemparan dari posisi `playerId` untuk tiap zona power bar.
+ * Zona tidak mengubah rata-rata langkah (tetap 7), hanya peluang kembar, jadi yang dibandingkan adalah
+ * sebaran petak tujuan: sewa/biaya petak, peluang beli kota kosong yang terjangkau, dan gajian lewat START.
+ * Di Lapas, kembar = keluar (bernilai jaminan + sewa yang tidak hilang ke Negara).
+ * @param {object} [opts] { buyWeight: nilai beli kota kosong per rupiah harga (0 = abaikan), invert: cari rugi terbesar }
+ * @returns {Record<'perfect'|'biasa'|'cupu', number>}
+ */
+export function rollTargetScores(view, playerId, { buyWeight = 0.3, invert = false } = {}) {
+  const out = { perfect: 0, biasa: 0, cupu: 0 };
+  if (!view?.properties) return out;
+  const pid = playerId ?? view.meId;
+  const p = view.player?.(pid);
+  if (!p) return out;
+  const salary = num(p.salary, num(view.difficulty?.salary));
+  const cash = num(p.cash);
+  for (const target of Object.keys(out)) {
+    let score = 0;
+    if (p.inJail) {
+      // Hanya kembar yang membebaskan; sisanya tetap di Lapas (bidak tidak jalan).
+      score = diceSumDistribution(target).pDouble * jailCost(view, pid, target);
+    } else {
+      const visits = visitProbabilities(p.position, 1, target);
+      for (let t = 0; t < BOARD_SIZE; t++) {
+        if (!visits[t]) continue;
+        let v = -landingCost(view, pid, t, target);
+        const prov = provinceOf(t);
+        if (prov && !view.properties[t]?.owner && cash >= PROVINCES[prov].price) v += buyWeight * PROVINCES[prov].price;
+        score += visits[t] * v;
+      }
+      score += salary * passStartProbability(p.position, target);
+      score += diceSumDistribution(target).pDouble * TAKDIR_EXPECTED_GAIN;
+    }
+    out[target] = invert ? -score : score;
+  }
+  return out;
 }
 
 /**

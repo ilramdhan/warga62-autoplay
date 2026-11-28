@@ -523,3 +523,42 @@ test('arena: menjelang akhir mode Ronde, kota lepas tidak dibeli kalau tidak bal
   const p = createPolicy({ mode: 'arena' });
   assert.equal(p.shouldBuy(buildView(g(10), 'a'), { tile: 1 }), false, 'ronde terakhir');
 });
+
+test('rollTarget dinamis: hindari Elit lawan di jarak sering, Perfect saat papan aman/Lapas/dadu tunggal', () => {
+  const g = (properties, over = {}) => ({
+    phase: 'pre_roll',
+    round: 3,
+    settings: { difficulty: 'medium' },
+    players: {
+      a: { id: 'a', name: 'a', cash: 3_000_000, position: 0, ...over },
+      b: { id: 'b', name: 'b', cash: 3_000_000, position: 30 },
+    },
+    properties,
+  });
+  const pick = (game) => createPolicy({ mode: 'arena' }).rollTarget(buildView(game, 'a'));
+  assert.equal(pick(g({})), 'perfect');
+  // Petak 2 = jumlah dadu 2 = hanya dari kembar 1-1: Perfect melipatgandakannya, jadi pilih zona lain.
+  assert.notEqual(pick(g({ 2: { owner: 'b', level: 3 } })), 'perfect');
+  assert.equal(pick(g({}, { inJail: true, position: 12 })), 'perfect');
+  assert.equal(pick({ ...g({ 2: { owner: 'b', level: 3 } }), phase: 'awaiting_dice' }), 'perfect');
+  assert.equal(
+    createPolicy({ mode: 'arena', policyFlags: { rollTarget: 'cupu' } }).rollTarget(buildView(g({}), 'a')),
+    'cupu',
+    'flag pencapaian tetap menang',
+  );
+});
+
+test('grind feeder: kocok ke arah kota pemenang', () => {
+  const g = {
+    phase: 'pre_roll',
+    round: 3,
+    settings: { difficulty: 'medium' },
+    players: {
+      w: { id: 'w', name: 'JULE', cash: 3_000_000, position: 30 },
+      f1: { id: 'f1', name: 'feed1', cash: 3_000_000, position: 0 },
+    },
+    properties: { 2: { owner: 'w', level: 3 }, 12: { owner: 'w', level: 3 } },
+  };
+  const cfg = { mode: 'grind', winnerName: 'JULE', accounts: ['JULE', 'feed1'] };
+  assert.equal(createPolicy(cfg).rollTarget(buildView(g, 'f1', cfg)), 'perfect', 'kembar → petak 2 & 12');
+});

@@ -5,8 +5,14 @@
  * policyFlags boleh berisi kunci umum + sub-objek `winner` / `feeder` (lihat planner.js).
  */
 import { PROVINCES, TILES, provinceOf } from '../data/board.js';
-import { dueSoonDebt, parseRupiahText, recommendedReserve, visitProbabilities } from './risk.js';
-import { COMPLETE_BUY_RESERVE, completionMortgage, createSmartPolicy, provinceStatus } from './smart.js';
+import { dueSoonDebt, parseRupiahText, recommendedReserve, rollTargetScores, visitProbabilities } from './risk.js';
+import {
+  COMPLETE_BUY_RESERVE,
+  completionMortgage,
+  createSmartPolicy,
+  pickRollTarget,
+  provinceStatus,
+} from './smart.js';
 
 const num = (v, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
 const norm = (s) =>
@@ -89,7 +95,25 @@ export function createGrindPolicy(cfg = {}) {
 
   // ---------- feeder ----------
   const feeder = {
-    rollTarget: () => why('feeder: target lempar', ff.rollTarget ?? 'perfect'),
+    // Pengumpan: zona dengan peluang terbesar mendarat di kota pemenang (sewa = kas pindah ke pemenang).
+    rollTarget: (view) => {
+      if (ff.rollTarget) return why('feeder: target lempar (flag)', ff.rollTarget);
+      const me = view.me;
+      const win = view.winner?.id;
+      if (!me || !win || me.inJail || view.phase !== 'pre_roll') {
+        return why('feeder: perfect (tanpa kota pemenang terjangkau)', 'perfect');
+      }
+      const scores = {};
+      for (const target of ['perfect', 'biasa', 'cupu']) {
+        const visits = visitProbabilities(me.position, 1, target);
+        scores[target] = visits.reduce(
+          (sum, v, t) => sum + (v && view.properties[t]?.owner === win ? v * view.rentAt(t) : 0),
+          0,
+        );
+      }
+      const best = pickRollTarget(scores);
+      return why(`feeder: kocok ${best} (sewa ke pemenang ≈ ${Math.round(scores[best])})`, best);
+    },
     preRoll: (view) => {
       const p = view.me;
       const actions = [];
@@ -235,7 +259,12 @@ export function createGrindPolicy(cfg = {}) {
     return s;
   };
   const winner = {
-    rollTarget: () => why('pemenang: target lempar', wf.rollTarget ?? 'perfect'),
+    rollTarget: (view) => {
+      if (wf.rollTarget) return why('pemenang: target lempar (flag)', wf.rollTarget);
+      const walk = view.me && view.phase !== 'awaiting_dice';
+      const best = walk ? pickRollTarget(rollTargetScores(view, view.meId)) : 'perfect';
+      return why(`pemenang: kocok ${best}`, best);
+    },
     preRoll: (view) => {
       const p = view.me;
       const actions = [];

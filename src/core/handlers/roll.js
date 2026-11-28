@@ -1,6 +1,6 @@
 import { ask, isMyTurnOrUnknown, throttle } from './util.js';
 
-/** Kocok dadu: tahan/ketuk tombol, lepas di zona target dari policy.rollTarget (bawaan: perfect). */
+/** Kocok dadu: tahan/ketuk tombol, lepas di zona yang dipilih policy.rollTarget per lemparan (docs/strategy.md). */
 export default {
   id: 'roll',
   scope: 'game',
