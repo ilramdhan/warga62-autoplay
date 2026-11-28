@@ -1,5 +1,5 @@
 import { ALLOWED_ACCESS } from '../config.js';
-import { roomOptionLabels } from './util.js';
+import { roomOptionLabels, actsAsHost } from './util.js';
 
 const MAX_TRIES = 4;
 
@@ -15,11 +15,11 @@ export default {
   scope: 'lobby',
   priority: 80,
   detect(ctx) {
-    if (ctx.cfg.role !== 'host' || ctx.memo.configured) return null;
+    if (ctx.memo.configured || !actsAsHost(ctx)) return null;
     return ctx.dom.inLobby() ? { ok: true } : null;
   },
   async run(ctx) {
-    const { findButton, optionByText, optionChecked, climb } = ctx.dom;
+    const { findButton, optionByText, optionChecked, climb, fieldsetByLegend } = ctx.dom;
     ctx.memo.configTries = (ctx.memo.configTries ?? 0) + 1;
     if (ctx.memo.configTries > MAX_TRIES) {
       ctx.memo.configured = 'failed';
@@ -49,8 +49,10 @@ export default {
     }
 
     // Pasang tiap opsi lewat label radio-nya (lewati yang sudah terpilih).
-    for (const { key, label } of roomOptionLabels(room)) {
-      const el = optionByText(label);
+    for (const { key, label, legend } of roomOptionLabels(room)) {
+      // Label ganda (Santai/Normal ada di Tempo & Tingkat kesulitan): cari di fieldset grupnya. Tanpa grup = lewati.
+      const scope = legend ? fieldsetByLegend?.(legend) : document;
+      const el = scope ? optionByText(label, scope) : null;
       if (!el) {
         ctx.log.warn(`Opsi "${label}" (${key}) tidak ditemukan.`);
         continue;

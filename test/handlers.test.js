@@ -8,6 +8,7 @@ import {
   percentFromText,
   nameFromTitle,
   roomOptionLabels,
+  actsAsHost,
   selectInvitees,
   otherAccounts,
   roomMaxPlayers,
@@ -129,4 +130,24 @@ test('otherAccounts memakai roster (bukan semua akun dikenal); roomMaxPlayers me
   assert.deepEqual(otherAccounts({ myName: 'H', accounts: ['H', 'z'] }), ['z'], 'config lama tanpa roster');
   assert.equal(roomMaxPlayers({ room: { maxPlayers: 4 }, roomPreset: { maxPlayers: 6 } }), 6);
   assert.equal(roomMaxPlayers({ room: { maxPlayers: 4 } }), 4);
+});
+
+test('roomOptionLabels: Tempo & Tingkat kesulitan diberi legend (label Santai/Normal ganda)', () => {
+  const by = Object.fromEntries(
+    roomOptionLabels({ access: 'teman', tempo: 'kilat', difficulty: 'santai', mode: 'ronde', rounds: 20 }).map((l) => [
+      l.key,
+      l,
+    ]),
+  );
+  assert.deepEqual([by.tempo.label, by.tempo.legend], ['Kilat', 'Tempo']);
+  assert.deepEqual([by.difficulty.label, by.difficulty.legend], ['Santai', 'Tingkat kesulitan']);
+  assert.equal(by.rounds.label, '20 ronde');
+});
+
+test('actsAsHost: host selalu; guest hanya bila autoStart & tombol host terlihat', () => {
+  const ctx = (role, autoStart, btn) => ({ cfg: { role, autoStart }, dom: { findButton: () => btn } });
+  assert.equal(actsAsHost(ctx('host', false, null)), true);
+  assert.equal(actsAsHost(ctx('guest', true, null)), false);
+  assert.equal(actsAsHost(ctx('guest', false, {})), false);
+  assert.equal(actsAsHost(ctx('guest', true, {})), true);
 });

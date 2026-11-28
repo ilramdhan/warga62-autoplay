@@ -37,6 +37,10 @@ Selain field di `docs/architecture.md`, View juga menyediakan: `gameMode` (`surv
 - `treasury` = Kas Negara (`game.stateTreasury`). `turn` = `{ dice, doubles, salary }` giliran berjalan, dibaca dari
   `game.lastRoll|lastDice|dice` dan `game.salaryThisTurn|passedStartThisTurn|pending.salaryTurn` (bentuk **perlu
   verifikasi di game**; tanpa data semuanya `undefined`/`null`).
+- `startingCash` (rupiah; dari `settings.startingCash`, fallback setelan room bot) dan `playerCount` (pemain aktif).
+- Cadangan kas dikali `tableScale(view)` (`risk.js`, 0,65–1,25): jumlah pemain, sisa kota kosong, modal awal,
+  dan selisih kekayaan dengan lawan terkaya. Ambang beli kota di `smart.js` ikut `investWeight` (sisa ronde di mode
+  Ronde, dipercepat Krisis): menjelang akhir, kota harus balik modal sendiri.
 - Tingkat bisa ditulis `easy/medium/hard/extreme` atau `santai/normal/inflasi/krismon`.
 
 ## Model peluang (`risk.js`)

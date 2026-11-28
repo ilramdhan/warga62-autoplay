@@ -181,6 +181,17 @@ export function createSmartPolicy(cfg = {}) {
   const reserveFor = (view) =>
     policyReserve(view, { riskTolerance: rt, reserveRounds: strat.reserveRounds, flags, target: targetOf(view) });
 
+  /**
+   * Seberapa "investasi" masih menguntungkan (0..1): tanah/bangunan butuh waktu untuk balik modal lewat sewa.
+   * Survival = horizon panjang (1). Ronde: turun menuju 0 di ronde terakhir. Krisis mempercepat balik modal
+   * (sewa naik tiap putaran) jadi sedikit menaikkan nilai sisa horizon.
+   */
+  const investWeight = (view) => {
+    if (view.gameMode !== 'ronde' || !Number.isFinite(view.roundsLeft)) return 1;
+    const crisisBoost = view.crisis ? 1 + num(view.difficulty?.crisisRentEscalation) : 1;
+    return Math.max(0, Math.min(1, ((view.roundsLeft - 1) / 6) * crisisBoost));
+  };
+
   /** Tambahan Pajak Tahunan per kota selama horizon (pajak dihitung per properti). */
   const taxDrag = (view) => {
     const per = view.crisis ? TILE_RULES.tax.crisisPerProperty : TILE_RULES.tax.perProperty;
@@ -434,7 +445,10 @@ export function createSmartPolicy(cfg = {}) {
     // Harga tanah tetap dihitung di kekayaan bersih, jadi biaya riil = likuiditas + pajak per properti.
     const value = ownershipValue(view, tile, cost);
     // Provinsi terbuka: nilai utamanya peluang monopoli (sewa 2× + bangun), cukup asal likuid.
-    const ok = open ? value >= -0.25 * cost : value >= cost * 0.1;
+    // Ambang ikut sisa horizon: awal game/Survival boleh rugi sewa jangka pendek demi provinsi; menjelang akhir
+    // Ronde tanah harus balik modal sendiri.
+    const w = investWeight(view);
+    const ok = open ? value >= (-0.35 * w + 0.1 * (1 - w)) * cost : value >= (0.1 + 0.2 * (1 - w)) * cost;
     return why(
       ok
         ? `beli: ${open ? 'membuka/menambah provinsi' : 'nilai sewa positif'}`

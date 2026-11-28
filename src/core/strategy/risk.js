@@ -251,6 +251,31 @@ export function dueSoonDebt(view, playerId) {
  * terburuk, + setengah eskalasi Krisis (kalau game tidak mengirim pengali aktual), + utang jatuh tempo ≤ 2 giliran.
  * @param {object} opts { riskTolerance, reserveRounds, flags: {reserveOverride, neverNegative}, target, playerId }
  */
+/**
+ * Pengali cadangan dari keadaan meja (0,65–1,25). Paparan sewa sudah dihitung absolut; ini menambah konteks:
+ * - meja ramai + banyak kota kosong: tanah cepat habis direbut, menunda = kehilangan peluang provinsi;
+ * - modal awal kecil: cadangan "ideal" mustahil dipenuhi, harus lebih berani;
+ * - lawan jauh lebih kaya dari kita (akan membangun & mengambil alih): lebih hati-hati;
+ * - kita pemimpin jauh: bertahan saja, tidak perlu ambil risiko.
+ */
+export function tableScale(view, playerId) {
+  if (!view?.properties) return 1;
+  const pid = playerId ?? view.meId;
+  const n = Math.max(2, num(view.playerCount, view.activePlayers?.length ?? 4));
+  const cities = view.properties.filter((_, i) => TILES[i]?.kind === 'city');
+  const free = cities.length ? cities.filter((p) => !p.owner).length / cities.length : 0;
+  // 2 pemain = 1,1; 4 = 0,95; 8 = 0,8 (lebih banyak lawan = lebih banyak yang membayar sewa kita juga).
+  const crowd = 1.1 - Math.min(6, n - 2) * 0.05;
+  const rush = 1 - 0.15 * free * Math.min(1, (n - 2) / 4);
+  const cash = Math.sqrt(num(view.startingCash, 10_000_000) / 10_000_000);
+  const mine = Math.max(1, num(view.netWorth?.(pid)));
+  const others = (view.activePlayers ?? []).filter((p) => p.id !== pid).map((p) => num(view.netWorth?.(p.id)));
+  const richest = others.length ? Math.max(...others) : mine;
+  const lead = Math.max(-1, Math.min(1, (richest - mine) / mine)); // >0: lawan lebih kaya
+  const pressure = 1 + 0.1 * lead;
+  return Math.max(0.65, Math.min(1.25, crowd * rush * cash * pressure));
+}
+
 export function policyReserve(
   view,
   { riskTolerance = 0.5, reserveRounds = 1, flags = {}, target = 'biasa', playerId } = {},
@@ -268,7 +293,7 @@ export function policyReserve(
   if (view.crisis && typeof view.rules?.rentMultiplier !== 'number') {
     base *= 1 + num(view.difficulty?.crisisRentEscalation) / 2;
   }
-  base += dueSoonDebt(view, pid);
+  base = base * tableScale(view, pid) + dueSoonDebt(view, pid);
   base = Math.round(base);
   return f.neverNegative ? Math.round(base * 1.5 + 300_000) : base;
 }

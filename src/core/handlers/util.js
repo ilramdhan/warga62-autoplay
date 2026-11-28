@@ -92,14 +92,16 @@ export function roomOptionLabels(room = {}) {
   }[room.map];
   const diff = { santai: 'Santai', normal: 'Normal', inflasi: 'Inflasi', krismon: 'Krismon' }[room.difficulty];
   const mode = { survival: 'Survival', ronde: 'Ronde' }[room.mode];
+  const tempo = { santai: 'Santai', normal: 'Normal', kilat: 'Kilat' }[room.tempo];
   // Sub-opsi jumlah ronde ("Batas ronde") hanya muncul saat mode Ronde dipilih.
   // Label asli di game: "10 ronde" / "15 ronde" / "20 ronde".
   const rounds = room.mode === 'ronde' ? { 10: '10 ronde', 15: '15 ronde', 20: '20 ronde' }[room.rounds] : null;
   return [
     { key: 'access', label: access },
+    { key: 'tempo', label: tempo, legend: 'Tempo' },
     { key: 'mode', label: mode },
     { key: 'rounds', label: rounds },
-    { key: 'difficulty', label: diff },
+    { key: 'difficulty', label: diff, legend: 'Tingkat kesulitan' },
     { key: 'startingCash', label: cash },
     { key: 'maxPlayers', label: players },
     { key: 'map', label: map },
@@ -389,6 +391,16 @@ export function lobbyPresence(ctx) {
   });
   cache.t = now;
   return cache.v;
+}
+
+/**
+ * Bertindak sebagai host ruang tunggu? Host asli, atau (cfg.autoStart) guest yang dipindahi kursi host oleh game
+ * (host diam 30 dtk/terputus). Tombol "Mulai main"/"Mulai lagi"/"Main lagi" hanya dirender untuk host.
+ */
+export function actsAsHost(ctx) {
+  if (ctx.cfg.role === 'host') return true;
+  if (!ctx.cfg.autoStart) return false;
+  return !!ctx.dom.findButton(/^(mulai main|mulai lagi|main lagi)$/, undefined, { enabledOnly: false });
 }
 
 export const pathname = () => (typeof location !== 'undefined' ? location.pathname : '/');

@@ -513,3 +513,63 @@ hr {
   font-size: 12px;
   background: var(--paper-2);
 }
+
+/* Segmented ala panel Aturan main di game: satu baris tombol, terpilih = tinta + kuning. */
+.seg-group {
+  margin-bottom: 16px;
+}
+.seg {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.seg legend {
+  width: 100%;
+  padding: 0;
+  margin-bottom: 6px;
+  font-weight: 700;
+}
+.seg label {
+  flex: 1 1 auto;
+  margin-left: -2px;
+  cursor: pointer;
+}
+.seg label:first-of-type {
+  margin-left: 0;
+}
+.seg input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+}
+.seg label span {
+  display: block;
+  padding: 10px 12px;
+  text-align: center;
+  font-weight: 700;
+  border: 2px solid var(--ink);
+  background: var(--field);
+  color: var(--ink);
+}
+.seg input:checked + span {
+  background: var(--inverse-bg);
+  color: var(--inverse-fg);
+}
+.seg input:focus-visible + span {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+.seg input:disabled + span {
+  opacity: 0.45;
+  cursor: not-allowed;
+  text-decoration: line-through;
+}
+.seg-hint {
+  margin: 6px 0 0;
+  white-space: pre-line;
+}

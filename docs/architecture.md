@@ -83,11 +83,13 @@ test/                  # node:test
     maxPlayers: 4 | 6 | 8,
     map: 'pulau' | 'kota-banjir' | 'ibu-kota-baru' | 'desa-sawah' | 'acak',
     awards: true | false,
+    tempo: 'santai' | 'normal' | 'kilat',
     autoByAchievement: true,             // planner boleh menimpa preset di atas
   },
   achievements: { enabled: true, targets: [] /* id pencapaian; kosong = otomatis */ },
   strategy: { riskTolerance: 0.5, reserveRounds: 1.0, lendInterest: 'auto' | 0 | 10 | 25 | 50, usePinjol: 'auto' | 'never' | 'always' },
   chat: { enabled: true, stickers: true, quickPhrases: true, customPhrases: [] },
+  autoStart: true, // mulai otomatis saat bertindak sebagai host (termasuk guest yang dipindahi kursi host)
   timing: { tickMs: 350, actionDelayMs: [250, 700], buildDelayPerTileMs: 1200, watchdogMs: 180000, minStartPlayers: 2, inviteRetryMs: 45000 },
   debug: false,
 }
@@ -144,7 +146,7 @@ game.round, game.turnOrder[], game.currentPlayer (id), game.crisisActive, game.s
 game.players[id] = { id, name, pawn, cash, position, salary, passStartCount, jailTurns, skipTurns,
                      keepCards[], pinjolTaken, loanTaken, bankrupt, bankruptRound }
 game.properties[tileIndex] = { owner: id|null|'state', level: 0..3, mortgaged }
-game.settings = { difficulty: 'easy'|'medium'|'hard'|'extreme', mode: 'survival'|'ronde', maxRounds, startingCash, map, awards }
+game.settings = { difficulty: 'easy'|'medium'|'hard'|'extreme', mode: 'survival'|'ronde', maxRounds, startingCash, maxPlayers, map, awards, tempo, visibility }
 game.rules (aturan aktif, termasuk perubahan dari kartu Krisis), game.loans[], game.moneyRequests[], game.trade, game.pending, game.ranking
 ```
 

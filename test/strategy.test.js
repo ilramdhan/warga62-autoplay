@@ -475,3 +475,51 @@ test('smart: ronde terakhir tidak menahan kas untuk dana bangun', () => {
   assert.equal(p.chooseUpgrades(v, [1, 2, 3]).length, 0, 'tidak bangun di ronde terakhir');
   assert.doesNotMatch(p.shouldBuy(v, { tile: 45, price: 1_800_000 }) ? '' : p.lastReason, /dana bangun/);
 });
+
+test('arena: cadangan dinamis — meja ramai & modal kecil lebih berani, lawan kaya lebih hati-hati', async () => {
+  const { tableScale } = await import('../src/core/strategy/risk.js');
+  const players = (n, cash, richCash = cash) =>
+    Object.fromEntries(
+      Array.from({ length: n }, (_, i) => [
+        `p${i}`,
+        { id: `p${i}`, name: `p${i}`, cash: i === 1 ? richCash : cash, position: i * 5 },
+      ]),
+    );
+  const properties = { 13: { owner: 'p1', level: 2 }, 14: { owner: 'p1', level: 2 }, 25: { owner: 'p1', level: 3 } };
+  const mk = (n, startingCash, cash = 1_200_000, rich) => ({
+    round: 2,
+    settings: { difficulty: 'medium', startingCash },
+    players: players(n, cash, rich),
+    properties,
+  });
+  const buys = (g) => {
+    const p = createPolicy({ mode: 'arena' });
+    return [1, 2, 3, 5, 6, 7, 9, 10, 11].filter((t) => p.shouldBuy(buildView(g, 'p0'), { tile: t })).length;
+  };
+  assert.ok(buys(mk(8, 5_000_000)) > buys(mk(2, 15_000_000)), '8 orang / Rp5 jt lebih berani dari 2 orang / Rp15 jt');
+  const scale = (g) => tableScale(buildView(g, 'p0'));
+  const bare = (rich) => ({ ...mk(4, 10_000_000, 2_000_000, rich), properties: {} });
+  assert.ok(scale(bare(4_000_000)) > scale(bare(2_000_000)), 'lawan kaya = cadangan naik');
+  for (const g of [mk(2, 15_000_000), mk(8, 5_000_000), mk(4, 10_000_000, 1, 1e9)]) {
+    const v = scale(g);
+    assert.ok(v >= 0.65 && v <= 1.25, `skala ${v} di luar batas`);
+  }
+  const v = buildView(mk(6, 15_000_000), 'p0');
+  assert.equal(v.startingCash, 15_000_000);
+  assert.equal(v.playerCount, 6);
+  assert.equal(buildView(mk(4, undefined), 'p0', { room: { startingCash: 5 } }).startingCash, 5_000_000);
+});
+
+test('arena: menjelang akhir mode Ronde, kota lepas tidak dibeli kalau tidak balik modal', () => {
+  const g = (round) => ({
+    round,
+    settings: { difficulty: 'medium', mode: 'ronde', maxRounds: 10 },
+    players: {
+      a: { id: 'a', name: 'a', cash: 9_000_000, position: 0 },
+      b: { id: 'b', name: 'b', cash: 9_000_000, position: 20 },
+    },
+    properties: { 2: { owner: 'b', level: 0 } },
+  });
+  const p = createPolicy({ mode: 'arena' });
+  assert.equal(p.shouldBuy(buildView(g(10), 'a'), { tile: 1 }), false, 'ronde terakhir');
+});

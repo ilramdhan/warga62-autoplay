@@ -66,6 +66,7 @@ function readField(el) {
   const kind = el.dataset.kind;
   if (el.type === 'checkbox') return el.checked;
   if (kind === 'num') return el.value === '' ? NaN : Number(el.value);
+  if (kind === 'bool') return el.value === 'true';
   if (kind === 'auto-num') return el.value === 'auto' ? 'auto' : Number(el.value);
   if (kind === 'lines') {
     return el.value
@@ -88,6 +89,7 @@ function renderForm() {
   for (const el of fields()) writeField(el, getPath(draft, el.dataset.path));
   renderAccounts();
   renderCatalogChecks();
+  renderRoomHints();
   $('risk-out').textContent = Number(draft.strategy?.riskTolerance ?? 0).toFixed(2);
 }
 
@@ -99,7 +101,57 @@ function onFieldInput(e) {
   if (el.dataset.path === 'strategy.riskTolerance') $('risk-out').textContent = Number(readField(el)).toFixed(2);
   if (ROSTER_INPUTS.has(el.dataset.path)) renderAccounts();
   markDirty(el.dataset.path);
+  if (el.dataset.path.startsWith('room.')) renderRoomHints();
   showErrors();
+}
+
+// ---- keterangan Aturan main (teks persis dari panel game) -------------------
+const ROOM_HINTS = {
+  access: {
+    teman:
+      'Tidak tampil di daftar; teman host bisa langsung Gabung dari daftar teman. Yang lain lewat undangan, kode, link, atau Minta ikut ke temannya di sini.',
+    privat: 'Tidak tampil di daftar; masuk lewat undangan, kode, link, atau Minta ikut ke temannya di sini.',
+  },
+  tempo: {
+    santai: 'Lempar 23 detik, beli 30 detik, bangun 45 detik.',
+    normal: 'Lempar 15 detik, beli 20 detik, bangun 30 detik.',
+    kilat: 'Lempar 9 detik, beli 12 detik, bangun 18 detik.',
+  },
+  mode: {
+    survival: 'Main sampai tinggal satu pemain yang belum bangkrut.',
+    ronde: 'Berhenti setelah batas ronde; peringkat dari kekayaan bersih.',
+  },
+  difficulty: {
+    santai:
+      'Era subsidi. Gaji gede, Negara lagi baik hati.\nGaji Rp1,5 jt · sewa ×0,75 · pungutan Negara ×0,5 · Pinjol 2×',
+    normal: 'Aturan standar. Negara rakus seperti biasa.\nGaji Rp1 jt · sewa ×1 · pungutan Negara ×1 · Pinjol 1×',
+    inflasi: 'Harga naik, gaji segitu-segitu aja.\nGaji Rp800 rb · sewa ×1,25 · pungutan Negara ×1,5 · Pinjol 1×',
+    krismon:
+      'Krisis dari putaran pertama, Pinjol tutup. Semoga selamat.\nGaji Rp600 rb · sewa ×1,5 · pungutan Negara ×2 · tanpa Pinjol',
+  },
+  map: {
+    pulau: 'Pulau tropis di tengah laut. Saat Krisis, rumputnya mengering dan lautnya keruh.',
+    'kota-banjir': 'Kota metropolitan yang macet total. Saat Krisis, air rob naik setiap kali sewa naik.',
+    'ibu-kota-baru': 'Proyek ibu kota di tengah hutan. Tiap tanah dibeli, satu pohon tumbang.',
+    'desa-sawah':
+      'Sawah berundak di kaki gunung api yang musim tanamnya berganti tiap putaran; saat Krisis, kemarau datang.',
+    acak: 'Peta diundi saat game mulai; semua pemain mendapat peta yang sama.',
+  },
+  awards: {
+    true: 'Sampai 5 penghargaan satir dibagikan di panggung (sekitar 2,5 menit) sebelum peringkat.',
+    false: 'Game selesai langsung ke podium peringkat.',
+  },
+};
+function renderRoomHints() {
+  const room = draft.room ?? {};
+  for (const [key, texts] of Object.entries(ROOM_HINTS)) {
+    const el = $(`hint-${key}`);
+    if (!el) continue;
+    let text = texts[String(room[key])] ?? '';
+    if (key === 'map') text = `${text} Papan dan aturannya sama di semua peta.`;
+    el.textContent = text;
+  }
+  $('group-rounds').hidden = room.mode !== 'ronde';
 }
 
 // ---- validasi --------------------------------------------------------------
