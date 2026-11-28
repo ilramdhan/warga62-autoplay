@@ -24,7 +24,7 @@ Dokumen ini adalah **kontrak** antar modul. Ubah kontrak di sini dulu sebelum me
 1. **Baca state dari game, aksi lewat UI.** State game dibaca dari React fiber (props `game`). Aksi selalu klik tombol / tekan tombol seperti manusia. Jangan pernah memanggil `act()` store atau mengirim pesan websocket langsung.
 2. **Jangan gunakan `game.seed` / `game.rng`.** Bot tidak memprediksi dadu. Lihat `.claude/rules/game-integrity.md`.
 3. **Fallback DOM.** Kalau state tidak terbaca (fiber berubah), handler tetap bisa jalan dengan membaca teks tombol.
-4. **Room selalu Privat/Teman.** Bot tidak bergabung ke room publik dan tidak membuat room Publik.
+4. **Room Publik dijaga.** Host boleh membuat room Publik, tapi `lobby-start` tidak memulai selama ada pemain di luar `cfg.accounts`, dan engine menjeda bot bila orang asing ada di game. Bot tidak bergabung ke room publik orang lain.
 5. **Tidak ada fitur penghindar deteksi.** Jeda hanya untuk menunggu animasi.
 6. Semua modul di `src/core` adalah ES module tanpa API `chrome.*` dan tanpa Node API.
 

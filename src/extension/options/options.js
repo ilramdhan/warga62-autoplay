@@ -110,6 +110,8 @@ const ROOM_HINTS = {
   access: {
     teman:
       'Tidak tampil di daftar; teman host bisa langsung Gabung dari daftar teman. Yang lain lewat undangan, kode, link, atau Minta ikut ke temannya di sini.',
+    publik:
+      'Tampil di daftar Room publik; siapa pun bisa gabung. Bot tidak mulai selama ada pemain di luar Akun dikenal — kick manual.',
     privat: 'Tidak tampil di daftar; masuk lewat undangan, kode, link, atau Minta ikut ke temannya di sini.',
   },
   tempo: {

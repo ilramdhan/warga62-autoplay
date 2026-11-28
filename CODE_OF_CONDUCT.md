@@ -17,8 +17,6 @@ Kami ingin komunitas ini terbuka dan ramah bagi semua orang, tanpa memandang usi
 
 - Bahasa atau gambar bernuansa seksual, serta perhatian atau godaan yang tidak diinginkan.
 - Trolling, komentar menghina, serangan pribadi, atau serangan politik.
-- Pelecehan, di ruang publik maupun pribadi.
-- Mempublikasikan informasi pribadi orang lain tanpa izin.
 - Perilaku lain yang wajar dianggap tidak pantas dalam lingkungan profesional.
 
 ## Ruang lingkup

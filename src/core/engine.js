@@ -9,6 +9,7 @@ import { buildView } from './state/view.js';
 import { createPolicy } from './strategy/index.js';
 import { buildInsight } from './strategy/insight.js';
 import { handlers as allHandlers } from './handlers/index.js';
+import { foreignPlayers } from './handlers/util.js';
 import { createChat } from './social/chat.js';
 
 const STATUS_GAP_MS = 1000;
@@ -69,11 +70,7 @@ export function runTimeoutFor(handler, { tempo = 1, fallbackMs = RUN_TIMEOUT_MS 
 /** Batas total di ruang tunggu (kelipatan watchdogMs) walau handler terus "beraksi"; lalu pulang. */
 export const LOBBY_DEADLINE_MULT = 5;
 
-/** Nama pemain yang bukan akun milik user (tanpa beda huruf besar/kecil). */
-export function foreignPlayers(players, accounts) {
-  const own = new Set((accounts ?? []).map((n) => String(n).trim().toLowerCase()));
-  return players.filter((n) => !own.has(String(n).trim().toLowerCase()));
-}
+export { foreignPlayers };
 
 export const isActivePath = (p) => p === '/' || p === '/online' || p === '/online/' || p.startsWith('/room/');
 

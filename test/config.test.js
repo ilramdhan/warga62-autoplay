@@ -74,8 +74,10 @@ test('validateConfig: galat umum', () => {
 
 test('validateConfig: akses room hanya privat/teman', () => {
   const c = valid();
+  c.room.access = 'umum';
+  assert.ok(validateConfig(c).some((e) => /Akses room/i.test(e)));
   c.room.access = 'publik';
-  assert.ok(validateConfig(c).some((e) => /publik/i.test(e)));
+  assert.deepEqual(validateConfig(c), []);
   c.room.access = 'teman';
   assert.deepEqual(validateConfig(c), []);
   assert.ok(

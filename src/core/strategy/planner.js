@@ -183,7 +183,7 @@ export function planAchievements(catalog = ACHIEVEMENTS, progress = {}, cfg = {}
   for (const k of Object.keys(DEFAULT_ROOM)) if (room[k] !== undefined) roomPreset[k] = room[k];
   if (auto) Object.assign(roomPreset, preset);
   if (roomPreset.map === 'cycle') roomPreset.map = pickMap(prog);
-  if (roomPreset.access !== 'teman') roomPreset.access = 'privat'; // tidak pernah Publik
+  if (!['teman', 'publik'].includes(roomPreset.access)) roomPreset.access = 'privat';
   if (accounts.length) roomPreset.maxPlayers = Math.max(roomPreset.maxPlayers ?? 4, seatsFor(accounts.length));
   if (roomPreset.mode === 'ronde') {
     const need = flags.minRounds ?? JUARA2_MIN_ROUNDS;

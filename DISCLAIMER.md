@@ -19,16 +19,11 @@ kode milik game tersebut, dan tidak mengklaim hak atasnya.
 ## 2. Tujuan & batas penggunaan
 
 Perangkat Lunak dibuat untuk **eksperimen dan otomasi pribadi** dengan **akun milik pengguna sendiri** di **room
-Privat/Teman yang dibuat sendiri**. Perangkat Lunak sengaja dirancang dengan batasan:
+Privat/Teman/Publik yang dibuat sendiri**. Perangkat Lunak sengaja dirancang dengan batasan:
 
 - hanya berinteraksi lewat antarmuka yang juga tersedia bagi pemain biasa (klik/tekan tombol);
 - tidak membaca atau memprediksi angka acak (dadu/kartu) dan tidak memanipulasi data, jaringan, atau server game;
 - tidak memiliki fitur penghindar deteksi bot;
-- tidak bergabung ke room publik, dan berhenti sendiri bila mendeteksi pemain yang bukan akun pengguna.
-
-Pengguna **dilarang** memakai, memodifikasi, atau mendistribusikan Perangkat Lunak untuk: bermain melawan orang lain
-tanpa persetujuan mereka, room publik, kecurangan dalam kompetisi/turnamen/hadiah, jual-beli akun atau joki,
-spam, mengganggu layanan, atau melanggar hukum.
 
 ## 3. Risiko ditanggung pengguna
 
@@ -74,10 +69,6 @@ Penafian ini dapat diperbarui sewaktu-waktu. Versi terbaru selalu ada di reposit
 - This is an independent, personal, open-source project. It is **not affiliated with, endorsed by, or sponsored by**
   the developers or owners of _Warga +62_. All game names and terms belong to their respective owners and are used
   only to describe compatibility. No game logos, art, audio, or code are included.
-- Intended only for personal experimentation with **your own accounts** in **private rooms you create**. It acts only
-  through the normal user interface, does not predict or manipulate randomness, network traffic, or servers, has no
-  anti-detection features, and stops when a non-owned player is present. Do not use it against other people, in
-  public rooms, competitions, or for account trading/boosting.
 - Using bots **may violate the game's Terms of Service** and may lead to account suspension or deletion. **You use it
   entirely at your own risk.** If the Terms prohibit automation, do not use it.
 - Provided **"AS IS" without warranty of any kind**. To the maximum extent permitted by law, the authors and

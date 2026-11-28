@@ -1,4 +1,5 @@
-import { nowMs, lobbyPresence, throttle, inviteModalBox, actsAsHost } from './util.js';
+import { nowMs, lobbyPresence, throttle, inviteModalBox, actsAsHost, foreignPlayers } from './util.js';
+import { playersOf } from '../state/reader.js';
 
 /**
  * Ruang tunggu (host): "Mulai main" bila cukup akun hadir — semua akun, atau minimal
@@ -16,9 +17,26 @@ export default {
   async run(ctx, btn) {
     if (ctx.memo.accessUnsafe || ctx.memo.configured !== 'ok') {
       if (throttle(ctx, 'start-blocked', 30000)) {
-        ctx.log.warn('Menunggu pengaturan room (akses Privat/Teman) sebelum mulai.');
+        ctx.log.warn('Menunggu pengaturan room (akses sesuai setelan) sebelum mulai.');
       }
       return false;
+    }
+    // Room Publik: orang asing bisa masuk. Mulai HANYA bila daftar pemain terbaca dan semuanya akunmu (fail closed).
+    if (ctx.memo.publicRoom) {
+      const names = playersOf(ctx.game)
+        .map((p) => String(p.name ?? '').trim())
+        .filter(Boolean);
+      const foreign = foreignPlayers(names, ctx.cfg.accounts);
+      if (!names.length || foreign.length) {
+        if (throttle(ctx, 'public-guard', 30000)) {
+          ctx.log.warn(
+            foreign.length
+              ? `Room publik: ada pemain bukan akunmu (${foreign.join(', ')}); tidak mulai. Kick manual dulu.`
+              : 'Room publik: daftar pemain tidak terbaca; tidak mulai otomatis.',
+          );
+        }
+        return false;
+      }
     }
     const { present, missing, count } = lobbyPresence(ctx);
     const all = missing.length === 0;
