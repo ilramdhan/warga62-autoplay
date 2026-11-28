@@ -108,3 +108,9 @@ test('buildView: settings.mode "rounds" (nilai asli game) = mode Ronde', () => {
   assert.equal(v.gameMode, 'ronde');
   assert.equal(v.roundsLeft, 3);
 });
+
+test('buildView: jailTurns 0 (baru masuk Lapas) = di Lapas, null = bebas', () => {
+  const v = buildView({ players: { a: { id: 'a', jailTurns: 0 }, b: { id: 'b', jailTurns: null } } }, 'a');
+  assert.equal(v.isJailed('a'), true);
+  assert.equal(v.isJailed('b'), false);
+});

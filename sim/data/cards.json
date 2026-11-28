@@ -1,0 +1,1717 @@
+{
+  "version": "0.2",
+  "currency": "IDR",
+  "cards": [
+    {
+      "id": "takdir-01",
+      "deck": "takdir",
+      "title": "THR cair lebih awal",
+      "text": "Terima Rp1 jt.",
+      "tone": "baik",
+      "target": "self",
+      "effect": {
+        "type": "gain",
+        "amount": 1000000
+      }
+    },
+    {
+      "id": "takdir-02",
+      "deck": "takdir",
+      "title": "Giliranmu narik arisan RT",
+      "text": "Terima Rp200 rb dari setiap pemain.",
+      "tone": "baik",
+      "target": "self",
+      "effect": {
+        "type": "collect_from_each",
+        "amount": 200000
+      }
+    },
+    {
+      "id": "takdir-03",
+      "deck": "takdir",
+      "title": "Promo cicilan 0%",
+      "text": "Naikkan satu bangunanmu satu tingkat secara gratis.",
+      "tone": "baik",
+      "target": "self",
+      "effect": {
+        "type": "free_upgrade",
+        "levels": 1
+      }
+    },
+    {
+      "id": "takdir-04",
+      "deck": "takdir",
+      "title": "Menang giveaway akun besar",
+      "text": "Terima Rp500 rb.",
+      "tone": "baik",
+      "target": "self",
+      "effect": {
+        "type": "gain",
+        "amount": 500000
+      }
+    },
+    {
+      "id": "takdir-05",
+      "deck": "takdir",
+      "title": "Bonus akhir tahun",
+      "text": "Terima Rp750 rb.",
+      "tone": "baik",
+      "target": "self",
+      "effect": {
+        "type": "gain",
+        "amount": 750000
+      }
+    },
+    {
+      "id": "takdir-06",
+      "deck": "takdir",
+      "title": "Baju bekas laku di marketplace",
+      "text": "Terima Rp300 rb.",
+      "tone": "baik",
+      "target": "self",
+      "effect": {
+        "type": "gain",
+        "amount": 300000
+      }
+    },
+    {
+      "id": "takdir-07",
+      "deck": "takdir",
+      "title": "Angpau dari om yang sukses",
+      "text": "Terima Rp400 rb.",
+      "tone": "baik",
+      "target": "self",
+      "effect": {
+        "type": "gain",
+        "amount": 400000
+      }
+    },
+    {
+      "id": "takdir-08",
+      "deck": "takdir",
+      "title": "Rajin ikut ronda malam",
+      "text": "Pak RT jadi hafal wajahmu. Dapat kartu simpanan Surat Keterangan RT.",
+      "tone": "baik",
+      "target": "self",
+      "effect": {
+        "type": "give_keep_card",
+        "card": "surat-rt"
+      }
+    },
+    {
+      "id": "takdir-09",
+      "deck": "takdir",
+      "title": "Diajak kenalan lama ikut proyek",
+      "text": "Terima Rp600 rb.",
+      "tone": "baik",
+      "target": "self",
+      "effect": {
+        "type": "gain",
+        "amount": 600000
+      }
+    },
+    {
+      "id": "takdir-10",
+      "deck": "takdir",
+      "title": "Doa ibu sebelum berangkat",
+      "text": "Dapat kartu simpanan Restu Ibu.",
+      "tone": "baik",
+      "target": "self",
+      "effect": {
+        "type": "give_keep_card",
+        "card": "restu-ibu"
+      }
+    },
+    {
+      "id": "takdir-11",
+      "deck": "takdir",
+      "title": "Punya kenalan di kelurahan",
+      "text": "Dapat kartu simpanan Orang Dalam.",
+      "tone": "baik",
+      "target": "self",
+      "effect": {
+        "type": "give_keep_card",
+        "card": "orang-dalam"
+      }
+    },
+    {
+      "id": "takdir-12",
+      "deck": "takdir",
+      "title": "Begadang nunggu tanggal kembar",
+      "text": "Dapat kartu simpanan Flash Sale Tanggal Kembar.",
+      "tone": "baik",
+      "target": "self",
+      "effect": {
+        "type": "give_keep_card",
+        "card": "flash-sale"
+      }
+    },
+    {
+      "id": "takdir-13",
+      "deck": "takdir",
+      "title": "Kantor bagi-bagi kartu tol",
+      "text": "Dapat kartu simpanan Voucher Tol.",
+      "tone": "baik",
+      "target": "self",
+      "effect": {
+        "type": "give_keep_card",
+        "card": "voucher-tol"
+      }
+    },
+    {
+      "id": "takdir-14",
+      "deck": "takdir",
+      "title": "Didaftarkan asuransi oleh kantor",
+      "text": "Dapat kartu simpanan Asuransi Seadanya.",
+      "tone": "baik",
+      "target": "self",
+      "effect": {
+        "type": "give_keep_card",
+        "card": "asuransi"
+      }
+    },
+    {
+      "id": "takdir-15",
+      "deck": "takdir",
+      "title": "Teman SMA lulus jadi pengacara",
+      "text": "Dapat kartu simpanan Pengacara Kenalan.",
+      "tone": "baik",
+      "target": "self",
+      "effect": {
+        "type": "give_keep_card",
+        "card": "pengacara"
+      }
+    },
+    {
+      "id": "takdir-16",
+      "deck": "takdir",
+      "title": "Naik jabatan tanpa naik beban kerja",
+      "text": "Gajimu naik Rp200 rb secara permanen.",
+      "tone": "baik",
+      "target": "self",
+      "effect": {
+        "type": "salary_change",
+        "amount": 200000
+      }
+    },
+    {
+      "id": "takdir-17",
+      "deck": "takdir",
+      "title": "Nebeng teman sampai rumah",
+      "text": "Pindah langsung ke START dan terima gaji.",
+      "tone": "baik",
+      "target": "self",
+      "effect": {
+        "type": "move_to",
+        "tile": 0,
+        "collect_salary": true
+      }
+    },
+    {
+      "id": "takdir-18",
+      "deck": "takdir",
+      "title": "Tetangga pindah, rumahnya dijual murah",
+      "text": "Beli satu kota kosong mana pun dengan diskon 30%. Boleh dilewatkan.",
+      "tone": "baik",
+      "target": "self",
+      "effect": {
+        "type": "buy_any_unowned",
+        "discount_percent": 30
+      }
+    },
+    {
+      "id": "takdir-19",
+      "deck": "takdir",
+      "title": "Proyek freelance akhirnya dibayar",
+      "text": "Terima Rp500 rb.",
+      "tone": "baik",
+      "target": "self",
+      "effect": {
+        "type": "gain",
+        "amount": 500000
+      }
+    },
+    {
+      "id": "takdir-20",
+      "deck": "takdir",
+      "title": "Anak dapat beasiswa",
+      "text": "Terima Rp350 rb.",
+      "tone": "baik",
+      "target": "self",
+      "effect": {
+        "type": "gain",
+        "amount": 350000
+      }
+    },
+    {
+      "id": "takdir-21",
+      "deck": "takdir",
+      "title": "Saudara jauh numpang tinggal",
+      "text": "Bayar Rp150 rb per kota yang kamu miliki untuk biaya makan tamu.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "pay_per_property",
+        "amount": 150000
+      }
+    },
+    {
+      "id": "takdir-22",
+      "deck": "takdir",
+      "title": "Musim kondangan",
+      "text": "Bayar Rp150 rb ke setiap pemain.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "pay_to_each",
+        "amount": 150000
+      }
+    },
+    {
+      "id": "takdir-23",
+      "deck": "takdir",
+      "title": "Ban bocor kena paku di jalan",
+      "text": "Bayar Rp150 rb.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "pay",
+        "amount": 150000,
+        "to": "state"
+      }
+    },
+    {
+      "id": "takdir-24",
+      "deck": "takdir",
+      "title": "Lupa mematikan keran",
+      "text": "Tagihan air membengkak. Bayar Rp300 rb.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "pay",
+        "amount": 300000,
+        "to": "state"
+      }
+    },
+    {
+      "id": "takdir-25",
+      "deck": "takdir",
+      "title": "Katanya ditraktir, ternyata patungan",
+      "text": "Bayar Rp200 rb.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "pay",
+        "amount": 200000,
+        "to": "state"
+      }
+    },
+    {
+      "id": "takdir-26",
+      "deck": "takdir",
+      "title": "Diajari trik lempar dadu di pos ronda",
+      "text": "Dapat kartu simpanan Joki Dadu.",
+      "tone": "baik",
+      "target": "self",
+      "effect": {
+        "type": "give_keep_card",
+        "card": "joki-dadu"
+      }
+    },
+    {
+      "id": "takdir-27",
+      "deck": "takdir",
+      "title": "Jadi panitia 17-an",
+      "text": "Dana kurang, kamu nombok. Bayar Rp250 rb.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "pay",
+        "amount": 250000,
+        "to": "state"
+      }
+    },
+    {
+      "id": "takdir-28",
+      "deck": "takdir",
+      "title": "Anak minta HP baru untuk sekolah",
+      "text": "Bayar Rp600 rb.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "pay",
+        "amount": 600000,
+        "to": "state"
+      }
+    },
+    {
+      "id": "takdir-29",
+      "deck": "takdir",
+      "title": "Biaya admin misterius",
+      "text": "Bank memotong 5% kasmu tanpa penjelasan.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "pay_percent",
+        "percent": 5
+      }
+    },
+    {
+      "id": "takdir-30",
+      "deck": "takdir",
+      "title": "Saudara punya kontrakan kosong",
+      "text": "Dapat kartu simpanan Numpang Dulu.",
+      "tone": "baik",
+      "target": "self",
+      "effect": {
+        "type": "give_keep_card",
+        "card": "numpang-dulu"
+      }
+    },
+    {
+      "id": "takdir-31",
+      "deck": "takdir",
+      "title": "Salah transfer ke rekening orang",
+      "text": "Bayar Rp400 rb.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "pay",
+        "amount": 400000,
+        "to": "state"
+      }
+    },
+    {
+      "id": "takdir-32",
+      "deck": "takdir",
+      "title": "Keranjang belanja tidak sengaja di-checkout",
+      "text": "Bayar Rp350 rb.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "pay",
+        "amount": 350000,
+        "to": "state"
+      }
+    },
+    {
+      "id": "takdir-33",
+      "deck": "takdir",
+      "title": "Telat ngantor karena macet",
+      "text": "Gajimu dipotong Rp100 rb secara permanen.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "salary_change",
+        "amount": -100000
+      }
+    },
+    {
+      "id": "takdir-34",
+      "deck": "takdir",
+      "title": "Ketiduran di kereta",
+      "text": "Kebablasan. Mundur 4 petak.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "move_steps",
+        "steps": -4
+      }
+    },
+    {
+      "id": "takdir-35",
+      "deck": "takdir",
+      "title": "Tamu menginap seminggu",
+      "text": "Kamu tidak bisa ke mana-mana. Lewati 1 giliran.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "skip_turn",
+        "turns": 1
+      }
+    },
+    {
+      "id": "takdir-36",
+      "deck": "takdir",
+      "title": "Dipanggil jadi saksi",
+      "text": "Pindah langsung ke Pengadilan dan jalankan efeknya.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "move_to",
+        "tile": 36,
+        "collect_salary": false
+      }
+    },
+    {
+      "id": "takdir-37",
+      "deck": "takdir",
+      "title": "Tertangkap kamera tilang",
+      "text": "Bayar Rp500 rb.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "pay",
+        "amount": 500000,
+        "to": "state"
+      }
+    },
+    {
+      "id": "takdir-38",
+      "deck": "takdir",
+      "title": "Teman minta pinjaman, tidak enak menolak",
+      "text": "Bayar Rp300 rb ke pemain dengan kas paling sedikit.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "pay",
+        "amount": 300000,
+        "to": "poorest"
+      }
+    },
+    {
+      "id": "takdir-39",
+      "deck": "takdir",
+      "title": "Narik ojol sampai subuh",
+      "text": "Lempar dadu. 1–2: akun kena suspend, bayar Rp300 rb. 3–4: terima Rp300 rb. 5–6: terima Rp800 rb.",
+      "tone": "campur",
+      "target": "self",
+      "effect": {
+        "type": "dice_table",
+        "table": {
+          "1-2": {
+            "type": "pay",
+            "amount": 300000,
+            "to": "state"
+          },
+          "3-4": {
+            "type": "gain",
+            "amount": 300000
+          },
+          "5-6": {
+            "type": "gain",
+            "amount": 800000
+          }
+        }
+      }
+    },
+    {
+      "id": "takdir-40",
+      "deck": "takdir",
+      "title": "Sertifikat ganda",
+      "text": "Pilih satu kota milik pemain lain yang belum dibangun, lalu lempar dadu. 5–6: kota itu jadi milikmu. 1–4: bayar biaya pengacara Rp500 rb.",
+      "tone": "campur",
+      "target": "choose",
+      "effect": {
+        "type": "dice_table",
+        "table": {
+          "1-4": {
+            "type": "pay",
+            "amount": 500000,
+            "to": "state"
+          },
+          "5-6": {
+            "type": "seize_property",
+            "mode": "steal_chosen",
+            "require_no_building": true
+          }
+        }
+      }
+    },
+    {
+      "id": "takdir-41",
+      "deck": "takdir",
+      "title": "Coba-coba kripto",
+      "text": "Lempar dadu. 1–2: kehilangan 30% kas. 3–4: tidak terjadi apa-apa. 5–6: terima Rp1,5 jt.",
+      "tone": "campur",
+      "target": "self",
+      "effect": {
+        "type": "dice_table",
+        "table": {
+          "1-2": {
+            "type": "pay_percent",
+            "percent": 30
+          },
+          "3-4": {
+            "type": "none"
+          },
+          "5-6": {
+            "type": "gain",
+            "amount": 1500000
+          }
+        }
+      }
+    },
+    {
+      "id": "takdir-42",
+      "deck": "takdir",
+      "title": "Undian jalan sehat",
+      "text": "Lempar dadu. 6: menang kulkas, jual Rp2 jt. Selain itu: dapat kaus.",
+      "tone": "campur",
+      "target": "self",
+      "effect": {
+        "type": "dice_table",
+        "table": {
+          "1-5": {
+            "type": "none"
+          },
+          "6": {
+            "type": "gain",
+            "amount": 2000000
+          }
+        }
+      }
+    },
+    {
+      "id": "takdir-43",
+      "deck": "takdir",
+      "title": "Buka usaha kopi susu kekinian",
+      "text": "Lempar dadu. 1–3: sepi pembeli, rugi Rp700 rb. 4–6: laris, untung Rp900 rb.",
+      "tone": "campur",
+      "target": "self",
+      "effect": {
+        "type": "dice_table",
+        "table": {
+          "1-3": {
+            "type": "pay",
+            "amount": 700000,
+            "to": "state"
+          },
+          "4-6": {
+            "type": "gain",
+            "amount": 900000
+          }
+        }
+      }
+    },
+    {
+      "id": "takdir-44",
+      "deck": "takdir",
+      "title": "Investasi dari teman SMA",
+      "text": "Lempar dadu. 1–4: ternyata bodong, bayar Rp800 rb. 5–6: betulan untung, terima Rp1 jt.",
+      "tone": "campur",
+      "target": "self",
+      "effect": {
+        "type": "dice_table",
+        "table": {
+          "1-4": {
+            "type": "pay",
+            "amount": 800000,
+            "to": "state"
+          },
+          "5-6": {
+            "type": "gain",
+            "amount": 1000000
+          }
+        }
+      }
+    },
+    {
+      "id": "takdir-45",
+      "deck": "takdir",
+      "title": "Mendadak viral",
+      "text": "Lempar dadu. 1–2: dihujat, lewati 1 giliran. 3–4: terima Rp300 rb. 5–6: dapat endorse, terima Rp1 jt.",
+      "tone": "campur",
+      "target": "self",
+      "effect": {
+        "type": "dice_table",
+        "table": {
+          "1-2": {
+            "type": "skip_turn",
+            "turns": 1
+          },
+          "3-4": {
+            "type": "gain",
+            "amount": 300000
+          },
+          "5-6": {
+            "type": "gain",
+            "amount": 1000000
+          }
+        }
+      }
+    },
+    {
+      "id": "takdir-46",
+      "deck": "takdir",
+      "title": "Lomba agustusan",
+      "text": "Lempar dadu. 1–2: bayar Rp100 rb pendaftaran. 3–5: terima Rp200 rb. 6: juara umum, terima Rp600 rb.",
+      "tone": "campur",
+      "target": "self",
+      "effect": {
+        "type": "dice_table",
+        "table": {
+          "1-2": {
+            "type": "pay",
+            "amount": 100000,
+            "to": "state"
+          },
+          "3-5": {
+            "type": "gain",
+            "amount": 200000
+          },
+          "6": {
+            "type": "gain",
+            "amount": 600000
+          }
+        }
+      }
+    },
+    {
+      "id": "takdir-47",
+      "deck": "takdir",
+      "title": "Mudik lebaran",
+      "text": "Lempar dadu. 1–3: tiket mahal dan oleh-oleh banyak, bayar Rp600 rb. 4–6: bayar Rp300 rb.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "dice_table",
+        "table": {
+          "1-3": {
+            "type": "pay",
+            "amount": 600000,
+            "to": "state"
+          },
+          "4-6": {
+            "type": "pay",
+            "amount": 300000,
+            "to": "state"
+          }
+        }
+      }
+    },
+    {
+      "id": "takdir-48",
+      "deck": "takdir",
+      "title": "Reuni sekolah",
+      "text": "Lempar dadu. 1–3: gengsi traktir, bayar Rp300 rb. 4–6: dapat proyek dari teman, terima Rp500 rb.",
+      "tone": "campur",
+      "target": "self",
+      "effect": {
+        "type": "dice_table",
+        "table": {
+          "1-3": {
+            "type": "pay",
+            "amount": 300000,
+            "to": "state"
+          },
+          "4-6": {
+            "type": "gain",
+            "amount": 500000
+          }
+        }
+      }
+    },
+    {
+      "id": "takdir-49",
+      "deck": "takdir",
+      "title": "Perang tiket konser",
+      "text": "Lempar dadu. 1–3: kena calo, bayar Rp1 jt. 4–6: dapat harga normal, bayar Rp400 rb.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "dice_table",
+        "table": {
+          "1-3": {
+            "type": "pay",
+            "amount": 1000000,
+            "to": "state"
+          },
+          "4-6": {
+            "type": "pay",
+            "amount": 400000,
+            "to": "state"
+          }
+        }
+      }
+    },
+    {
+      "id": "takdir-50",
+      "deck": "takdir",
+      "title": "Dipanggil wawancara kerja",
+      "text": "Lempar dadu. 5–6: diterima, gaji naik Rp300 rb permanen. 1–4: ditolak dengan sopan.",
+      "tone": "campur",
+      "target": "self",
+      "effect": {
+        "type": "dice_table",
+        "table": {
+          "1-4": {
+            "type": "none"
+          },
+          "5-6": {
+            "type": "salary_change",
+            "amount": 300000
+          }
+        }
+      }
+    },
+    {
+      "id": "takdir-51",
+      "deck": "takdir",
+      "title": "Akhir pekan ke Lembang",
+      "text": "Macet berjam-jam di jalur naik. Bayar Rp300 rb untuk bensin dan jajan di jalan.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "pay",
+        "amount": 300000,
+        "to": "state"
+      },
+      "tags": ["bandung"]
+    },
+    {
+      "id": "takdir-52",
+      "deck": "takdir",
+      "title": "Juru parkir muncul saat pulang",
+      "text": "Saat datang tidak ada siapa-siapa, saat pulang ada yang meniup peluit. Bayar Rp100 rb ke pemilik kota Bandung. Gratis kalau kamu menguasai Jabar.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "conditional",
+        "if": {
+          "owns_province": "jabar"
+        },
+        "then": {
+          "type": "none"
+        },
+        "else": {
+          "type": "pay",
+          "amount": 100000,
+          "to": "owner_of:bandung"
+        }
+      },
+      "tags": ["bandung", "pungli"]
+    },
+    {
+      "id": "takdir-53",
+      "deck": "takdir",
+      "title": "Koordinator lapak Car Free Day Dago",
+      "text": "Kalau kamu pemilik kota Bandung, terima Rp100 rb \"uang keamanan\" dari setiap pemain. Kalau bukan, bayar Rp200 rb uang koordinasi lapak.",
+      "tone": "campur",
+      "target": "self",
+      "effect": {
+        "type": "conditional",
+        "if": {
+          "owns_city": "bandung"
+        },
+        "then": {
+          "type": "collect_from_each",
+          "amount": 100000
+        },
+        "else": {
+          "type": "pay",
+          "amount": 200000,
+          "to": "owner_of:bandung"
+        }
+      },
+      "tags": ["bandung", "pungli"]
+    },
+    {
+      "id": "takdir-54",
+      "deck": "takdir",
+      "title": "Bantu atur putaran balik",
+      "text": "Iseng membantu mengatur putaran balik, dapat receh dari pengendara dan kenalan baru. Terima Rp150 rb dan kartu simpanan Kenalan Juru Parkir.",
+      "tone": "baik",
+      "target": "self",
+      "effect": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "gain",
+            "amount": 150000
+          },
+          {
+            "type": "give_keep_card",
+            "card": "kenalan-jukir"
+          }
+        ]
+      },
+      "tags": ["bandung", "pungli"]
+    },
+    {
+      "id": "takdir-55",
+      "deck": "takdir",
+      "title": "Resepsi nikahan di gedung",
+      "text": "Ada uang parkir, uang kebersihan, dan uang keamanan dari panitia yang tidak jelas siapa. Bayar 3 × Rp100 rb.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "pay",
+        "amount": 300000,
+        "to": "owner_of:bandung"
+      },
+      "tags": ["bandung", "pungli"]
+    },
+    {
+      "id": "takdir-56",
+      "deck": "takdir",
+      "title": "Belanja di Cihampelas",
+      "text": "Lempar dadu. 1–3: harga turis, bayar Rp400 rb. 4–6: barangnya dijual lagi online, untung Rp200 rb.",
+      "tone": "campur",
+      "target": "self",
+      "effect": {
+        "type": "dice_table",
+        "table": {
+          "1-3": {
+            "type": "pay",
+            "amount": 400000,
+            "to": "state"
+          },
+          "4-6": {
+            "type": "gain",
+            "amount": 200000
+          }
+        }
+      },
+      "tags": ["bandung"]
+    },
+    {
+      "id": "musibah-01",
+      "deck": "musibah",
+      "title": "HP nyemplung got",
+      "text": "Bayar Rp700 rb.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "pay",
+        "amount": 700000,
+        "to": "state"
+      }
+    },
+    {
+      "id": "musibah-02",
+      "deck": "musibah",
+      "title": "Banjir kiriman",
+      "text": "Bangunan tertinggimu turun satu tingkat.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "downgrade_building",
+        "levels": 1,
+        "which": "highest"
+      }
+    },
+    {
+      "id": "musibah-03",
+      "deck": "musibah",
+      "title": "Dilaporkan tetangga",
+      "text": "Pilih pemain lain dan lempar dadu. 1–3: dia masuk Lapas. 4–6: laporannya berbalik, kamu yang masuk Lapas.",
+      "tone": "campur",
+      "target": "choose",
+      "effect": {
+        "type": "dice_table",
+        "prefer": "low",
+        "table": {
+          "1-3": {
+            "type": "go_jail",
+            "who": "target"
+          },
+          "4-6": {
+            "type": "go_jail",
+            "who": "self"
+          }
+        }
+      }
+    },
+    {
+      "id": "musibah-04",
+      "deck": "musibah",
+      "title": "E-wallet dibobol",
+      "text": "Kehilangan 15% kas.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "pay_percent",
+        "percent": 15
+      }
+    },
+    {
+      "id": "musibah-05",
+      "deck": "musibah",
+      "title": "Motor hilang di parkiran",
+      "text": "Bayar Rp1 jt.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "pay",
+        "amount": 1000000,
+        "to": "state"
+      }
+    },
+    {
+      "id": "musibah-06",
+      "deck": "musibah",
+      "title": "Atap bocor di musim hujan",
+      "text": "Bayar Rp100 rb per tingkat bangunan yang kamu miliki.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "pay_per_building",
+        "amount": 100000
+      }
+    },
+    {
+      "id": "musibah-07",
+      "deck": "musibah",
+      "title": "Arisan online bodong",
+      "text": "Kehilangan 20% kas.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "pay_percent",
+        "percent": 20
+      }
+    },
+    {
+      "id": "musibah-08",
+      "deck": "musibah",
+      "title": "Gempa kecil, dinding retak",
+      "text": "Satu bangunan acak milikmu turun satu tingkat.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "downgrade_building",
+        "levels": 1,
+        "which": "random"
+      }
+    },
+    {
+      "id": "musibah-09",
+      "deck": "musibah",
+      "title": "Korsleting listrik",
+      "text": "Bangunan tertinggimu turun dua tingkat.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "downgrade_building",
+        "levels": 2,
+        "which": "highest"
+      }
+    },
+    {
+      "id": "musibah-10",
+      "deck": "musibah",
+      "title": "Tipes, harus rawat inap",
+      "text": "Bayar Rp600 rb dan lewati 1 giliran.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "pay",
+            "amount": 600000,
+            "to": "state"
+          },
+          {
+            "type": "skip_turn",
+            "turns": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "musibah-11",
+      "deck": "musibah",
+      "title": "Kena PHK",
+      "text": "Gajimu turun Rp300 rb secara permanen.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "salary_change",
+        "amount": -300000
+      }
+    },
+    {
+      "id": "musibah-12",
+      "deck": "musibah",
+      "title": "Salah tangkap",
+      "text": "Masuk Lapas.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "go_jail",
+        "who": "self"
+      }
+    },
+    {
+      "id": "musibah-13",
+      "deck": "musibah",
+      "title": "Salah kirim stiker di grup kantor",
+      "text": "Terlalu malu untuk keluar rumah. Lewati 1 giliran.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "skip_turn",
+        "turns": 1
+      }
+    },
+    {
+      "id": "musibah-14",
+      "deck": "musibah",
+      "title": "Akun diretas, dipakai minta pulsa",
+      "text": "Ganti rugi Rp100 rb ke setiap pemain.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "pay_to_each",
+        "amount": 100000
+      }
+    },
+    {
+      "id": "musibah-15",
+      "deck": "musibah",
+      "title": "Teman kos pinjam uang lalu pindah",
+      "text": "Bayar Rp500 rb.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "pay",
+        "amount": 500000,
+        "to": "state"
+      }
+    },
+    {
+      "id": "musibah-16",
+      "deck": "musibah",
+      "title": "Diserempet, malah kamu yang disalahkan",
+      "text": "Bayar Rp400 rb.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "pay",
+        "amount": 400000,
+        "to": "state"
+      }
+    },
+    {
+      "id": "musibah-17",
+      "deck": "musibah",
+      "title": "Tanah jadi rebutan ahli waris",
+      "text": "Pilih: bayar Rp800 rb, atau serahkan kota termurahmu ke Negara.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "choice",
+        "options": [
+          {
+            "type": "pay",
+            "amount": 800000,
+            "to": "state"
+          },
+          {
+            "type": "seize_property",
+            "mode": "state_cheapest",
+            "compensation_percent": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "musibah-18",
+      "deck": "musibah",
+      "title": "Air mati seminggu",
+      "text": "Beli air galon terus. Bayar Rp250 rb.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "pay",
+        "amount": 250000,
+        "to": "state"
+      }
+    },
+    {
+      "id": "musibah-19",
+      "deck": "musibah",
+      "title": "Pajak kendaraan telat tiga tahun",
+      "text": "Bayar Rp600 rb.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "pay",
+        "amount": 600000,
+        "to": "state"
+      }
+    },
+    {
+      "id": "musibah-20",
+      "deck": "musibah",
+      "title": "Razia gabungan",
+      "text": "Lempar dadu. 1–3: surat tidak lengkap, masuk Lapas. 4–6: bayar denda Rp500 rb.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "dice_table",
+        "table": {
+          "1-3": {
+            "type": "go_jail",
+            "who": "self"
+          },
+          "4-6": {
+            "type": "pay",
+            "amount": 500000,
+            "to": "state"
+          }
+        }
+      },
+      "tags": ["razia"]
+    },
+    {
+      "id": "musibah-21",
+      "deck": "musibah",
+      "title": "Kucing tetangga merusak mobil orang",
+      "text": "Entah bagaimana, kamu yang dituntut ganti rugi. Bayar Rp300 rb.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "pay",
+        "amount": 300000,
+        "to": "state"
+      }
+    },
+    {
+      "id": "musibah-22",
+      "deck": "musibah",
+      "title": "Rem blong di tanjakan",
+      "text": "Mundur 3 petak dan bayar Rp300 rb untuk servis.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "sequence",
+        "effects": [
+          {
+            "type": "move_steps",
+            "steps": -3
+          },
+          {
+            "type": "pay",
+            "amount": 300000,
+            "to": "state"
+          }
+        ]
+      }
+    },
+    {
+      "id": "musibah-23",
+      "deck": "musibah",
+      "title": "Longsor menutup jalan",
+      "text": "Lewati 1 giliran.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "skip_turn",
+        "turns": 1
+      }
+    },
+    {
+      "id": "musibah-24",
+      "deck": "musibah",
+      "title": "Diajak gabung bisnis jaringan",
+      "text": "Beli paket pemula yang tidak laku. Bayar Rp500 rb.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "pay",
+        "amount": 500000,
+        "to": "state"
+      }
+    },
+    {
+      "id": "musibah-25",
+      "deck": "musibah",
+      "title": "Ditagih utang lama",
+      "text": "Kehilangan 10% kas.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "pay_percent",
+        "percent": 10
+      }
+    },
+    {
+      "id": "musibah-26",
+      "deck": "musibah",
+      "title": "Pagar rumah ambruk",
+      "text": "Bayar Rp100 rb per kota yang kamu miliki.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "pay_per_property",
+        "amount": 100000
+      }
+    },
+    {
+      "id": "musibah-27",
+      "deck": "musibah",
+      "title": "Jalan ditutup untuk hajatan",
+      "text": "Mundur 2 petak.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "move_steps",
+        "steps": -2
+      }
+    },
+    {
+      "id": "musibah-28",
+      "deck": "musibah",
+      "title": "Lubang jalan bikin velg peyang",
+      "text": "Bayar Rp300 rb.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "pay",
+        "amount": 300000,
+        "to": "state"
+      }
+    },
+    {
+      "id": "musibah-29",
+      "deck": "musibah",
+      "title": "Ikut GPS masuk gang buntu",
+      "text": "Mundur 5 petak.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "move_steps",
+        "steps": -5
+      }
+    },
+    {
+      "id": "musibah-30",
+      "deck": "musibah",
+      "title": "Bayar sewa ke orang kaya",
+      "text": "Bayar Rp300 rb ke pemain dengan kas terbanyak.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "pay",
+        "amount": 300000,
+        "to": "richest"
+      }
+    },
+    {
+      "id": "musibah-31",
+      "deck": "musibah",
+      "title": "Parkir wisata di Lembang",
+      "text": "Tiketnya resmi, parkirnya tidak. Bayar Rp300 rb ke pemilik kota Bandung, atau ke Negara kalau belum ada pemiliknya.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "pay",
+        "amount": 300000,
+        "to": "owner_of:bandung"
+      },
+      "tags": ["bandung", "pungli"]
+    },
+    {
+      "id": "musibah-32",
+      "deck": "musibah",
+      "title": "Uang keamanan pembangunan",
+      "text": "Bayar Rp200 rb per tingkat bangunan yang kamu miliki di Jabar. Kalau tidak punya bangunan di Jabar, tetap bayar Rp100 rb \"uang rokok\".",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "conditional",
+        "if": {
+          "has_building_in_province": "jabar"
+        },
+        "then": {
+          "type": "pay_per_building",
+          "amount": 200000,
+          "province": "jabar"
+        },
+        "else": {
+          "type": "pay",
+          "amount": 100000,
+          "to": "state"
+        }
+      },
+      "tags": ["bandung", "pungli"]
+    },
+    {
+      "id": "musibah-33",
+      "deck": "musibah",
+      "title": "Setiap putaran balik ada yang berjaga",
+      "text": "Lempar dadu. Bayar Rp50 rb dikali angka dadu.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "pay_per_pip",
+        "amount": 50000
+      },
+      "tags": ["bandung", "pungli"]
+    },
+    {
+      "id": "musibah-34",
+      "deck": "musibah",
+      "title": "Banjir cileuncang di Gedebage",
+      "text": "Kalau kamu punya bangunan di Jabar, satu bangunan Jabar turun satu tingkat. Kalau tidak, bayar Rp300 rb untuk dorong motor mogok.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "conditional",
+        "if": {
+          "has_building_in_province": "jabar"
+        },
+        "then": {
+          "type": "downgrade_building",
+          "levels": 1,
+          "which": "highest",
+          "province": "jabar"
+        },
+        "else": {
+          "type": "pay",
+          "amount": 300000,
+          "to": "state"
+        }
+      },
+      "tags": ["bandung"]
+    },
+    {
+      "id": "musibah-35",
+      "deck": "musibah",
+      "title": "Ditawari jalur cepat izin usaha",
+      "text": "Pilih: bayar Rp500 rb \"biaya pelicin\", atau urus sesuai prosedur dan lewati 2 giliran.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "choice",
+        "options": [
+          {
+            "type": "pay",
+            "amount": 500000,
+            "to": "state"
+          },
+          {
+            "type": "skip_turn",
+            "turns": 2
+          }
+        ]
+      },
+      "tags": ["bandung", "pungli"]
+    },
+    {
+      "id": "musibah-36",
+      "deck": "musibah",
+      "title": "Razia knalpot malam minggu di Dago",
+      "text": "Lempar dadu. 1–2: motor ditahan dan kamu ikut diperiksa, masuk Lapas. 3–6: bayar Rp300 rb \"damai\".",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "dice_table",
+        "table": {
+          "1-2": {
+            "type": "go_jail",
+            "who": "self"
+          },
+          "3-6": {
+            "type": "pay",
+            "amount": 300000,
+            "to": "state"
+          }
+        }
+      },
+      "tags": ["bandung", "pungli", "razia"]
+    },
+    {
+      "id": "krisis-01",
+      "deck": "krisis",
+      "title": "Harga beras melonjak",
+      "text": "Semua pemain bayar Rp500 rb.",
+      "tone": "buruk",
+      "target": "all",
+      "effect": {
+        "type": "pay",
+        "amount": 500000,
+        "to": "state"
+      },
+      "phase": "krisis"
+    },
+    {
+      "id": "krisis-02",
+      "deck": "krisis",
+      "title": "Efisiensi besar-besaran",
+      "text": "Gajimu turun Rp300 rb secara permanen.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "salary_change",
+        "amount": -300000
+      },
+      "phase": "krisis"
+    },
+    {
+      "id": "krisis-03",
+      "deck": "krisis",
+      "title": "Proyek strategis",
+      "text": "Kota termurahmu diambil Negara dengan ganti rugi 30% harganya.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "seize_property",
+        "mode": "state_cheapest",
+        "compensation_percent": 30
+      },
+      "phase": "krisis"
+    },
+    {
+      "id": "krisis-04",
+      "deck": "krisis",
+      "title": "Tarif listrik naik",
+      "text": "Semua pemain bayar Rp100 rb per tingkat bangunan.",
+      "tone": "buruk",
+      "target": "all",
+      "effect": {
+        "type": "pay_per_building",
+        "amount": 100000
+      },
+      "phase": "krisis"
+    },
+    {
+      "id": "krisis-05",
+      "deck": "krisis",
+      "title": "Harga BBM naik",
+      "text": "Semua pemain bayar Rp400 rb.",
+      "tone": "buruk",
+      "target": "all",
+      "effect": {
+        "type": "pay",
+        "amount": 400000,
+        "to": "state"
+      },
+      "phase": "krisis"
+    },
+    {
+      "id": "krisis-06",
+      "deck": "krisis",
+      "title": "Gelombang PHK",
+      "text": "Gaji semua pemain turun Rp200 rb secara permanen.",
+      "tone": "buruk",
+      "target": "all",
+      "effect": {
+        "type": "salary_change",
+        "amount": -200000
+      },
+      "phase": "krisis"
+    },
+    {
+      "id": "krisis-07",
+      "deck": "krisis",
+      "title": "Pajak tanah dinaikkan",
+      "text": "Bayar Rp300 rb per kota yang kamu miliki.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "pay_per_property",
+        "amount": 300000
+      },
+      "phase": "krisis"
+    },
+    {
+      "id": "krisis-08",
+      "deck": "krisis",
+      "title": "Pinjol ditertibkan",
+      "text": "Mulai sekarang opsi Pinjol tidak tersedia untuk semua pemain sampai game selesai.",
+      "tone": "buruk",
+      "target": "all",
+      "effect": {
+        "type": "rule_change",
+        "rule": "disable_pinjol",
+        "value": true
+      },
+      "phase": "krisis"
+    },
+    {
+      "id": "krisis-09",
+      "deck": "krisis",
+      "title": "Pendataan ulang sertifikat",
+      "text": "Bayar Rp200 rb untuk setiap kota milikmu yang belum dibangun.",
+      "tone": "buruk",
+      "target": "self",
+      "effect": {
+        "type": "pay_per_empty_property",
+        "amount": 200000
+      },
+      "phase": "krisis"
+    },
+    {
+      "id": "krisis-10",
+      "deck": "krisis",
+      "title": "Inflasi",
+      "text": "Semua sewa naik 25% sampai game selesai.",
+      "tone": "campur",
+      "target": "all",
+      "effect": {
+        "type": "rule_change",
+        "rule": "rent_multiplier",
+        "value": 1.25
+      },
+      "phase": "krisis"
+    },
+    {
+      "id": "krisis-11",
+      "deck": "krisis",
+      "title": "Gerbang tol baru diresmikan",
+      "text": "Kota termurah yang belum dimiliki siapa pun berubah jadi Gerbang Tol milik Negara.",
+      "tone": "buruk",
+      "target": "all",
+      "effect": {
+        "type": "convert_tile",
+        "from": "cheapest_unowned",
+        "to": "toll_gate"
+      },
+      "phase": "krisis"
+    },
+    {
+      "id": "krisis-12",
+      "deck": "krisis",
+      "title": "Krisis air bersih",
+      "text": "Semua pemain bayar Rp300 rb.",
+      "tone": "buruk",
+      "target": "all",
+      "effect": {
+        "type": "pay",
+        "amount": 300000,
+        "to": "state"
+      },
+      "phase": "krisis"
+    },
+    {
+      "id": "krisis-13",
+      "deck": "krisis",
+      "title": "Pungli makin terorganisir di Jabar",
+      "text": "Sampai game selesai, setiap pemain yang mendarat di kota Jabar milik orang lain membayar tambahan Rp100 rb ke Negara.",
+      "tone": "buruk",
+      "target": "all",
+      "effect": {
+        "type": "rule_change",
+        "rule": "province_landing_fee",
+        "province": "jabar",
+        "value": 100000
+      },
+      "tags": ["bandung", "pungli"],
+      "phase": "krisis"
+    },
+    {
+      "id": "krisis-14",
+      "deck": "krisis",
+      "title": "Pasar saham anjlok",
+      "text": "Semua pemain kehilangan 10% kas.",
+      "tone": "buruk",
+      "target": "all",
+      "effect": {
+        "type": "pay_percent",
+        "percent": 10
+      },
+      "phase": "krisis"
+    },
+    {
+      "id": "restu-ibu",
+      "deck": "simpanan",
+      "title": "Restu Ibu",
+      "text": "Batalkan satu kartu Apes yang baru kamu tarik, sebelum dadu kartunya dilempar.",
+      "use_when": "after_draw",
+      "effect": {
+        "type": "cancel_card"
+      }
+    },
+    {
+      "id": "orang-dalam",
+      "deck": "simpanan",
+      "title": "Orang Dalam",
+      "text": "Keluar dari Lapas seketika, atau batalkan satu putusan Pengadilan.",
+      "use_when": "in_jail_or_court",
+      "effect": {
+        "type": "free_from_jail"
+      }
+    },
+    {
+      "id": "joki-dadu",
+      "deck": "simpanan",
+      "title": "Joki Dadu",
+      "text": "Setelah melempar, ubah satu dadu menjadi angka berapa pun.",
+      "use_when": "after_roll",
+      "effect": {
+        "type": "set_die"
+      }
+    },
+    {
+      "id": "voucher-tol",
+      "deck": "simpanan",
+      "title": "Voucher Tol",
+      "text": "Lewat Gerbang Tol gratis. Tetap wajib pindah.",
+      "use_when": "on_toll",
+      "effect": {
+        "type": "waive_fee",
+        "fee": "toll"
+      }
+    },
+    {
+      "id": "flash-sale",
+      "deck": "simpanan",
+      "title": "Flash Sale Tanggal Kembar",
+      "text": "Beli satu kota kosong dengan setengah harga.",
+      "use_when": "on_buy",
+      "effect": {
+        "type": "discount_buy",
+        "percent": 50
+      }
+    },
+    {
+      "id": "numpang-dulu",
+      "deck": "simpanan",
+      "title": "Numpang Dulu",
+      "text": "Sewa berikutnya yang harus kamu bayar jadi gratis.",
+      "use_when": "on_rent",
+      "effect": {
+        "type": "waive_fee",
+        "fee": "rent"
+      }
+    },
+    {
+      "id": "pengacara",
+      "deck": "simpanan",
+      "title": "Pengacara Kenalan",
+      "text": "Di Pengadilan, lempar dua kali dan pilih hasil terbaik.",
+      "use_when": "in_court",
+      "effect": {
+        "type": "reroll_best"
+      }
+    },
+    {
+      "id": "asuransi",
+      "deck": "simpanan",
+      "title": "Asuransi Seadanya",
+      "text": "Batalkan kerugian uang dari satu kartu Musibah.",
+      "use_when": "after_draw",
+      "effect": {
+        "type": "cancel_money_loss",
+        "deck": "musibah"
+      }
+    },
+    {
+      "id": "kenalan-jukir",
+      "deck": "simpanan",
+      "title": "Kenalan Juru Parkir",
+      "text": "Bebas satu kali dari biaya Parkiran Liar atau kartu bertanda pungli.",
+      "use_when": "on_pungli",
+      "effect": {
+        "type": "waive_fee",
+        "fee": "pungli"
+      },
+      "tags": ["bandung", "pungli"]
+    },
+    {
+      "id": "surat-rt",
+      "deck": "simpanan",
+      "title": "Surat Keterangan RT",
+      "text": "Lolos satu kali dari petak Razia atau kartu bertanda razia.",
+      "use_when": "on_razia",
+      "effect": {
+        "type": "waive_fee",
+        "fee": "razia"
+      }
+    }
+  ]
+}

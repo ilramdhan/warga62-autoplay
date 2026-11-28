@@ -37,7 +37,8 @@ function normalizePlayer(raw, key) {
     cash: num(p.cash),
     position: ((Math.trunc(num(p.position)) % BOARD_SIZE) + BOARD_SIZE) % BOARD_SIZE,
     jailTurns,
-    inJail: Boolean(p.inJail ?? p.jailed ?? jailTurns > 0),
+    // Game: jailTurns null = bebas, 0 = baru masuk Lapas, 1..2 = giliran di Lapas. Jangan pakai `> 0`.
+    inJail: Boolean(p.inJail ?? p.jailed ?? (typeof p.jailTurns === 'number' && Number.isFinite(p.jailTurns))),
     skipTurns: num(p.skipTurns),
     passStartCount: num(p.passStartCount),
     pinjolTaken: num(p.pinjolTaken, p.pinjolTaken === true ? 1 : 0),

@@ -68,8 +68,8 @@ test('singleDieOdds: Perfect = maks dua dadu; Biasa/Cupu = 1/3 rata', () => {
     close(o.mid, 1 / 3);
     close(o.high, 1 / 3);
   }
-  // Pengacara + Perfect: maks empat dadu.
-  close(singleDieOdds('perfect', 2).low, 1 / 81);
+  // Pengacara + Perfect: 1 + 1 + 1 = maks tiga dadu (game: cl), bukan empat.
+  close(singleDieOdds('perfect', 2).low, 1 / 27);
 });
 
 test('landingCost/visit: Razia & Pengadilan lebih murah dengan Perfect, Lapas lebih jarang', () => {

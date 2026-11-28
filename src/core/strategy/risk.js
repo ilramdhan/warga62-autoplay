@@ -57,7 +57,8 @@ export function diceSumDistribution(target = 'biasa') {
  * @returns {{low:number, mid:number, high:number}} low = 1–2, mid = 3–4, high = 5–6
  */
 export function singleDieOdds(target = 'biasa', rolls = 1) {
-  const n = Math.max(1, Math.trunc(num(rolls, 1))) * (target === 'perfect' ? 2 : 1);
+  // Game (cl): 1 dadu + 1 bila Pengacara + 1 bila Perfect, ambil tertinggi. Bukan perkalian.
+  const n = Math.max(1, Math.trunc(num(rolls, 1))) + (target === 'perfect' ? 1 : 0);
   const le = (k) => (k / 6) ** n;
   return { low: le(2), mid: le(4) - le(2), high: 1 - le(4) };
 }
