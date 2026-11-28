@@ -131,6 +131,14 @@ export function buildView(game, meId, cfg = {}) {
   const maxRounds = optNum(settings.maxRounds ?? settings.rounds);
   const roundsLeft = gameMode === 'ronde' && maxRounds ? Math.max(0, maxRounds - round + 1) : Infinity;
 
+  // Modal awal room (rupiah). Game bisa mengirim rupiah penuh atau dalam juta; fallback ke setelan bot.
+  const rawStart = optNum(
+    settings.startingCash ?? settings.startCash ?? settings.startingMoney ?? settings.initialCash,
+  );
+  const cfgStart = optNum((c.roomPreset ?? c.room)?.startingCash);
+  const startingCash =
+    [rawStart, cfgStart].map((v) => (v && v < 1000 ? v * 1_000_000 : v)).find((v) => v > 0) ?? 10_000_000;
+
   const idOf = (key) => findPlayer(key)?.id ?? (key == null ? null : String(key));
   const ownerOf = (i) => properties[i]?.owner ?? null;
 
@@ -251,6 +259,8 @@ export function buildView(game, meId, cfg = {}) {
     opponents,
     allPlayers,
     activePlayers: allPlayers.filter((p) => !p.bankrupt),
+    playerCount: allPlayers.filter((p) => !p.bankrupt).length,
+    startingCash,
     phase: g.phase ?? null,
     round,
     maxRounds: maxRounds ?? null,

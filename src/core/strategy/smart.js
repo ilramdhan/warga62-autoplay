@@ -106,6 +106,21 @@ export function createSmartPolicy(cfg = {}) {
       .filter((l) => l.borrower === view.meId && (l.turnsLeft === undefined || l.turnsLeft <= 2))
       .reduce((sum, l) => sum + num(l.owed), 0);
 
+  /**
+   * Pengali cadangan dari setelan meja. Paparan sewa sudah dihitung absolut, yang belum: (a) meja ramai mengisi
+   * papan cepat, jadi menunggu = kehilangan tanah; (b) modal kecil membuat cadangan "ideal" mustahil dipenuhi.
+   * Dibatasi 0,65–1,2 supaya tidak pernah nekat berlebihan.
+   */
+  const tableScale = (view) => {
+    const n = num(view.playerCount, 4);
+    const cities = view.properties.filter((_, i) => TILES[i].kind === 'city');
+    const freeShare = cities.length ? cities.filter((p) => !p.owner).length / cities.length : 0;
+    const crowd = n >= 6 ? 0.8 : n >= 4 ? 0.9 : n <= 2 ? 1.1 : 1;
+    const rush = freeShare > 0.5 && n >= 4 ? 0.9 : 1; // awal game di meja ramai: rebut tanah dulu
+    const cash = Math.sqrt(num(view.startingCash, 10_000_000) / 10_000_000);
+    return Math.max(0.65, Math.min(1.2, crowd * rush * cash));
+  };
+
   const reserveFor = (view) => {
     if (typeof flags.reserveOverride === 'number') return flags.reserveOverride;
     let base = recommendedReserve(view, view.meId, { turns: reserveTurns, riskTolerance: rt });
@@ -116,7 +131,7 @@ export function createSmartPolicy(cfg = {}) {
     if (view.crisis && typeof view.rules.rentMultiplier !== 'number') {
       base *= 1 + num(view.difficulty.crisisRentEscalation) / 2;
     }
-    base += dueSoonDebt(view);
+    base = base * tableScale(view) + dueSoonDebt(view);
     base = Math.round(base);
     return flags.neverNegative ? Math.round(base * 1.5 + 300_000) : base;
   };

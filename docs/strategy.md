@@ -31,6 +31,8 @@ Selain field di `docs/architecture.md`, View juga menyediakan: `gameMode` (`surv
 - `rentAt(i, level?, asOwner?)`: tanpa argumen tambahan = sewa nyata (0 kalau digadai/tak bertuan). Dengan
   `level`/`asOwner` = sewa hipotetis (dipakai untuk menilai beli/bangun).
 - `netWorth(id)` = kas + harga tanah + biaya bangunan − utang. Tanah gadai dihitung `harga × (1 − rasio tebus)`.
+- `startingCash` (rupiah; dari `settings.startingCash`, fallback setelan room bot) dan `playerCount` (pemain aktif).
+  `smart.js` mengalikan cadangan dengan `tableScale` 0,65–1,2: meja ramai/awal game/modal kecil = lebih berani.
 - Tingkat bisa ditulis `easy/medium/hard/extreme` atau `santai/normal/inflasi/krismon`.
 
 ## Model peluang (`risk.js`)

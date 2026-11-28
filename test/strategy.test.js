@@ -456,3 +456,27 @@ test('smart: ronde terakhir tidak menahan kas untuk dana bangun', () => {
   assert.equal(p.chooseUpgrades(v, [1, 2, 3]).length, 0, 'tidak bangun di ronde terakhir');
   assert.doesNotMatch(p.shouldBuy(v, { tile: 45, price: 1_800_000 }) ? '' : p.lastReason, /dana bangun/);
 });
+
+test('arena: meja ramai & modal kecil menurunkan cadangan, jadi lebih berani beli tanah awal', () => {
+  const players = (n) =>
+    Object.fromEntries(
+      Array.from({ length: n }, (_, i) => [`p${i}`, { id: `p${i}`, name: `p${i}`, cash: 1_200_000, position: i * 5 }]),
+    );
+  // Lawan p1 punya kota berbangunan supaya cadangan tidak nol.
+  const properties = { 13: { owner: 'p1', level: 2 }, 14: { owner: 'p1', level: 2 }, 25: { owner: 'p1', level: 3 } };
+  const mk = (n, startingCash) => ({
+    round: 2,
+    settings: { difficulty: 'medium', startingCash },
+    players: players(n),
+    properties,
+  });
+  const buys = (n, cash) => {
+    const p = createPolicy({ mode: 'arena' });
+    return [1, 2, 3, 5, 6, 7, 9, 10, 11].filter((t) => p.shouldBuy(buildView(mk(n, cash), 'p0'), { tile: t })).length;
+  };
+  assert.ok(buys(8, 5) > buys(2, 15), 'meja 8 orang / Rp5 jt lebih berani dari 2 orang / Rp15 jt');
+  const v = buildView(mk(6, 15_000_000), 'p0');
+  assert.equal(v.startingCash, 15_000_000);
+  assert.equal(v.playerCount, 6);
+  assert.equal(buildView(mk(4, 5), 'p0').startingCash, 5_000_000, 'nilai dalam juta dinormalisasi');
+});

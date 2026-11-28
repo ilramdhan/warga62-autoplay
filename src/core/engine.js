@@ -160,14 +160,10 @@ export function createEngine({ getConfig, emit, log, handlers = allHandlers }) {
         errs.forEach((e) => log.error(`Konfigurasi: ${e}`));
       }
       if (!configOk) return idle({ state: 'paused', handler: null, reason: 'config' });
-      if (document.hidden) {
-        if (!hiddenLogged) {
-          hiddenLogged = true;
-          log.info('Tab tidak terlihat; bot dijeda sampai tab aktif lagi.');
-        }
-        return idle({ state: 'paused', handler: null, reason: 'hidden' });
-      }
-      hiddenLogged = false;
+      if (document.hidden && !hiddenLogged) {
+        hiddenLogged = true;
+        log.info('Tab di latar belakang; bot tetap jalan.');
+      } else if (!document.hidden) hiddenLogged = false;
       const path = location.pathname;
       if (!isActivePath(path)) return idle({ state: 'idle', handler: null, reason: null });
 
@@ -326,7 +322,7 @@ export function createEngine({ getConfig, emit, log, handlers = allHandlers }) {
   function schedule() {
     if (!running) return;
     const ms = getConfig().timing?.tickMs ?? 350;
-    timer = setTimeout(async () => {
+    timer = act.backgroundTimeout(async () => {
       await tick();
       schedule();
     }, ms);
@@ -342,7 +338,7 @@ export function createEngine({ getConfig, emit, log, handlers = allHandlers }) {
     },
     stop() {
       running = false;
-      clearTimeout(timer);
+      act.clearBackgroundTimeout(timer);
       sendStatus({ state: 'paused', handler: null }, true);
       log.info('Bot dihentikan.');
     },
