@@ -6,7 +6,10 @@ import { normalizeConfig } from '../src/core/config.js';
 const WATCHDOG = 20000;
 
 /** Engine berjalan (tick() hanya bekerja saat running) dengan tickMs maksimum; tick dipanggil manual. */
-function setup(t, { handlers, path = '/room/abc', lobby = false, games = () => null, timing = {}, runTimeoutMs } = {}) {
+function setup(
+  t,
+  { handlers, path = '/room/abc', lobby = false, games = () => null, timing = {}, runTimeoutMs, hidden = false } = {},
+) {
   const cfg = normalizeConfig({
     enabled: true,
     myName: 'A',
@@ -39,7 +42,7 @@ function setup(t, { handlers, path = '/room/abc', lobby = false, games = () => n
       readGame: () => games(),
       readMe: (g) => g?.players?.[0] ?? null,
       now: () => clock.t,
-      isHidden: () => false,
+      isHidden: () => hidden,
       path: () => (typeof path === 'function' ? path() : path),
       runTimeoutMs,
     },
@@ -184,4 +187,13 @@ test('log keputusan tidak memakai pesan handler sebelumnya', async (t) => {
   await engine.tick();
   // tick kedua tidak menulis log: lastAction.msg bukan sisa "aksi pertama"
   assert.equal(engine.getStatus().lastAction?.msg ?? null, null);
+});
+
+test('tab tersembunyi tidak menjeda bot (handler tetap jalan)', async (t) => {
+  let runs = 0;
+  const { engine, logs } = setup(t, { hidden: true, handlers: [handler({ run: async () => (runs++, true) })] });
+  await engine.tick();
+  await engine.tick();
+  assert.equal(runs, 2);
+  assert.equal(logs.filter(([, m]) => /latar belakang/.test(m)).length, 1, 'log sekali saja');
 });
