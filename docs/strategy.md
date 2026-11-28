@@ -127,11 +127,10 @@ Setiap akun main sendiri untuk menang, tanpa kerja sama.
   sama seperti `chooseTile`; 0 kalau tak punya kota).
 - **Gali Lubang**: dari semua opsi jual/gadai pilih kerugian per rupiah terkecil. Jual bangunan rugi
   (biaya − refund) + sewa yang hilang (8 giliran); gadai rugi selisih tebus + sewa yang hilang, ×1,5 kalau bagian
-  provinsi lengkap. Kalau Pinjol tersedia bersamaan dan plafonnya cukup, Pinjol dipilih bila bunganya lebih kecil
-  dari kerugian per rupiah opsi terbaik (mis. jual rumah di provinsi lengkap); pinjaman pemain dipilih bila opsi
-  terbaik rugi > 25% + nilai penyelamat per rupiah. Pinjaman pemain hanya **sekali per game**, jadi nilai penyelamat
-  = 35% (bot menjual/menggadai dulu), kecuali sisa ronde ≤ tempo pinjaman + 1 (nilai 0). Setelah aset habis: pinjam pemain → Pinjol → pinjam lagi / Pinjol walau kurang →
-  bangkrut **hanya** kalau tidak ada pinjaman maupun Pinjol (Krismon tidak punya Pinjol).
+  provinsi lengkap. Selama masih ada bangunan untuk dijual atau kota untuk digadai, game belum menawarkan Pinjol
+  maupun pinjaman pemain (jawaban lain dianggap tidak sah dan game menjual/menggadai sembarang), jadi bot selalu
+  memilih jual/gadai termurah. Setelah aset habis: pinjam pemain (kalau ada yang kasnya cukup) → Pinjol → Pinjol
+  walau kurang → bangkrut **hanya** kalau tidak ada pinjaman maupun Pinjol (Krismon tidak punya Pinjol).
 - **Lunasi utang** (`preRoll` → `{type:'repay'}`, tombol `Bayar utang`): kalau ada pinjaman/Pinjol dengan
   `turnsLeft ≤ 1` dan kas ≥ utang, **selalu** dilunasi tanpa melihat cadangan (telat Pinjol = semua tanah disita
   Negara; telat pinjaman pemain = ditagih paksa dari kas, bangunan, lalu tanah). Sama untuk pemenang grind. Selain
@@ -197,6 +196,10 @@ Setiap akun main sendiri untuk menang, tanpa kerja sama.
   Mode Ronde ≤ 2 ronde terakhir: jaminan sukarela tidak dibayar kalau kekayaan bersih kita masih di atas Kas Negara
   tapi selisihnya < 2× jaminan (membayar memindahkan uang ke Negara dua kali lipat secara relatif), kecuali sewa yang
   mengalir ke Negara selama di Lapas lebih besar dari jaminan.
+- **Beli di mode Ronde**: peringkat memakai kekayaan bersih dengan tanah dihitung harga penuh, jadi membeli tidak
+  mengurangi kekayaan. Selain ronde terakhir, kota dibeli kalau nilai sewa ≥ −5% harga (provinsi masih terbuka:
+  ≥ −(35% × `investWeight`)), asal syarat cadangan kas di atas terpenuhi. Hasil simulasi (`npm run sim`): juara 1
+  di Ronde 10/15/20 naik ±1–3 poin dibanding ambang Survival.
 - **Mode Ronde**: horizon nilai = sisa ronde. Di ronde terakhir bot tidak membangun dan tidak menebus gadai (netral
   untuk kekayaan bersih tapi mengurangi likuiditas), dan ambil alih otomatis tidak menarik karena sewanya kecil.
 - **Tingkat**: gaji, pengali sewa/biaya, jaminan, rasio gadai/tebus/refund, pengali ambil alih, dan Pinjol semua

@@ -155,7 +155,7 @@ test('Negara: Ronde akhir tahan jaminan kalau membayar membuat kita di bawah Kas
 });
 
 // ---------- 7. pinjaman pemain sekali per game ----------
-test('debtStep: pinjaman pemain disimpan sebagai penyelamat kecuali game hampir selesai', () => {
+test('debtStep: jual/gadai dulu (aturan game), pinjaman pemain baru setelah aset habis', () => {
   const mk = (settings) => ({
     round: 5,
     settings: { difficulty: 'medium', ...settings },
@@ -169,7 +169,8 @@ test('debtStep: pinjaman pemain disimpan sebagai penyelamat kecuali game hampir 
   const p = createPolicy(ARENA);
   assert.equal(p.debtStep(buildView(mk({}), 'me', ARENA), args).type, 'mortgage');
   const end = buildView(mk({ mode: 'ronde', maxRounds: 6 }), 'me', ARENA);
-  assert.equal(p.debtStep(end, args).type, 'requestLoan');
+  assert.equal(p.debtStep(end, args).type, 'mortgage', 'game belum menawarkan pinjaman selama bisa gadai');
+  assert.equal(p.debtStep(end, { owe: 200_000, canMortgage: [], canLoan: true }).type, 'requestLoan');
 });
 
 // ---------- 8. Joki Dadu keluar Lapas ----------

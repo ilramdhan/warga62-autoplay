@@ -22,7 +22,7 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "lint:md": "markdownlint-cli2 \"**/*.md\" \"#node_modules\" \"#dist\" \"#CHANGELOG.md\"",
+    "lint:md": "markdownlint-cli2 \"**/*.md\" \"#node_modules\" \"#dist\" \"#CHANGELOG.md\" \"#sim/out\"",
     "test": "node --test",
     "test:coverage": "node --test --experimental-test-coverage",
     "validate": "node scripts/validate-manifest.js",

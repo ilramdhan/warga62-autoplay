@@ -350,15 +350,14 @@ test('smart: ronde terakhir tidak bangun & tidak tebus (semua tingkat, Ronde 10/
   }
 });
 
-test('smart: gali lubang — Pinjol lebih murah daripada menjual bangunan provinsi lengkap', () => {
+test('smart: gali lubang — selama bisa jual/gadai, tidak memilih Pinjol/pinjaman (aturan game)', () => {
   const p = createPolicy(ARENA);
   const props = { 1: { owner: 'me', level: 2 }, 2: { owner: 'me', level: 2 }, 3: { owner: 'me', level: 2 } };
   for (const diff of ['santai', 'normal', 'inflasi']) {
     const v = buildView(arena3(diff, -600_000, props), 'me', ARENA);
-    assert.deepEqual(p.debtStep(v, { owe: 600_000, canSell: [1, 2, 3], canMortgage: [], canPinjol: true }), {
-      type: 'pinjol',
-    });
-    // Pinjol tidak cukup menutup utang -> tetap jual
+    // Game baru menampilkan Pinjol/pinjaman setelah jual/gadai habis; jawaban lain = jual sembarang.
+    const args = { owe: 600_000, canSell: [1, 2, 3], canMortgage: [], canPinjol: true, canLoan: true };
+    assert.equal(p.debtStep(v, args).type, 'sell');
     assert.equal(p.debtStep(v, { owe: 9_000_000, canSell: [1, 2, 3], canPinjol: true }).type, 'sell');
   }
   // Krismon: tidak ada Pinjol; tanpa pinjaman tersisa -> jual, bukan bangkrut
@@ -521,6 +520,21 @@ test('arena: menjelang akhir mode Ronde, kota lepas tidak dibeli kalau tidak bal
     properties: { 2: { owner: 'b', level: 0 } },
   });
   const p = createPolicy({ mode: 'arena' });
+  assert.equal(p.shouldBuy(buildView(g(10), 'a'), { tile: 1 }), false, 'ronde terakhir');
+});
+
+test('arena: mode Ronde, kota lepas tetap dibeli selama masih ada ronde (tanah dihitung penuh di kekayaan)', () => {
+  const g = (round) => ({
+    round,
+    settings: { difficulty: 'medium', mode: 'ronde', maxRounds: 10 },
+    players: {
+      a: { id: 'a', name: 'a', cash: 9_000_000, position: 0 },
+      b: { id: 'b', name: 'b', cash: 9_000_000, position: 20 },
+    },
+    properties: { 2: { owner: 'b', level: 0 } },
+  });
+  const p = createPolicy({ mode: 'arena' });
+  assert.equal(p.shouldBuy(buildView(g(6), 'a'), { tile: 1 }), true, 'masih 5 ronde');
   assert.equal(p.shouldBuy(buildView(g(10), 'a'), { tile: 1 }), false, 'ronde terakhir');
 });
 
