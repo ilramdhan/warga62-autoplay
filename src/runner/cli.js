@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Playwright runner: menjalankan bot untuk beberapa akun (milik sendiri) di profil Chromium terpisah.
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { appendFile, existsSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,6 +11,29 @@ import { startDashboard } from './dashboard.js';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SITE = 'https://mainwarga62.id';
 const PROFILES = join(ROOT, '.runner-profiles');
+// Rekaman sesi (JSONL, satu baris per event bot) untuk analisis & tuning strategi. Hanya data yang juga
+// terlihat pemain (snapshot meja sudah tanpa seed/rng). Folder ini di-.gitignore.
+const LOGS = join(ROOT, '.runner-logs');
+let logFile = null;
+const lastDecision = new Map();
+let lastTableKey = '';
+function record(nick, ev) {
+  if (!logFile) return;
+  let row = ev;
+  if (ev.type === 'status') {
+    // Status datang tiap ~1,5 dtk: simpan hanya keputusan baru (per akun) dan meja sekali per giliran (global).
+    const decisions = (ev.decisions ?? []).filter((d) => d.ts > (lastDecision.get(nick) ?? 0));
+    if (decisions.length) lastDecision.set(nick, decisions.at(-1).ts);
+    const t = ev.table;
+    const key = t ? `${t.round}:${t.currentPlayer}:${t.phase}` : '';
+    const table = t && key !== lastTableKey ? t : undefined;
+    if (table) lastTableKey = key;
+    if (!decisions.length && !table) return;
+    row = { type: 'status', ts: ev.ts, mode: ev.insight?.mode, decisions, table };
+  }
+  // ponytail: append tanpa rotasi; satu file per `run`. Tambah rotasi kalau sesi berjalan berhari-hari.
+  appendFile(logFile, JSON.stringify({ nick, ...row, ts: row.ts || Date.now() }) + '\n', () => {});
+}
 const BOT_JS = join(ROOT, 'dist', 'bot.js');
 const CHROME_ARGS = [
   '--disable-background-timer-throttling',
@@ -174,6 +197,7 @@ function control(nick, cmd) {
 }
 
 function printEvent(idx, nick, ev) {
+  record(nick, ev);
   const tag = paint(idx, `[${nick}]`);
   const t = new Date(ev.ts || Date.now()).toLocaleTimeString('id-ID', { hour12: false });
   if (ev.type === 'status') {
@@ -302,6 +326,8 @@ async function superviseAccount(pw, account, idx, base, headless, botSource, mod
 }
 
 async function cmdRun(args) {
+  mkdirSync(LOGS, { recursive: true });
+  logFile = join(LOGS, `sesi-${new Date().toISOString().replace(/[:.]/g, '-')}.jsonl`);
   const file = resolve(process.cwd(), typeof args.config === 'string' ? args.config : 'runner.config.json');
   if (!existsSync(file)) {
     throw new Error(`File config tidak ditemukan: ${file}. Salin dari src/runner/runner.config.example.json`);
@@ -334,7 +360,7 @@ async function cmdRun(args) {
   // Guest dulu, host terakhir (jeda 2 detik).
   const ordered = [...accounts.filter((a) => a !== raw.hostName), raw.hostName];
   console.log(
-    `Menjalankan ${ordered.length} akun (${headless ? 'headless' : 'headful'}). Tekan Ctrl+C untuk berhenti.`,
+    `Menjalankan ${ordered.length} akun (${headless ? 'headless' : 'headful'}). Tekan Ctrl+C untuk berhenti.\nRekaman sesi: ${logFile}`,
   );
   for (const acc of accounts) {
     console.log(`  ${paint(accounts.indexOf(acc), acc)}: ${modes[acc]}${acc === raw.hostName ? ', host' : ''}`);
