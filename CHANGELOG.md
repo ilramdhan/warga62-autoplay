@@ -4,6 +4,14 @@ Semua perubahan penting pada proyek ini dicatat di berkas ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
+## [2.6.0](https://github.com/ilramdhan/warga62-autoplay/compare/v2.5.0...v2.6.0) (2026-11-29)
+
+
+### Features
+
+* main lagi hanya bila semua akun siap, room baru bila ada yang hilang ([#26](https://github.com/ilramdhan/warga62-autoplay/issues/26)) ([2b235b3](https://github.com/ilramdhan/warga62-autoplay/commit/2b235b32696fca62986faac02b1bed3100b64f9d))
+* mode normal (lawan biasa setara Autopilot, tanpa kolusi) + rekomendasi room ([#27](https://github.com/ilramdhan/warga62-autoplay/issues/27)) ([f07c4cd](https://github.com/ilramdhan/warga62-autoplay/commit/f07c4cd1ea2514b84d8832de9ab105993b410f24))
+
 ## [2.5.0](https://github.com/ilramdhan/warga62-autoplay/compare/v2.4.0...v2.5.0) (2026-11-29)
 
 
