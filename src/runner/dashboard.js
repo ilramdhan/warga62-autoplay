@@ -5,8 +5,10 @@ import { createServer } from 'node:http';
 import { TILES } from '../core/data/board.js';
 
 export const TOKEN_HEADER = 'x-w62-token';
-/** Perintah per akun yang boleh dikirim dari dashboard. `stop` hanya untuk target `semua`. */
+/** Perintah per akun yang boleh dikirim dari dashboard. Perintah runner (RUNNER_COMMANDS) hanya untuk `semua`. */
 export const ACCOUNT_COMMANDS = ['pause', 'resume', 'restart', 'reload'];
+export const RUNNER_COMMANDS = ['stop', 'stopAfterGame', 'cancelStop', 'applyConfig'];
+const MAX_BODY = 32 * 1024;
 
 /** Token per-run cocok? (header kustom: form/CSRF lintas situs tidak bisa mengirimnya tanpa preflight CORS). */
 export function authorized(headers, token) {
@@ -22,7 +24,7 @@ export function authorized(headers, token) {
  * @param {string[]} nicks akun yang dikenal runner
  */
 export function resolveControl(target, cmd, nicks) {
-  if (target === 'semua' && cmd === 'stop') return [{ nick: null, cmd: 'stop' }];
+  if (RUNNER_COMMANDS.includes(cmd)) return target === 'semua' ? [{ nick: null, cmd }] : null;
   if (!ACCOUNT_COMMANDS.includes(cmd)) return null;
   if (target === 'semua') return nicks.map((nick) => ({ nick, cmd }));
   return nicks.includes(target) ? [{ nick: target, cmd }] : null;
@@ -31,6 +33,7 @@ export function resolveControl(target, cmd, nicks) {
 /**
  * @param {{ port: number, getState: () => object, getShot: (nick: string) => Buffer|null,
  *   nicks: () => string[], onControl: (nick: string|null, cmd: string) => void, onPoll?: () => void,
+ *   getConfig?: () => object, saveConfig?: (patch: object) => { errors: string[] },
  *   onClose?: (fn: () => void) => void, token?: string }} opts
  */
 export function startDashboard(opts) {
@@ -43,6 +46,33 @@ export function startDashboard(opts) {
     const url = new URL(req.url, 'http://x');
     const send = (code, type, body, extra = {}) =>
       res.writeHead(code, { 'content-type': type, 'cache-control': 'no-store', ...extra }).end(body);
+    if (req.method === 'POST' && url.pathname === '/api/config' && opts.saveConfig) {
+      if (!authorized(req.headers, token)) return send(403, 'text/plain', 'token salah');
+      const chunks = [];
+      let size = 0;
+      req.on('data', (c) => {
+        size += c.length;
+        if (size <= MAX_BODY) return chunks.push(c);
+        send(413, 'text/plain', 'isian terlalu besar');
+        req.destroy();
+      });
+      req.on('end', () => {
+        let result;
+        try {
+          result = opts.saveConfig(JSON.parse(Buffer.concat(chunks).toString('utf8')));
+        } catch (e) {
+          result = {
+            errors: [e instanceof SyntaxError ? 'Isian bukan JSON yang valid.' : `Gagal menyimpan: ${e.message}`],
+          };
+        }
+        send(
+          result.errors.length ? 400 : 200,
+          'application/json',
+          JSON.stringify({ ok: !result.errors.length, ...result }),
+        );
+      });
+      return;
+    }
     if (req.method === 'POST') {
       const m = url.pathname.match(/^\/api\/control\/([^/]+)\/([a-z]+)$/);
       if (!m) return send(404, 'text/plain', 'not found');
@@ -55,7 +85,9 @@ export function startDashboard(opts) {
     if (req.method !== 'GET') return send(405, 'text/plain', 'method not allowed');
     const shot = url.pathname.match(/^\/shot\/(.+)\.jpg$/);
     if (url.pathname === '/') send(200, 'text/html; charset=utf-8', html, { 'x-frame-options': 'DENY' });
-    else if (url.pathname === '/api/state') send(200, 'application/json', JSON.stringify(opts.getState()));
+    else if (url.pathname === '/api/config' && opts.getConfig) {
+      send(200, 'application/json', JSON.stringify(opts.getConfig()));
+    } else if (url.pathname === '/api/state') send(200, 'application/json', JSON.stringify(opts.getState()));
     else if (shot && opts.getShot(decodeURIComponent(shot[1]))) {
       send(200, 'image/jpeg', opts.getShot(decodeURIComponent(shot[1])));
     } else send(404, 'text/plain', 'not found');

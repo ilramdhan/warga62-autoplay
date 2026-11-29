@@ -1,11 +1,10 @@
 #!/usr/bin/env node
 // Playwright runner: menjalankan bot untuk beberapa akun (milik sendiri) di profil Chromium terpisah.
-import { appendFile, existsSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
+import { appendFile, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { normalizeConfig, validateConfig } from '../core/config.js';
-import { accountModes } from './accounts.js';
+import { accountConfig, editConfig, planRun } from './accounts.js';
 import { startDashboard } from './dashboard.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -135,18 +134,11 @@ async function cmdLogin(args) {
 }
 
 // ---- run -------------------------------------------------------------------
-function accountConfig(base, account, mode = base.mode) {
-  const cfg = structuredClone(base);
-  delete cfg.headless;
-  cfg.myName = account;
-  cfg.mode = mode;
-  cfg.role = account === base.hostName ? 'host' : 'guest';
-  cfg.enabled = true;
-  return normalizeConfig(cfg);
-}
+/** Config run aktif: { file, raw, shared, modes }. Diganti saat disimpan dari dashboard; dipakai saat browser (re)start. */
+let current = null;
 
 // ---- dashboard (pemantauan + kontrol runner; tanpa aksi game) ------------------
-/** nick -> { mode, role, state, paused, logs, status, table, shot, page, restart } */
+/** nick -> { mode, role, state, paused, stale, logs, status, table, shot, page, restart } */
 const dash = new Map();
 /** Log gabungan semua akun untuk feed dashboard (ring buffer). */
 const feed = [];
@@ -171,15 +163,69 @@ function dashState() {
     try {
       path = d.page && !d.page.isClosed() ? new URL(d.page.url()).pathname : null;
     } catch {}
-    const { mode, role, state, paused, logs, status } = d;
-    return { nick, mode, role, state, paused, path, logs, status, hasShot: Boolean(d.shot) };
+    const { mode, role, state, paused, stale, logs, status } = d;
+    return { nick, mode, role, state, paused, stale, path, logs, status, hasShot: Boolean(d.shot) };
   });
-  return { now: Date.now(), startedAt: STARTED_AT, accounts, table, feed: feed.slice(-80) };
+  return { now: Date.now(), startedAt: STARTED_AT, stopPending, applyPending, accounts, table, feed: feed.slice(-80) };
+}
+
+// Berhenti halus: tunggu game yang sedang berjalan selesai (event game_over), baru tutup browser.
+let stopPending = false;
+const STOP_FALLBACK_MS = 2 * 60 * 60 * 1000; // ponytail: kalau game_over tak pernah datang, paksa setelah 2 jam
+let stopTimer = null;
+
+/** Ada game berjalan? Dari snapshot meja terbaru (≤ 60 dtk) yang fasenya bukan game_over. */
+function gameRunning() {
+  const t = dashState().table;
+  return Boolean(t && Date.now() - t.ts < 60_000 && t.data?.phase && t.data.phase !== 'game_over');
+}
+
+function stopAfterGame() {
+  if (shuttingDown || stopPending) return;
+  if (!gameRunning()) {
+    console.log('\nTidak ada game berjalan; berhenti sekarang.');
+    return shutdown();
+  }
+  stopPending = true;
+  console.log('\nAkan berhenti setelah game ini selesai. Ctrl+C lagi = paksa berhenti sekarang.');
+  stopTimer = setTimeout(shutdown, STOP_FALLBACK_MS);
+  stopTimer.unref();
+}
+
+function cancelStop() {
+  if (!stopPending || shuttingDown) return;
+  stopPending = false;
+  clearTimeout(stopTimer);
+  console.log('Berhenti setelah game dibatalkan; bot lanjut main.');
+}
+
+// Pengaturan baru diterapkan dengan merestart akun yang confignya berubah, hanya di antara game. Mengganti
+// config di tengah game bisa membuat akun dianggap AFK/keluar, jadi saat game berjalan ditunda sampai game_over.
+let applyPending = false;
+function applyStaleConfig(atGameOver = false) {
+  const stale = [...dash].filter(([, d]) => d.stale);
+  if (!stale.length) return (applyPending = false);
+  // Saat game_over snapshot meja bisa belum berganti fase (dikirim tiap ~1,5 dtk): jangan cek ulang.
+  if (!atGameOver && gameRunning()) {
+    if (!applyPending) console.log('Pengaturan baru akan diterapkan setelah game ini selesai.');
+    applyPending = true;
+    return;
+  }
+  applyPending = false;
+  // Host berganti = semua akun ikut restart (room baru dibuat host baru).
+  for (const [nick, d] of stale) {
+    remember(nick, 'Menerapkan pengaturan baru (restart akun ini).');
+    d.wantNew = true;
+    d.restart?.('pengaturan baru');
+  }
 }
 
 /** Perintah dari dashboard. Semuanya kontrol runner/loop bot; tidak ada yang menekan tombol game. */
 function control(nick, cmd) {
+  if (cmd === 'applyConfig') return applyStaleConfig(false);
   if (cmd === 'stop') return shuttingDown || shutdown();
+  if (cmd === 'stopAfterGame') return stopAfterGame();
+  if (cmd === 'cancelStop') return cancelStop();
   const d = dash.get(nick);
   if (!d) return;
   const live = d.page && !d.page.isClosed() ? d.page : null;
@@ -189,6 +235,7 @@ function control(nick, cmd) {
     live?.evaluate((c) => window.__w62Control?.(c), cmd).catch(() => {});
   } else if (cmd === 'restart') {
     remember(nick, 'Dashboard: restart browser.');
+    d.wantNew = true;
     d.restart?.('diminta dashboard');
   } else if (cmd === 'reload') {
     remember(nick, 'Dashboard: muat ulang halaman.');
@@ -198,6 +245,11 @@ function control(nick, cmd) {
 
 function printEvent(idx, nick, ev) {
   record(nick, ev);
+  // Game selesai: berhenti sebelum host sempat menekan "Main lagi" (host menunggu semua akun + jeda dulu).
+  if (ev.type === 'game_over' && stopPending && !shuttingDown) {
+    console.log('Game selesai; berhenti sesuai permintaan.');
+    shutdown();
+  } else if (ev.type === 'game_over' && applyPending) applyStaleConfig(true);
   const tag = paint(idx, `[${nick}]`);
   const t = new Date(ev.ts || Date.now()).toLocaleTimeString('id-ID', { hour12: false });
   if (ev.type === 'status') {
@@ -217,10 +269,26 @@ function printEvent(idx, nick, ev) {
   remember(nick, `${t} ${kind} ${msg}`, kind);
 }
 
-async function superviseAccount(pw, account, idx, base, headless, botSource, mode) {
-  const cfg = accountConfig(base, account, mode);
+/** Simpan isian Pengaturan dashboard: validasi seperti startup, tulis atomik, berlaku saat browser restart. */
+function saveConfig(patch) {
+  const { config, errors } = editConfig(current.raw, patch);
+  if (errors.length) return { errors };
+  const tmp = `${current.file}.tmp`;
+  writeFileSync(tmp, `${JSON.stringify(config, null, 2)}\n`);
+  renameSync(tmp, current.file);
+  const { shared, modes } = planRun(config);
+  current = { ...current, raw: config, shared, modes };
+  for (const [nick, d] of dash) {
+    const cfg = accountConfig(shared, nick, modes[nick]);
+    d.stale = JSON.stringify(cfg) !== d.running;
+    if (d.stale) remember(nick, 'Pengaturan disimpan; berlaku setelah restart akun ini.');
+  }
+  return { errors: [] };
+}
+
+async function superviseAccount(pw, account, idx, headless, botSource) {
   const dir = join(PROFILES, safeDir(account));
-  const d = { mode: cfg.mode, role: cfg.role, state: 'memulai', paused: false, logs: [], status: null };
+  const d = { mode: '', role: '', state: 'memulai', paused: false, stale: false, logs: [], status: null };
   Object.assign(d, { table: null, shot: null, page: null, restart: null });
   dash.set(account, d);
   const tag = (m) => {
@@ -230,8 +298,16 @@ async function superviseAccount(pw, account, idx, base, headless, botSource, mod
   const guard = (code) => `if (location.origin === ${JSON.stringify(SITE)}) {\n${code}\n}`;
   let attempt = 0;
   let userClosed = false;
+  let cfg = null;
 
   while (!shuttingDown && !userClosed) {
+    // Config dari dashboard hanya dipakai saat restart yang diminta pengguna; pemulihan crash memakai config lama
+    // supaya perubahan tidak pernah berlaku otomatis di tengah game.
+    if (!cfg || d.wantNew) {
+      cfg = accountConfig(current.shared, account, current.modes[account]);
+      Object.assign(d, { mode: cfg.mode, role: cfg.role, stale: false, running: JSON.stringify(cfg) });
+    }
+    d.wantNew = false;
     let ctx;
     let lastEvent = Date.now();
     let restart;
@@ -334,26 +410,14 @@ async function cmdRun(args) {
   }
   if (!existsSync(BOT_JS)) throw new Error('dist/bot.js belum ada. Jalankan: npm run build');
   const raw = readJson(file);
-  const accounts = Array.isArray(raw.accounts) ? raw.accounts : [];
-  if (accounts.length < 2 || accounts.length > 8) throw new Error('config.accounts harus berisi 2 sampai 8 nick.');
-  if (!raw.hostName || !accounts.includes(raw.hostName)) {
-    throw new Error('config.hostName harus salah satu dari accounts.');
-  }
   const headless = args.headful ? false : raw.headless !== false;
-  const base = normalizeConfig({ ...raw, myName: raw.hostName });
-  // runner.config `accounts` = akun yang ikut main (roster). `knownAccounts` (opsional) = akun milikmu lain
-  // yang boleh ada di room tanpa menjeda bot.
-  const known = Array.isArray(raw.knownAccounts) ? raw.knownAccounts : [];
-  const shared = { ...base, accounts: [...accounts, ...known], roster: accounts, hostName: raw.hostName };
-  // smartAccounts: akun yang main 'arena' (policy smart) walau mode dasar 'grind' / 'normal'.
-  const modes = accountModes(raw, base.mode);
   // Validasi config tiap akun SEBELUM membuka browser: config salah = berhenti dengan kode non-nol.
-  const problems = accounts.flatMap((acc) =>
-    validateConfig(accountConfig(shared, acc, modes[acc])).map((e) => `[${acc}] ${e}`),
-  );
-  if (problems.length) {
-    throw new Error(`Config tidak valid (${file}):\n  ${problems.join('\n  ')}`);
+  try {
+    current = { file, raw, ...planRun(raw) };
+  } catch (e) {
+    throw new Error(`Config tidak valid (${file}):\n  ${e.message.split('\n').join('\n  ')}`);
   }
+  const { accounts, modes } = current;
   const botSource = readFileSync(BOT_JS, 'utf8');
   const pw = await loadPlaywright();
 
@@ -372,6 +436,8 @@ async function cmdRun(args) {
       getShot: (nick) => dash.get(nick)?.shot ?? null,
       nicks: () => [...dash.keys()],
       onControl: control,
+      getConfig: () => current.raw,
+      saveConfig,
       onPoll: () => (dashPolledAt = Date.now()),
       onClose: onShutdown,
     });
@@ -380,7 +446,7 @@ async function cmdRun(args) {
   for (const acc of ordered) {
     if (shuttingDown) break;
     const idx = accounts.indexOf(acc);
-    tasks.push(superviseAccount(pw, acc, idx, shared, headless, botSource, modes[acc]));
+    tasks.push(superviseAccount(pw, acc, idx, headless, botSource));
     await sleep(2000);
   }
   await Promise.all(tasks);
@@ -435,7 +501,8 @@ function shutdown() {
   for (const fn of stopWaiters) fn();
   setTimeout(() => process.exit(0), 8000).unref();
 }
-process.on('SIGINT', shutdown);
+// Ctrl+C pertama: berhenti setelah game selesai. Kedua: paksa sekarang. Ketiga: keluar langsung.
+process.on('SIGINT', () => (stopPending || shuttingDown || cmd !== 'run' ? shutdown() : stopAfterGame()));
 
 const args = parseArgs(process.argv.slice(2));
 const cmd = args._[0];
