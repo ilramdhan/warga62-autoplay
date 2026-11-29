@@ -205,3 +205,16 @@ export function goHome(minGapMs = 15000) {
   location.assign('/');
   return true;
 }
+
+/** Muat ulang URL saat ini (kursi di /room/ tetap). Dibatasi `minGapMs` lintas reload; false bila masih dalam jeda. */
+export function reload(minGapMs = 60000) {
+  try {
+    const last = Number(sessionStorage.getItem('w62.lastReload') || 0);
+    if (Date.now() - last < minGapMs) return false;
+    sessionStorage.setItem('w62.lastReload', String(Date.now()));
+  } catch {
+    // sessionStorage tidak tersedia
+  }
+  location.reload();
+  return true;
+}

@@ -77,6 +77,8 @@ export function runTimeoutFor(handler, { tempo = 1, fallbackMs = RUN_TIMEOUT_MS 
 }
 /** Batas total di ruang tunggu (kelipatan watchdogMs) walau handler terus "beraksi"; lalu pulang. */
 export const LOBBY_DEADLINE_MULT = 5;
+/** Banner RoomPage saat koneksi room putus / menyambung ulang. */
+export const RECONNECT_RE = /koneksi putus, menyambung lagi|menyambung lagi ke room/;
 
 export { foreignPlayers };
 
@@ -463,12 +465,23 @@ export function createEngine({ getConfig, emit, log, handlers = allHandlers, env
         lastActionAt = now();
         memo = {};
         act.goHome(0);
-      } else if (!guestHome && now() - lastActionAt > limit) {
-        log.warn('Tidak ada aksi terlalu lama; kembali ke beranda.');
+      } else if (path.startsWith('/room/') && dom.pageHas?.(RECONNECT_RE)) {
+        // Koneksi room putus: waktu menunggu tersambung lagi bukan macet (pulang = kursi di game hilang).
+        if (!memo.reconnectLogged) log.info('Koneksi ke room putus; menunggu tersambung lagi.');
+        memo.reconnectLogged = true;
         lastActionAt = now();
-        memo = {};
-        act.goHome(0);
-      }
+      } else if (!guestHome && now() - lastActionAt > limit) {
+        lastActionAt = now();
+        const inGame = path.startsWith('/room/') && !scopes.has('lobby') && game?.phase !== 'game_over';
+        // Di tengah game: muat ulang room yang sama dulu (kursi tetap). Macet lagi dalam 2× batas -> reload
+        // ditolak jedanya -> pulang seperti biasa.
+        if (inGame && act.reload?.(limit * 2)) log.warn('Tidak ada aksi terlalu lama; memuat ulang room.');
+        else {
+          log.warn('Tidak ada aksi terlalu lama; kembali ke beranda.');
+          memo = {};
+          act.goHome(0);
+        }
+      } else delete memo.reconnectLogged;
     } catch (e) {
       log.error(`Galat loop: ${e?.message ?? e}`);
     } finally {

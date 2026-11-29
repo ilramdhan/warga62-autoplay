@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import preRoll from '../src/core/handlers/pre-roll.js';
+import rejoin from '../src/core/handlers/rejoin.js';
 import lobbyConfigure from '../src/core/handlers/lobby-configure.js';
 import lobbyStart from '../src/core/handlers/lobby-start.js';
 import { originFrom } from '../src/core/handlers/joki-dadu.js';
@@ -253,4 +254,18 @@ test('sanitizeGame: kunci seed/rng dibuang di level mana pun', () => {
   assert.notEqual(sc, clean);
   assert.equal(sc.players, clean.players, 'bagian bersih tidak disalin (copy-on-write)');
   assert.equal(sanitizeGame(null), null);
+});
+
+test('rejoin: klik Kembali ke meja / Kembali ke room, tidak pernah Batal', async () => {
+  for (const label of ['Kembali ke meja', 'Kembali ke room']) {
+    const batal = btn('Batal');
+    const back = btn(label);
+    const ctx = { dom: fakeDom([batal, back]), act: fakeAct(), log: log(), memo: {}, cfg: {}, now: () => 1e9 };
+    const d = rejoin.detect(ctx);
+    assert.equal(d, back);
+    assert.equal(await rejoin.run(ctx, d), true);
+    assert.equal(back.clicks, 1);
+    assert.equal(batal.clicks, 0);
+  }
+  assert.equal(rejoin.detect({ dom: fakeDom([btn('Batal')]), memo: {} }), null);
 });

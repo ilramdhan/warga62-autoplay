@@ -384,9 +384,16 @@ async function superviseAccount(pw, account, idx, headless, botSource) {
         // Bot dijeda = sengaja diam, bukan macet.
         if (d.paused) lastEvent = Date.now();
         else if (Date.now() - lastEvent > watchdogMs) {
-          tag(`Tidak ada event ${Math.round((Date.now() - lastEvent) / 1000)} dtk, memuat ulang ke /.`);
+          // Di /room/ muat ulang room yang sama: pindah ke / melepas kursi di game yang berjalan.
+          const inRoom = /\/room\//.test(page.url());
+          tag(
+            `Tidak ada event ${Math.round((Date.now() - lastEvent) / 1000)} dtk, memuat ulang ${inRoom ? 'room' : 'ke /'}.`,
+          );
           lastEvent = Date.now();
-          page.goto(`${SITE}/`, { waitUntil: 'domcontentloaded' }).catch(() => {});
+          const nav = inRoom
+            ? page.reload({ waitUntil: 'domcontentloaded' })
+            : page.goto(`${SITE}/`, { waitUntil: 'domcontentloaded' });
+          nav.catch(() => {});
         }
       }, 60000);
       const reason = await needRestart;
