@@ -4,6 +4,19 @@ Semua perubahan penting pada proyek ini dicatat di berkas ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
+## [2.8.0](https://github.com/ilramdhan/warga62-autoplay/compare/v2.7.0...v2.8.0) (2026-11-29)
+
+
+### Features
+
+* **runner:** panel Pengaturan + berhenti setelah game selesai ([#35](https://github.com/ilramdhan/warga62-autoplay/issues/35)) ([16a1f84](https://github.com/ilramdhan/warga62-autoplay/commit/16a1f84da4f64ceaa4f0907629a9e5161ca2149c))
+* **runner:** rekam sesi ke .runner-logs/*.jsonl untuk analisis & tuning ([#34](https://github.com/ilramdhan/warga62-autoplay/issues/34)) ([07abc61](https://github.com/ilramdhan/warga62-autoplay/commit/07abc616ccf8dd8e2d22bf6aca502594553f1a53))
+
+
+### Bug Fixes
+
+* **runner:** pakai Chromium penuh saat run supaya cookie login tidak terhapus ([#31](https://github.com/ilramdhan/warga62-autoplay/issues/31)) ([1df5a2a](https://github.com/ilramdhan/warga62-autoplay/commit/1df5a2a5ce8139a97999a03c1187dbd0957b80fe))
+
 ## [2.7.0](https://github.com/ilramdhan/warga62-autoplay/compare/v2.6.0...v2.7.0) (2026-11-29)
 
 
