@@ -270,7 +270,9 @@ test('still-here: klik konfirmasi, tidak pernah klik tombol keluar', async () =>
 });
 
 test('still-here: toast host "Masih di sini?" -> klik Masih; "Ikut!" juga dijawab', async () => {
-  const host = stillHereCtx(['Masih'], { titleText: 'masih di sini? peran host pindah ke pemain lain dalam 12 detik.' });
+  const host = stillHereCtx(['Masih'], {
+    titleText: 'masih di sini? peran host pindah ke pemain lain dalam 12 detik.',
+  });
   assert.equal(stillHere.detect(host.ctx), host.list[0]);
   // Tanpa judul, "Masih" polos tidak diklik.
   assert.equal(stillHere.detect(stillHereCtx(['Masih'], { title: false }).ctx), null);
