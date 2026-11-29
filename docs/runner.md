@@ -80,6 +80,10 @@ Bot yang dijeda tidak bermain; bila terlalu lama, game bisa menganggap akun itu 
 - **Headful** (`"headless": false` atau flag `--headful`): jendela tiap akun terlihat, berguna untuk debug.
 - Helper `scripts/accounts.sh` (`npm run accounts -- <perintah>`): `login-all`, `login <nick>`, `logout <nick>` (hapus profil), `status` (= `doctor`), `start` (= `run --dashboard`). Panduan langkah demi langkah: [panduan-8-akun.md](panduan-8-akun.md).
 
+## Rekaman sesi
+
+Setiap `run` menulis `.runner-logs/sesi-<waktu>.jsonl` (satu baris JSON per event): log tiap akun, keputusan bot beserta alasannya, snapshot meja sekali per giliran, dan event `game_over` beserta peringkatnya. Isinya hanya data yang juga terlihat pemain. File ini dipakai untuk menganalisis kekalahan dan menyetel strategi. Folder ini ada di `.gitignore`; jangan dibagikan ke publik karena memuat nick akunmu.
+
 ## Field `runner.config.json`
 
 Bentuknya sama dengan konfigurasi extension, ditambah:

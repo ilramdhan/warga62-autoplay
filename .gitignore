@@ -2,6 +2,7 @@ node_modules/
 dist/
 coverage/
 .runner-profiles/
+.runner-logs/
 runner.config.json
 *.log
 .DS_Store
