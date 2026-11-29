@@ -101,22 +101,23 @@ Setiap `run` menulis `.runner-logs/sesi-<waktu>.jsonl` (satu baris JSON per even
 
 Bentuknya sama dengan konfigurasi extension, ditambah:
 
-| Field           | Arti                                                                                                                                      |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `headless`      | `true` (bawaan) tanpa jendela; `--headful` menimpa                                                                                        |
-| `accounts`      | 2 sampai 8 nick milikmu yang ikut main (roster; tiap akun dijalankan); tidak boleh melebihi `room.maxPlayers`                             |
-| `knownAccounts` | opsional: nick milikmu lain yang boleh ada di room tanpa menjeda bot (tidak dijalankan, tidak diundang)                                   |
-| `hostName`      | nick host; akun ini jadi `host`, sisanya `guest`                                                                                          |
-| `winnerName`    | akun pemenang untuk mode `grind`                                                                                                          |
-| `mode`          | `grind` (Grinding XP), `arena` (Arena pintar), atau `normal` (lawan biasa setara Autopilot, tanpa kirim uang)                             |
-| `smartAccounts` | opsional: nick dari `accounts` yang main `arena` (policy pintar) walau `mode` = `grind`/`normal`; tidak boleh berisi `winnerName` (grind) |
-| `accountModes`  | opsional: `{ nick: mode }` per akun, mengalahkan `smartAccounts` dan `mode` (ditulis oleh panel Pengaturan dashboard)                     |
-| `room`          | `access` (`privat`/`teman`), `mode`, `difficulty`, `startingCash` (5/10/15), `maxPlayers` (4/6/8), `map`, `awards`, `autoByAchievement`   |
-| `achievements`  | `enabled`, `targets` (id pencapaian; kosong = otomatis)                                                                                   |
-| `strategy`      | `riskTolerance` 0 sampai 1, `reserveRounds`, `lendInterest`, `usePinjol`                                                                  |
-| `chat`          | `enabled`, `stickers`, `quickPhrases`, `customPhrases`                                                                                    |
-| `timing`        | `tickMs`, `actionDelayMs` [min, maks], `buildDelayPerTileMs`, `watchdogMs`, `minStartPlayers`, `inviteRetryMs`                            |
-| `debug`         | log lebih rinci                                                                                                                           |
+| Field           | Arti                                                                                                                                                                            |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lowGraphics`   | `true` (bawaan): browser runner memakai grafis **Ringan** game (tanpa bayangan/antialias, resolusi 1x, lingkungan diam), ±30% CPU lebih hemat per akun. `false` = grafis normal |
+| `headless`      | `true` (bawaan) tanpa jendela; `--headful` menimpa                                                                                                                              |
+| `accounts`      | 2 sampai 8 nick milikmu yang ikut main (roster; tiap akun dijalankan); tidak boleh melebihi `room.maxPlayers`                                                                   |
+| `knownAccounts` | opsional: nick milikmu lain yang boleh ada di room tanpa menjeda bot (tidak dijalankan, tidak diundang)                                                                         |
+| `hostName`      | nick host; akun ini jadi `host`, sisanya `guest`                                                                                                                                |
+| `winnerName`    | akun pemenang untuk mode `grind`                                                                                                                                                |
+| `mode`          | `grind` (Grinding XP), `arena` (Arena pintar), atau `normal` (lawan biasa setara Autopilot, tanpa kirim uang)                                                                   |
+| `smartAccounts` | opsional: nick dari `accounts` yang main `arena` (policy pintar) walau `mode` = `grind`/`normal`; tidak boleh berisi `winnerName` (grind)                                       |
+| `accountModes`  | opsional: `{ nick: mode }` per akun, mengalahkan `smartAccounts` dan `mode` (ditulis oleh panel Pengaturan dashboard)                                                           |
+| `room`          | `access` (`privat`/`teman`), `mode`, `difficulty`, `startingCash` (5/10/15), `maxPlayers` (4/6/8), `map`, `awards`, `autoByAchievement`                                         |
+| `achievements`  | `enabled`, `targets` (id pencapaian; kosong = otomatis)                                                                                                                         |
+| `strategy`      | `riskTolerance` 0 sampai 1, `reserveRounds`, `lendInterest`, `usePinjol`                                                                                                        |
+| `chat`          | `enabled`, `stickers`, `quickPhrases`, `customPhrases`                                                                                                                          |
+| `timing`        | `tickMs`, `actionDelayMs` [min, maks], `buildDelayPerTileMs`, `watchdogMs`, `minStartPlayers`, `inviteRetryMs`                                                                  |
+| `debug`         | log lebih rinci                                                                                                                                                                 |
 
 `myName` dan `role` diisi otomatis per akun.
 
@@ -132,6 +133,18 @@ Disarankan `timing.minStartPlayers` = jumlah akun (mis. `8`). Alurnya:
 ## Kenapa tetap jalan saat Mac dipakai untuk hal lain?
 
 Tiap akun berjalan di jendela Chromium sendiri (biasanya headless), terpisah dari Chrome yang kamu pakai sehari-hari. Runner mematikan pelambatan timer latar belakang (`--disable-background-timer-throttling`, `--disable-renderer-backgrounding`, `--disable-backgrounding-occluded-windows`), jadi bot tidak ikut melambat ketika jendela tertutup aplikasi lain atau layar dikunci. Yang tetap perlu: komputer tidak tidur (lihat bagian berikut) dan koneksi internet stabil.
+
+## Hemat CPU dan panas
+
+Diukur di MacBook Pro M5 Pro, per akun di beranda game:
+
+| Setelan                                | CPU per akun | Catatan                                     |
+| -------------------------------------- | ------------ | ------------------------------------------- |
+| Grafis bawaan game                     | ±19%         | render 3D 60 fps walau tidak ada yang lihat |
+| `lowGraphics` (bawaan sejak versi ini) | ±13%         | setelan Grafis "Ringan" milik game          |
+| Screenshot dashboard                   | +±1%         | hanya saat tab dashboard terbuka            |
+
+Tips lain: tutup tab dashboard kalau tidak dipantau, pakai `tempo: kilat` (game lebih cepat selesai), dan biarkan MacBook di permukaan keras/terbuka. Runner tidak membatasi frame rate game karena bisa mengganggu pembacaan jarum kocok.
 
 ## Mencegah komputer tidur
 

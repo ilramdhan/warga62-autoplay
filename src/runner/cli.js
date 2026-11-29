@@ -39,6 +39,12 @@ const CHROME_ARGS = [
   '--disable-renderer-backgrounding',
   '--disable-backgrounding-occluded-windows',
 ];
+const LOW_GRAPHICS = `try {
+  const k = 'warga62:grafis';
+  const cur = JSON.parse(localStorage.getItem(k) || 'null');
+  const state = { ...(cur && cur.state), quality: 'ringan', maxDpr: 1, shadows: false, ambient: false, showFps: false };
+  localStorage.setItem(k, JSON.stringify({ state, version: 2 }));
+} catch (e) {}`;
 const COLORS = [36, 33, 35, 32, 34, 31, 96, 93];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -333,6 +339,10 @@ async function superviseAccount(pw, account, idx, headless, botSource) {
       });
       // Status jeda dari dashboard dibaca bot saat halaman dimuat (bertahan lintas reload/restart).
       await ctx.exposeBinding('__w62Paused', () => d.paused);
+      // Hemat CPU/GPU (tidak ada yang menonton layar headless): pakai setelan grafis "Ringan" milik game sendiri
+      // (Pengaturan > Grafis: tanpa bayangan/antialias, resolusi 1x, lingkungan diam). Sama dengan pemain yang
+      // memilihnya di menu; tidak menyentuh aturan atau aksi game. Matikan dengan "lowGraphics": false.
+      if (current.raw.lowGraphics !== false) await ctx.addInitScript({ content: guard(LOW_GRAPHICS) });
       await ctx.addInitScript({ content: guard(`window.__W62_CONFIG__ = ${JSON.stringify(cfg)};`) });
       await ctx.addInitScript({ content: guard(botSource) });
       // Headful: jendela/halaman yang ditutup pengguna berarti "hentikan akun ini", bukan crash.
