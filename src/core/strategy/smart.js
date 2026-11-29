@@ -53,6 +53,12 @@ export function provinceStatus(view, tile, pid) {
 
 /** Sisa kas minimal (× cadangan) setelah membeli kota yang melengkapi provinsi. */
 export const COMPLETE_BUY_RESERVE = 0.35;
+/**
+ * Sisa kas minimum (× cadangan) untuk membangun di kota yang provinsinya belum lengkap. Cadangan sudah memuat
+ * pengali sewa/biaya tingkat, jadi syarat 100% cadangan membuat bot hampir tak pernah membangun di Inflasi/Krismon
+ * dengan modal kecil. Bangunan bisa dijual lagi saat Gali Lubang; sim 1 smart vs normal: +3 poin di Inflasi/Krismon.
+ */
+export const BUILD_OTHER_RESERVE = 0.35;
 /** Target sisa kas (× cadangan) saat menyiapkan kas lewat gadai; sedikit di atas syarat beli karena cadangan
  *  dihitung ulang dari posisi baru setelah melangkah. */
 export const COMPLETE_PLAN_RESERVE = 0.5;
@@ -556,7 +562,7 @@ export function createSmartPolicy(cfg = {}) {
     const keepFull = flags.maxBuild
       ? reserve * 0.25
       : Math.max(reserve * 0.35, Math.min(reserve * 0.75, Math.max(0, view.netWorth(p.id)) * 0.5 + dueSoonDebt(view)));
-    const keepOther = flags.maxBuild ? reserve * 0.25 : reserve;
+    const keepOther = reserve * (flags.maxBuild ? 0.25 : BUILD_OTHER_RESERVE);
     let cash = p.cash;
     const ranked = candidates
       .filter(

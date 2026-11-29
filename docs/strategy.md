@@ -110,7 +110,7 @@ Setiap akun main sendiri untuk menang, tanpa kerja sama.
   membangun, padahal tambahan sewa per rupiah bangunan ~4× tanah.
 - **Bangun**: kota di provinsi lengkap selalu didahulukan dan boleh memakai kas sampai
   `max(35% cadangan, min(75% cadangan, ½ kekayaan bersih + utang jatuh tempo))` (bangunan bisa dijual lagi saat
-  Gali Lubang); kota lain sampai 100% cadangan. Kalau utang > kas, tidak membangun sama sekali. Di dalam kelompok, urut skor = tambahan sewa ×
+  Gali Lubang); kota lain sampai 35% cadangan (`BUILD_OTHER_RESERVE`; dulu 100%, lihat "Tuning 2026-11"). Kalau utang > kas, tidak membangun sama sekali. Di dalam kelompok, urut skor = tambahan sewa ×
   ekspektasi kunjungan lawan ÷ biaya, dikali bonus hotspot (2–12 langkah setelah START, Lapas, gerbang tol) dan
   Perumahan Elit ×1,25 (aman dari ambil alih). Kota tergadai tidak dibangun.
 - **Ambil alih**: premi (harga − nilai kota) hilang permanen, jadi hanya dipertimbangkan kalau kota itu
@@ -222,28 +222,55 @@ Lawan biasa setara Autopilot game, untuk mengisi meja dengan akun sendiri tanpa 
 ## Rekomendasi room
 
 Simulasi `1 smart (kursi "me") vs 7 normal`, 8 pemain, 300 game per baris (baseline = Autopilot di kursi yang sama,
-seed sama). "Menang" = peringkat 1 di antara pemain = **Juara 2** (Juara 1 selalu Negara). Giliran = total giliran
-semua pemain (ukuran durasi). Rata-rata seluruh 48 setelan: smart 29,2% vs Autopilot 12,7% (acak 1/8 = 12,5%).
+seed sama). "Menang" = peringkat 1 di antara pemain = **Juara 2** (Juara 1 selalu Negara). Sebelum/sesudah =
+tuning 2026-11 (lihat bawah). Jalankan ulang: `node sim/run.js --normal --games 300`.
 
-| Tingkat | Modal | Mode     | Smart menang | Autopilot menang | Giliran | Ronde |
-| ------- | ----- | -------- | -----------: | ---------------: | ------: | ----: |
-| Normal  | 5 jt  | Survival |          81% |              11% |     331 |  54,5 |
-| Normal  | 5 jt  | Ronde 20 |          59% |              12% |     158 |    20 |
-| Normal  | 5 jt  | Ronde 15 |          44% |              12% |     119 |    15 |
-| Normal  | 5 jt  | Ronde 10 |          29% |              14% |      79 |    10 |
-| Santai  | 5 jt  | Survival |          65% |              14% |     531 |   105 |
-| Inflasi | 5 jt  | Survival |          63% |               9% |     275 |  46,3 |
-| Inflasi | 5 jt  | Ronde 20 |          43% |              14% |     156 |    20 |
-| Krismon | 5 jt  | Ronde 20 |          36% |              10% |     143 |    20 |
-| Normal  | 10 jt | Ronde 20 |          28% |              10% |     158 |    20 |
-| Normal  | 15 jt | Ronde 20 |          20% |              10% |     158 |    20 |
+| Tingkat | Modal | Mode     | Smart sebelum | Smart sesudah | Autopilot |
+| ------- | ----- | -------- | ------------: | ------------: | --------: |
+| Normal  | 5 jt  | Survival |           79% |           82% |        9% |
+| Normal  | 5 jt  | Ronde 20 |           62% |           63% |       11% |
+| Normal  | 5 jt  | Ronde 15 |           45% |           47% |       11% |
+| Normal  | 5 jt  | Ronde 10 |           30% |           30% |       12% |
+| Santai  | 5 jt  | Survival |           69% |           69% |       12% |
+| Inflasi | 5 jt  | Survival |           60% |           67% |        8% |
+| Inflasi | 5 jt  | Ronde 20 |           46% |           52% |        8% |
+| Krismon | 5 jt  | Ronde 20 |           35% |           38% |       13% |
+| Normal  | 10 jt | Ronde 20 |           31% |           32% |       12% |
+| Normal  | 15 jt | Ronde 20 |           19% |           19% |       12% |
+
+### Tuning 2026-11: semua setelan vs lawan `normal`
+
+`node sim/run.js --normal --games 300`: 1 smart vs (n−1) normal, 4 tingkat × modal 5/10/15 jt × Survival/Ronde
+10/15/20 × 4/6/8 pemain (144 setelan, 43.200 game per sisi). Juara 2 (peringkat 1 di antara warga):
+
+| Tingkat | Sebelum | Sesudah | Autopilot | 8 pemain sebelum → sesudah |
+| ------- | ------: | ------: | --------: | -------------------------: |
+| Santai  |   37,7% |   38,0% |     17,0% |              31,0% → 31,0% |
+| Normal  |   41,2% |   42,0% |     16,6% |              34,6% → 35,3% |
+| Inflasi |   37,1% |   39,5% |     16,5% |              30,7% → 33,1% |
+| Krismon |   31,8% |   34,4% |     16,8% |              25,4% → 27,9% |
+| Semua   |   37,0% |   38,5% |     16,7% |              30,4% → 31,8% |
+
+Tidak ada sel (tingkat × modal, tingkat × pemain) yang turun. Yang diubah: syarat bangun di kota yang
+provinsinya **belum lengkap** turun dari 100% ke 35% cadangan. Cadangan sudah memuat pengali sewa/biaya tingkat, jadi
+di Inflasi/Krismon modal 5 jt syarat lama hampir tak pernah terpenuhi (log game nyata: 21× "Tidak bangun"). Bangunan
+bisa dijual lagi saat Gali Lubang, dan sewa per rupiah bangunan jauh di atas tanah.
+
+Tuas lain yang diuji di sim dan **tidak** dipakai (efek ≤ ±0,5 poin atau negatif): cadangan ×0,5–0,8 (termasuk
+skala per modal/jumlah pemain di `tableScale`), dana bangun ×0–1,5, syarat beli provinsi terbuka ×0,6–1,3,
+ambang nilai beli lebih longgar, cadangan bangun provinsi lengkap lebih tipis, dan ambil alih kota "nyasar"
+(−0,8 poin, Krismon −1,7). Jadi "lewati: sisa kas < cadangan" dan "ambil alih tidak: tidak melengkapi" di log
+nyata sudah keputusan yang benar menurut sim.
+
+Catatan: sim di setelan nyata pengguna (Inflasi, 5 jt, Ronde 20, 8 pemain) memberi 46% → 52%, jauh di atas
+hasil nyata 2/9 (sampel kecil; selain itu perilaku game asli bisa berbeda dari port sim). Perlu uji langsung.
 
 - **Modal 5 jt paling menguntungkan smart** di semua tingkat; modal 10/15 jt membuat lawan sulit bangkrut dan
   keunggulan smart menyusut ke 15–30%.
-- **Rekomendasi: Normal, modal 5 jt, Ronde 20** (59% Juara 2, 158 giliran, selalu ≥ 10 ronde jadi pencapaian
-  Juara 2 terhitung; juga memenuhi preset pencapaian Ronde 20). Ronde 15 setara per waktu (44% / 119 giliran) bila
-  ingin game lebih pendek. Survival 5 jt menang paling sering (81%) tapi durasinya 2× lebih panjang dan tidak tentu.
-- Ronde 10 terlalu pendek untuk smart (29%).
+- **Rekomendasi: Normal, modal 5 jt, Ronde 20** (63% Juara 2, 158 giliran, selalu ≥ 10 ronde jadi pencapaian
+  Juara 2 terhitung; juga memenuhi preset pencapaian Ronde 20). Ronde 15 setara per waktu (47% / 119 giliran) bila
+  ingin game lebih pendek. Survival 5 jt menang paling sering (82%) tapi durasinya 2× lebih panjang dan tidak tentu.
+- Ronde 10 terlalu pendek untuk smart (30%). Inflasi 5 jt kini dekat (Ronde 20: 52%, Survival: 67%).
 - Tempo tidak disimulasikan; **Kilat** (batas waktu 0,6×) mempercepat game tanpa mengubah aturan.
 - `room.autoByAchievement: true` menimpa tingkat/modal/mode sesuai target pencapaian (mis. Krismon + 15 jt, Ronde 10) dan bisa menurunkan peluang smart ke 15–20%. Untuk meja ini biarkan `false` (bawaan) dan nyalakan sementara
   hanya saat mengejar pencapaian tertentu. Akun normal mengabaikan flag pencapaian; hanya akun smart yang terpengaruh.

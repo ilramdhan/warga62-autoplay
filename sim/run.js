@@ -42,8 +42,21 @@ const VARIANTS = {
   berani: { strategy: { riskTolerance: 0.8, reserveRounds: 0.7 } },
 };
 
-function configs({ quick }) {
+function configs({ quick, normal }) {
   const out = [];
+  // Meja nyata pengguna: 1 smart vs (n−1) akun mode normal, semua tingkat × modal × mode.
+  if (normal) {
+    for (const difficulty of DIFFS) {
+      for (const startingCash of CASH) {
+        for (const m of MODES) {
+          for (const n of [4, 6, 8]) {
+            out.push({ difficulty, startingCash, ...m, n, mix: 'normal', variant: 'default', bot: 'arena' });
+          }
+        }
+      }
+    }
+    return out;
+  }
   const pick = (arr, q) => (quick ? q : arr);
   for (const difficulty of pick(DIFFS, ['medium', 'extreme'])) {
     for (const startingCash of pick(CASH, [5e6, 15e6])) {
@@ -219,9 +232,10 @@ async function main() {
       .filter((x) => x.length),
   );
   const quick = Boolean(args.quick);
+  const normal = Boolean(args.normal);
   const games = Number(args.games ?? (quick ? 40 : 200));
   const outDir = String(args.out ?? 'sim/out');
-  const cfgs = configs({ quick });
+  const cfgs = configs({ quick, normal });
   const nWorkers = Math.max(1, Math.min(Number(args.workers ?? availableParallelism()), cfgs.length));
   console.log(`Sweep: ${cfgs.length} konfigurasi × ${games} game (× 2 bot/baseline) di ${nWorkers} worker…`);
   const t0 = Date.now();
@@ -248,7 +262,7 @@ async function main() {
   mkdirSync(outDir, { recursive: true });
   writeFileSync(`${outDir}/results.json`, JSON.stringify({ games, results }, null, 0));
   const { report } = await import('./report.js');
-  const md = report(results, { games, seconds: Math.round((Date.now() - t0) / 1000) });
+  const md = report(results, { games, seconds: Math.round((Date.now() - t0) / 1000), normal });
   writeFileSync(`${outDir}/report.md`, md);
   console.log(md);
   console.log(`\nSelesai dalam ${Math.round((Date.now() - t0) / 1000)} dtk. Hasil: ${outDir}/report.md`);

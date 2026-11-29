@@ -149,6 +149,8 @@ export function report(results, { games, seconds }) {
   md += table('Mode', def, (c) => (c.mode === 'rounds' ? `Ronde ${c.maxRounds}` : 'Survival'));
   md += table('Jumlah pemain', def, (c) => c.n);
   md += table('Lawan', def, (c) => c.mix);
+  md += table('Tingkat × pemain', def, (c) => `${DIFF[c.difficulty]} ${c.n}p`);
+  md += table('Tingkat × modal', def, (c) => `${DIFF[c.difficulty]} ${rp(c.startingCash)}`);
   md += table(
     'Varian bot (meja campur)',
     arena.filter((r) => r.cfg.mix === 'campur'),

@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildView } from '../src/core/state/view.js';
 import { createPolicy, SAFE_DEFAULTS } from '../src/core/strategy/index.js';
-import { LOAN_INTEREST_OPTIONS } from '../src/core/data/board.js';
+import { LOAN_INTEREST_OPTIONS, PROVINCES, provinceOf } from '../src/core/data/board.js';
+import { policyReserve } from '../src/core/strategy/risk.js';
 
 const GRIND = { mode: 'grind', winnerName: 'JULE', accounts: ['JULE', 'feed1', 'feed2'] };
 
@@ -575,4 +576,17 @@ test('grind feeder: kocok ke arah kota pemenang', () => {
   };
   const cfg = { mode: 'grind', winnerName: 'JULE', accounts: ['JULE', 'feed1'] };
   assert.equal(createPolicy(cfg).rollTarget(buildView(g, 'f1', cfg)), 'perfect', 'kembar → petak 2 & 12');
+});
+
+test('smart: kota di provinsi belum lengkap dibangun bila sisa kas ≥ 35% cadangan (semua tingkat)', () => {
+  const p = createPolicy(ARENA);
+  const props = { 25: { owner: 'me' }, 26: { owner: 'b' } };
+  const cost = PROVINCES[provinceOf(25)].upgradeCost;
+  for (const diff of DIFFS) {
+    const at = (cash) => buildView(arena3(diff, cash, props), 'me', ARENA);
+    const reserve = policyReserve(at(1e6), { riskTolerance: 0.5, target: 'perfect' });
+    // Di antara 35% dan 100% cadangan: dulu ditolak, sekarang dibangun (cadangan sudah memuat pengali tingkat).
+    assert.deepEqual(p.chooseUpgrades(at(cost + reserve * 0.6), [25]), [25], `${diff}: ${p.lastReason}`);
+    assert.deepEqual(p.chooseUpgrades(at(cost + reserve * 0.2), [25]), [], diff);
+  }
 });
