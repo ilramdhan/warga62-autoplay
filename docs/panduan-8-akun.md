@@ -114,6 +114,8 @@ Hentikan bot dulu (`Ctrl+C`) sebelum logout atau login ulang.
 
 ## 8. Kenapa tidak kena AFK?
 
+> **Syarat: komputer jangan tidur.** Di Mac jalankan `caffeinate -i npm run accounts -- start` dan jangan tutup lid MacBook. Linux dan Windows: lihat [runner.md → Mencegah komputer tidur](runner.md#mencegah-komputer-tidur).
+
 Browser biasa memperlambat tab yang tersembunyi atau jendela yang tertutup, sehingga bot bisa terlambat dan dianggap AFK. Runner menjalankan Chromium dengan flag yang mematikan pelambatan itu (`--disable-background-timer-throttling`, `--disable-renderer-backgrounding`, `--disable-backgrounding-occluded-windows`). Di mode headless juga tidak ada "tab tersembunyi": tiap akun punya halaman sendiri yang selalu aktif. Jadi komputer tetap bisa dipakai untuk hal lain.
 
 ## 9. Perkiraan RAM
