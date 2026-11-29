@@ -219,6 +219,9 @@ async function superviseAccount(pw, account, idx, base, headless, botSource, mod
     const unsubscribe = onShutdown(() => restart('shutdown'));
     try {
       ctx = await pw.chromium.launchPersistentContext(dir, {
+        // Wajib Chromium penuh (binary yang sama dengan `login`). Headless bawaan Playwright memakai
+        // chrome-headless-shell yang tidak bisa membaca cookie profil itu dan malah menghapusnya (akun logout).
+        channel: 'chromium',
         headless,
         viewport: { width: 1280, height: 900 },
         args: CHROME_ARGS,
