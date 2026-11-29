@@ -118,7 +118,7 @@ Nick di config **harus sama persis** dengan nick yang tampil di game (bot mencoc
 3. Ganti nama folder profil ke nick asli. Spasi dan karakter selain huruf/angka/`.`/`_`/`-` menjadi `_`:
 
    ```bash
-   mv .runner-profiles/akun1 ".runner-profiles/DIRTY_MIND"      # nick "DIRTY MIND"
+   mv .runner-profiles/akun1 ".runner-profiles/WARGA_SATU"      # nick "WARGA SATU"
    ```
 
 4. Tulis nick asli (dengan spasi, persis seperti di game) di `accounts` pada `runner.config.json`, lalu `npm run accounts -- status`.

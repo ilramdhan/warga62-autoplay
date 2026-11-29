@@ -67,6 +67,31 @@ Mode bisa diganti di tengah pertandingan. Penjelasan lengkap heuristiknya ada di
 
 > Tangkapan layar memakai data contoh (`npm run screenshots`).
 
+### Runner: dashboard & terminal
+
+**Dashboard runner** (`--dashboard`, `http://127.0.0.1:6262`): kesehatan semua akun sekilas, akun pintar disorot, akun bermasalah muncul paling atas, klasemen, papan, kejadian gabungan, dan kontrol per akun.
+
+<img src="docs/images/dashboard.png" alt="Dashboard runner: lintasan akun, klasemen, papan, kejadian, dan kartu tiap akun" />
+
+<table>
+  <tr>
+    <td width="62%" valign="top">
+      <b>Pengaturan</b>: mode tiap akun, host, aturan room. Disimpan ke <code>runner.config.json</code>, diterapkan di antara game.<br /><br />
+      <img src="docs/images/dashboard-pengaturan.png" alt="Halaman Pengaturan dashboard runner" />
+    </td>
+    <td valign="top">
+      <b>Di ponsel</b> (390 px)<br /><br />
+      <img src="docs/images/dashboard-mobile.png" alt="Dashboard runner di layar ponsel" />
+    </td>
+  </tr>
+</table>
+
+**Terminal** saat runner jalan headless (contoh sintetis):
+
+<img src="docs/images/runner-terminal.png" alt="Contoh keluaran terminal runner headless dengan 8 akun" />
+
+### Extension
+
 <table>
   <tr>
     <td width="34%" valign="top">
