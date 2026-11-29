@@ -1,4 +1,5 @@
 import error from './error.js';
+import rejoin from './rejoin.js';
 import inviteIncoming from './invite-incoming.js';
 import afk from './afk.js';
 import stillHere from './still-here.js';
@@ -30,6 +31,7 @@ import home from './home.js';
 /** Daftar handler, urut menurut priority (kecil = dicek lebih dulu). */
 export const handlers = [
   error,
+  rejoin,
   inviteIncoming,
   afk,
   stillHere,

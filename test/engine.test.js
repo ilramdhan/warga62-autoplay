@@ -2,13 +2,24 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createEngine, isNewGame, LOBBY_DEADLINE_MULT } from '../src/core/engine.js';
 import { normalizeConfig } from '../src/core/config.js';
+import { norm } from '../src/core/dom/query.js';
 
 const WATCHDOG = 20000;
 
 /** Engine berjalan (tick() hanya bekerja saat running) dengan tickMs maksimum; tick dipanggil manual. */
 function setup(
   t,
-  { handlers, path = '/room/abc', lobby = false, games = () => null, timing = {}, runTimeoutMs, hidden = false } = {},
+  {
+    handlers,
+    path = '/room/abc',
+    lobby = false,
+    games = () => null,
+    timing = {},
+    runTimeoutMs,
+    hidden = false,
+    page = '',
+    reloadOk,
+  } = {},
 ) {
   const cfg = normalizeConfig({
     enabled: true,
@@ -29,8 +40,14 @@ function setup(
     debug: (m) => logs.push(['debug', m]),
   };
   let homes = 0;
-  const dom = { invalidate() {}, inLobby: () => (typeof lobby === 'function' ? lobby() : lobby) };
+  let reloads = 0;
+  const dom = {
+    invalidate() {},
+    inLobby: () => (typeof lobby === 'function' ? lobby() : lobby),
+    pageHas: (re) => re.test(norm(typeof page === 'function' ? page() : page)),
+  };
   const act = { goHome: () => (homes++, true), sleep: async () => {} };
+  if (reloadOk) act.reload = () => reloadOk() && ++reloads > 0;
   const engine = createEngine({
     getConfig: () => cfg,
     emit: () => {},
@@ -51,7 +68,7 @@ function setup(
     engine.start();
     t.after(() => engine.stop());
   }
-  return { engine, clock, logs, homes: () => homes, cfg };
+  return { engine, clock, logs, homes: () => homes, reloads: () => reloads, cfg };
 }
 
 const handler = (over = {}) => ({
@@ -216,4 +233,36 @@ test('trustRoom: pemain ruang tunggu dipercaya, masuk setelah game mulai tetap d
   players = [{ name: 'A' }, { name: 'X' }, { name: 'Y' }];
   await engine.tick();
   assert.equal(runs, 1, 'Y tidak pernah ada di ruang tunggu -> dijeda');
+});
+
+test('watchdog: banner koneksi putus di room tidak memulangkan bot', async (t) => {
+  let page = 'Koneksi putus, menyambung lagi…';
+  const { engine, clock, homes } = setup(t, { handlers: [handler({ run: async () => false })], page: () => page });
+  for (let i = 0; i < 5; i++) {
+    clock.t += WATCHDOG;
+    await engine.tick();
+  }
+  assert.equal(homes(), 0);
+  page = '';
+  clock.t += WATCHDOG + 1000;
+  await engine.tick();
+  assert.equal(homes(), 1, 'tersambung lagi tapi tetap macet -> pulang');
+});
+
+test('watchdog di tengah game: reload room dulu, macet lagi (reload ditolak jeda) -> pulang', async (t) => {
+  let allowed = true;
+  const { engine, clock, homes, reloads } = setup(t, {
+    handlers: [handler({ run: async () => false })],
+    games: () => ({ phase: 'pre_roll', round: 3, players: [{ id: 1, name: 'A', cash: 1, position: 0 }] }),
+    reloadOk: () => allowed,
+  });
+  await engine.tick();
+  clock.t += WATCHDOG + 1000;
+  await engine.tick();
+  assert.equal(reloads(), 1);
+  assert.equal(homes(), 0);
+  allowed = false;
+  clock.t += WATCHDOG + 1000;
+  await engine.tick();
+  assert.equal(homes(), 1);
 });
