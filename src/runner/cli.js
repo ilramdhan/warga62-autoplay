@@ -1,11 +1,10 @@
 #!/usr/bin/env node
 // Playwright runner: menjalankan bot untuk beberapa akun (milik sendiri) di profil Chromium terpisah.
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { normalizeConfig, validateConfig } from '../core/config.js';
-import { accountModes } from './accounts.js';
+import { accountConfig, editConfig, planRun } from './accounts.js';
 import { startDashboard } from './dashboard.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -112,18 +111,11 @@ async function cmdLogin(args) {
 }
 
 // ---- run -------------------------------------------------------------------
-function accountConfig(base, account, mode = base.mode) {
-  const cfg = structuredClone(base);
-  delete cfg.headless;
-  cfg.myName = account;
-  cfg.mode = mode;
-  cfg.role = account === base.hostName ? 'host' : 'guest';
-  cfg.enabled = true;
-  return normalizeConfig(cfg);
-}
+/** Config run aktif: { file, raw, shared, modes }. Diganti saat disimpan dari dashboard; dipakai saat browser (re)start. */
+let current = null;
 
 // ---- dashboard (pemantauan + kontrol runner; tanpa aksi game) ------------------
-/** nick -> { mode, role, state, paused, logs, status, table, shot, page, restart } */
+/** nick -> { mode, role, state, paused, stale, logs, status, table, shot, page, restart } */
 const dash = new Map();
 /** Log gabungan semua akun untuk feed dashboard (ring buffer). */
 const feed = [];
@@ -148,8 +140,8 @@ function dashState() {
     try {
       path = d.page && !d.page.isClosed() ? new URL(d.page.url()).pathname : null;
     } catch {}
-    const { mode, role, state, paused, logs, status } = d;
-    return { nick, mode, role, state, paused, path, logs, status, hasShot: Boolean(d.shot) };
+    const { mode, role, state, paused, stale, logs, status } = d;
+    return { nick, mode, role, state, paused, stale, path, logs, status, hasShot: Boolean(d.shot) };
   });
   return { now: Date.now(), startedAt: STARTED_AT, accounts, table, feed: feed.slice(-80) };
 }
@@ -166,6 +158,7 @@ function control(nick, cmd) {
     live?.evaluate((c) => window.__w62Control?.(c), cmd).catch(() => {});
   } else if (cmd === 'restart') {
     remember(nick, 'Dashboard: restart browser.');
+    d.wantNew = true;
     d.restart?.('diminta dashboard');
   } else if (cmd === 'reload') {
     remember(nick, 'Dashboard: muat ulang halaman.');
@@ -193,10 +186,26 @@ function printEvent(idx, nick, ev) {
   remember(nick, `${t} ${kind} ${msg}`, kind);
 }
 
-async function superviseAccount(pw, account, idx, base, headless, botSource, mode) {
-  const cfg = accountConfig(base, account, mode);
+/** Simpan isian Pengaturan dashboard: validasi seperti startup, tulis atomik, berlaku saat browser restart. */
+function saveConfig(patch) {
+  const { config, errors } = editConfig(current.raw, patch);
+  if (errors.length) return { errors };
+  const tmp = `${current.file}.tmp`;
+  writeFileSync(tmp, `${JSON.stringify(config, null, 2)}\n`);
+  renameSync(tmp, current.file);
+  const { shared, modes } = planRun(config);
+  current = { ...current, raw: config, shared, modes };
+  for (const [nick, d] of dash) {
+    const cfg = accountConfig(shared, nick, modes[nick]);
+    d.stale = JSON.stringify(cfg) !== d.running;
+    if (d.stale) remember(nick, 'Pengaturan disimpan; berlaku setelah restart akun ini.');
+  }
+  return { errors: [] };
+}
+
+async function superviseAccount(pw, account, idx, headless, botSource) {
   const dir = join(PROFILES, safeDir(account));
-  const d = { mode: cfg.mode, role: cfg.role, state: 'memulai', paused: false, logs: [], status: null };
+  const d = { mode: '', role: '', state: 'memulai', paused: false, stale: false, logs: [], status: null };
   Object.assign(d, { table: null, shot: null, page: null, restart: null });
   dash.set(account, d);
   const tag = (m) => {
@@ -206,8 +215,16 @@ async function superviseAccount(pw, account, idx, base, headless, botSource, mod
   const guard = (code) => `if (location.origin === ${JSON.stringify(SITE)}) {\n${code}\n}`;
   let attempt = 0;
   let userClosed = false;
+  let cfg = null;
 
   while (!shuttingDown && !userClosed) {
+    // Config dari dashboard hanya dipakai saat restart yang diminta pengguna; pemulihan crash memakai config lama
+    // supaya perubahan tidak pernah berlaku otomatis di tengah game.
+    if (!cfg || d.wantNew) {
+      cfg = accountConfig(current.shared, account, current.modes[account]);
+      Object.assign(d, { mode: cfg.mode, role: cfg.role, stale: false, running: JSON.stringify(cfg) });
+    }
+    d.wantNew = false;
     let ctx;
     let lastEvent = Date.now();
     let restart;
@@ -308,26 +325,14 @@ async function cmdRun(args) {
   }
   if (!existsSync(BOT_JS)) throw new Error('dist/bot.js belum ada. Jalankan: npm run build');
   const raw = readJson(file);
-  const accounts = Array.isArray(raw.accounts) ? raw.accounts : [];
-  if (accounts.length < 2 || accounts.length > 8) throw new Error('config.accounts harus berisi 2 sampai 8 nick.');
-  if (!raw.hostName || !accounts.includes(raw.hostName)) {
-    throw new Error('config.hostName harus salah satu dari accounts.');
-  }
   const headless = args.headful ? false : raw.headless !== false;
-  const base = normalizeConfig({ ...raw, myName: raw.hostName });
-  // runner.config `accounts` = akun yang ikut main (roster). `knownAccounts` (opsional) = akun milikmu lain
-  // yang boleh ada di room tanpa menjeda bot.
-  const known = Array.isArray(raw.knownAccounts) ? raw.knownAccounts : [];
-  const shared = { ...base, accounts: [...accounts, ...known], roster: accounts, hostName: raw.hostName };
-  // smartAccounts: akun yang main 'arena' (policy smart) walau mode dasar 'grind' / 'normal'.
-  const modes = accountModes(raw, base.mode);
   // Validasi config tiap akun SEBELUM membuka browser: config salah = berhenti dengan kode non-nol.
-  const problems = accounts.flatMap((acc) =>
-    validateConfig(accountConfig(shared, acc, modes[acc])).map((e) => `[${acc}] ${e}`),
-  );
-  if (problems.length) {
-    throw new Error(`Config tidak valid (${file}):\n  ${problems.join('\n  ')}`);
+  try {
+    current = { file, raw, ...planRun(raw) };
+  } catch (e) {
+    throw new Error(`Config tidak valid (${file}):\n  ${e.message.split('\n').join('\n  ')}`);
   }
+  const { accounts, modes } = current;
   const botSource = readFileSync(BOT_JS, 'utf8');
   const pw = await loadPlaywright();
 
@@ -346,6 +351,8 @@ async function cmdRun(args) {
       getShot: (nick) => dash.get(nick)?.shot ?? null,
       nicks: () => [...dash.keys()],
       onControl: control,
+      getConfig: () => current.raw,
+      saveConfig,
       onPoll: () => (dashPolledAt = Date.now()),
       onClose: onShutdown,
     });
@@ -354,7 +361,7 @@ async function cmdRun(args) {
   for (const acc of ordered) {
     if (shuttingDown) break;
     const idx = accounts.indexOf(acc);
-    tasks.push(superviseAccount(pw, acc, idx, shared, headless, botSource, modes[acc]));
+    tasks.push(superviseAccount(pw, acc, idx, headless, botSource));
     await sleep(2000);
   }
   await Promise.all(tasks);

@@ -278,8 +278,45 @@
         max-width: 100%;
         max-height: 100%;
       }
-      #msg {
+      #msg,
+      #cfgmsg {
         color: var(--warn);
+      }
+      #cfg {
+        margin-bottom: 12px;
+      }
+      #cfg summary {
+        cursor: pointer;
+        font-weight: bold;
+      }
+      #cfgform {
+        display: grid;
+        gap: 8px 16px;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+        margin: 8px 0;
+      }
+      #cfgform label {
+        display: grid;
+        gap: 2px;
+      }
+      #cfgform label.chk {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      select,
+      input[type='number'] {
+        background: #2a2a2a;
+        color: var(--fg);
+        border: 1px solid #3a3a3a;
+        border-radius: 6px;
+        padding: 4px;
+        font: inherit;
+      }
+      #cfgerr {
+        color: var(--bad);
+        margin: 4px 0;
+        padding-left: 18px;
       }
     </style>
   </head>
@@ -310,6 +347,21 @@
       <button class="danger" data-t="semua" data-c="stop">Hentikan runner</button>
       <span id="msg" role="status"></span>
     </div>
+    <details id="cfg">
+      <summary>Pengaturan</summary>
+      <p class="dim">
+        Disimpan ke runner.config.json. Berlaku setelah akun di-restart (game yang sedang jalan tidak diubah). Ganti
+        host butuh restart semua akun.
+      </p>
+      <form id="cfgform"></form>
+      <div class="tablewrap"><table id="cfgacc"></table></div>
+      <ul id="cfgerr" role="alert"></ul>
+      <div class="bar">
+        <button type="button" id="cfgsave">Simpan</button>
+        <button type="button" id="cfgapply" hidden>Terapkan (restart semua)</button>
+        <span id="cfgmsg" role="status"></span>
+      </div>
+    </details>
     <div id="g"></div>
     <div id="zoom" role="dialog" aria-label="Screenshot ukuran penuh"></div>
     <script>
@@ -393,9 +445,13 @@
       const mid = el('div', { id: 'mid' });
       board.append(mid);
 
+      let lastTb = null;
       async function post(target, cmd) {
         if (cmd === 'stop' && !confirm('Hentikan runner? Semua browser akan ditutup.')) return;
-        if (cmd === 'restart' && !confirm(`Restart browser ${target === 'semua' ? 'semua akun' : target}?`)) return;
+        const busy = target === 'semua' && lastTb?.phase && lastTb.phase !== 'game_over';
+        const warn = busy ? ' Game sedang berjalan; bot yang restart bisa dianggap AFK sebentar.' : '';
+        if (cmd === 'restart' && !confirm(`Restart browser ${target === 'semua' ? 'semua akun' : target}?${warn}`))
+          return;
         try {
           const r = await fetch(`/api/control/${encodeURIComponent(target)}/${cmd}`, {
             method: 'POST',
@@ -582,6 +638,7 @@
             a.role === 'host' ? badge('host') : null,
             badge(a.state, stateCls),
             a.paused ? badge('dijeda', 'warn') : null,
+            a.stale ? badge('perlu restart', 'warn') : null,
           );
           const last = (s.decisions || []).at(-1);
           const ins = s.insight?.me;
@@ -617,15 +674,237 @@
         }
       }
 
+      // ---- Pengaturan (form dari GET /api/config; validasi di server) ----
+      const ROOM_OPTS = {
+        access: [
+          'Akses room',
+          [
+            ['privat', 'Privat'],
+            ['teman', 'Teman'],
+          ],
+        ],
+        mode: [
+          'Mode',
+          [
+            ['survival', 'Survival'],
+            ['ronde', 'Ronde'],
+          ],
+        ],
+        rounds: [
+          'Batas ronde',
+          [
+            [10, '10 ronde'],
+            [15, '15 ronde'],
+            [20, '20 ronde'],
+          ],
+        ],
+        difficulty: [
+          'Tingkat kesulitan',
+          [
+            ['santai', 'Santai'],
+            ['normal', 'Normal'],
+            ['inflasi', 'Inflasi'],
+            ['krismon', 'Krismon'],
+          ],
+        ],
+        startingCash: [
+          'Modal awal',
+          [
+            [5, 'Rp5 jt'],
+            [10, 'Rp10 jt'],
+            [15, 'Rp15 jt'],
+          ],
+        ],
+        maxPlayers: [
+          'Maksimal pemain',
+          [
+            [4, '4 orang'],
+            [6, '6 orang'],
+            [8, '8 orang'],
+          ],
+        ],
+        tempo: [
+          'Tempo',
+          [
+            ['santai', 'Santai'],
+            ['normal', 'Normal'],
+            ['kilat', 'Kilat'],
+          ],
+        ],
+        map: [
+          'Peta',
+          [
+            ['pulau', 'Pulau'],
+            ['kota-banjir', 'Kota Banjir'],
+            ['ibu-kota-baru', 'Ibu Kota Baru'],
+            ['desa-sawah', 'Desa Sawah'],
+            ['acak', 'Acak'],
+          ],
+        ],
+      };
+      // Sama dengan DEFAULT_CONFIG.room (src/core/config.js).
+      const ROOM_DEFAULT = {
+        access: 'privat',
+        mode: 'survival',
+        rounds: 15,
+        difficulty: 'normal',
+        startingCash: 10,
+        maxPlayers: 4,
+        tempo: 'normal',
+        map: 'pulau',
+      };
+      const ACC_MODES = [
+        ['normal', 'Normal'],
+        ['arena', 'Arena (pintar)'],
+        ['grind', 'Grinding XP'],
+      ];
+      const sel = (name, opts, value) =>
+        el(
+          'select',
+          { name },
+          opts.map(([v, t]) =>
+            el('option', { value: String(v), textContent: t, selected: String(v) === String(value) }),
+          ),
+        );
+      let cfgRaw = null;
+      async function loadCfg() {
+        cfgRaw = await (await fetch('/api/config', { cache: 'no-store' })).json();
+        const room = cfgRaw.room || {};
+        const accs = cfgRaw.accounts || [];
+        const smart = cfgRaw.smartAccounts || [];
+        const modeOf = (a) => cfgRaw.accountModes?.[a] || (smart.includes(a) ? 'arena' : cfgRaw.mode || 'grind');
+        const access = ['privat', 'teman'].includes(room.access) ? room.access : 'privat';
+        fill(
+          $('#cfgform'),
+          Object.entries(ROOM_OPTS).map(([k, [label, opts]]) =>
+            el('label', { id: 'f-' + k }, label, sel(k, opts, k === 'access' ? access : (room[k] ?? ROOM_DEFAULT[k]))),
+          ),
+          el(
+            'label',
+            { className: 'chk' },
+            el('input', { type: 'checkbox', name: 'awards', checked: Boolean(room.awards) }),
+            'Malam penghargaan',
+          ),
+          el(
+            'label',
+            { className: 'chk' },
+            el('input', { type: 'checkbox', name: 'autoByAchievement', checked: Boolean(room.autoByAchievement) }),
+            'Atur room menurut pencapaian',
+          ),
+          el(
+            'label',
+            {},
+            'Minimal pemain untuk mulai',
+            el('input', {
+              type: 'number',
+              name: 'minStartPlayers',
+              min: 2,
+              max: 8,
+              value: cfgRaw.timing?.minStartPlayers ?? 2,
+            }),
+          ),
+          el(
+            'label',
+            { id: 'f-winner' },
+            'Pemenang (grind)',
+            sel(
+              'winnerName',
+              accs.map((a) => [a, a]),
+              cfgRaw.winnerName,
+            ),
+          ),
+        );
+        fill(
+          $('#cfgacc'),
+          el(
+            'tr',
+            {},
+            ['Akun', 'Mode', 'Host'].map((h) => el('th', { textContent: h })),
+          ),
+          accs.map((a) =>
+            el(
+              'tr',
+              {},
+              el('td', { textContent: a }),
+              el('td', {}, sel('mode:' + a, ACC_MODES, modeOf(a))),
+              el(
+                'td',
+                {},
+                el('input', {
+                  type: 'radio',
+                  name: 'host',
+                  value: a,
+                  checked: a === cfgRaw.hostName,
+                  'aria-label': 'Host ' + a,
+                }),
+              ),
+            ),
+          ),
+        );
+        syncCfg();
+      }
+      const field = (name) => document.querySelector(`#cfg [name="${CSS.escape(name)}"]`);
+      function syncCfg() {
+        $('#f-rounds').hidden = field('mode').value !== 'ronde';
+        $('#f-winner').hidden = !(cfgRaw.accounts || []).some((a) => field('mode:' + a).value === 'grind');
+      }
+      $('#cfg').addEventListener('change', syncCfg);
+      $('#cfg').addEventListener(
+        'toggle',
+        () => $('#cfg').open && loadCfg().catch(() => ($('#cfgmsg').textContent = 'Gagal memuat config.')),
+      );
+      $('#cfgsave').onclick = async () => {
+        const room = {};
+        for (const k of Object.keys(ROOM_OPTS)) {
+          const v = field(k).value;
+          room[k] = /^\d+$/.test(v) ? Number(v) : v;
+        }
+        room.awards = field('awards').checked;
+        room.autoByAchievement = field('autoByAchievement').checked;
+        const accs = cfgRaw.accounts || [];
+        const body = {
+          room,
+          modes: Object.fromEntries(accs.map((a) => [a, field('mode:' + a).value])),
+          hostName: document.querySelector('#cfg [name="host"]:checked')?.value,
+          winnerName: field('winnerName').value,
+          timing: { minStartPlayers: Number(field('minStartPlayers').value) },
+        };
+        $('#cfgerr').replaceChildren();
+        try {
+          const r = await fetch('/api/config', {
+            method: 'POST',
+            headers: { 'x-w62-token': TOKEN, 'content-type': 'application/json' },
+            body: JSON.stringify(body),
+          });
+          const res = await r.json().catch(() => ({ errors: [`Gagal (${r.status})`] }));
+          if (!r.ok) {
+            $('#cfgerr').replaceChildren(...(res.errors || []).map((e) => el('li', { textContent: e })));
+            $('#cfgmsg').textContent = 'Tidak disimpan.';
+            return;
+          }
+          const hostChanged = body.hostName !== cfgRaw.hostName;
+          cfgRaw = null;
+          await loadCfg();
+          $('#cfgmsg').textContent = hostChanged
+            ? 'Tersimpan. Host berganti: restart semua akun supaya berlaku.'
+            : 'Tersimpan. Berlaku setelah akun di-restart.';
+        } catch {
+          $('#cfgmsg').textContent = 'Runner tidak terjangkau.';
+        }
+      };
+      $('#cfgapply').onclick = () => post('semua', 'restart');
+
       async function tick() {
         try {
           const st = await (await fetch('/api/state', { cache: 'no-store' })).json();
           const tb = st.table?.data;
+          lastTb = tb;
           renderHead(st, st.table);
           renderBoard(tb);
           renderPlayers(tb, st);
           renderFeed(st, tb);
           renderCards(st);
+          $('#cfgapply').hidden = !st.accounts.some((a) => a.stale);
         } catch (e) {
           $('#msg').textContent = 'Runner tidak terjangkau.';
         }

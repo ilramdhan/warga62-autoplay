@@ -70,6 +70,14 @@ Data meja diambil dari snapshot ringkas yang dikirim bot (`status.table`, dari s
 | `Restart`            | Menutup dan membuka ulang browser akun itu (seperti pemulihan crash)                              |
 | `Hentikan runner`    | Sama dengan `Ctrl+C` (ada konfirmasi)                                                             |
 
+**Pengaturan** (panel lipat di bawah tombol kontrol) mengubah `runner.config.json` tanpa mengedit file:
+
+- Room (untuk host): akses (hanya `Privat`/`Teman` dari dashboard), mode Survival/Ronde, batas ronde (saat Ronde), tingkat, modal awal, maks. pemain, tempo, peta, malam penghargaan, atur room menurut pencapaian.
+- Per akun: mode (`Normal`, `Arena (pintar)`, `Grinding XP`) dan host (tepat satu). `Pemenang (grind)` muncul bila ada akun grind.
+- `Minimal pemain untuk mulai` (`timing.minStartPlayers`).
+
+`Simpan` memvalidasi persis seperti saat runner start; bila salah, pesan tampil di panel dan file tidak diubah. Bila valid, file ditulis atomik (field lain dipertahankan): mode per akun disimpan di `accountModes`, `mode` = mode terbanyak, `smartAccounts` = akun arena. Perubahan **tidak** diterapkan di tengah game: akun yang config-nya berubah diberi lencana `perlu restart` dan memakai config baru setelah di-`Restart` dari dashboard (tombol `Terapkan (restart semua)` muncul). Pemulihan crash/watchdog tetap memakai config lama. Ganti host butuh restart semua akun.
+
 Bot yang dijeda tidak bermain; bila terlalu lama, game bisa menganggap akun itu AFK dan menyalakan Autopilot.
 
 **Keamanan:** server hanya mendengarkan `127.0.0.1`. Setiap POST wajib membawa token acak per-run di header `x-w62-token` (token ditanam di halaman dashboard), tanpa header CORS, sehingga situs lain yang kamu buka tidak bisa mengirim perintah ke runner. Jangan meneruskan port dashboard ke jaringan lain.
@@ -93,6 +101,7 @@ Bentuknya sama dengan konfigurasi extension, ditambah:
 | `winnerName`    | akun pemenang untuk mode `grind`                                                                                                          |
 | `mode`          | `grind` (Grinding XP), `arena` (Arena pintar), atau `normal` (lawan biasa setara Autopilot, tanpa kirim uang)                             |
 | `smartAccounts` | opsional: nick dari `accounts` yang main `arena` (policy pintar) walau `mode` = `grind`/`normal`; tidak boleh berisi `winnerName` (grind) |
+| `accountModes`  | opsional: `{ nick: mode }` per akun, mengalahkan `smartAccounts` dan `mode` (ditulis oleh panel Pengaturan dashboard)                     |
 | `room`          | `access` (`privat`/`teman`), `mode`, `difficulty`, `startingCash` (5/10/15), `maxPlayers` (4/6/8), `map`, `awards`, `autoByAchievement`   |
 | `achievements`  | `enabled`, `targets` (id pencapaian; kosong = otomatis)                                                                                   |
 | `strategy`      | `riskTolerance` 0 sampai 1, `reserveRounds`, `lendInterest`, `usePinjol`                                                                  |
