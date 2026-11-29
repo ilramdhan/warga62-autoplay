@@ -1,0 +1,71 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { buildView } from '../src/core/state/view.js';
+import { buildTable } from '../src/core/state/snapshot.js';
+import { sanitizeGame } from '../src/core/state/reader.js';
+import { authorized, resolveControl, TOKEN_HEADER } from '../src/runner/dashboard.js';
+
+const game = () =>
+  sanitizeGame({
+    seed: 42,
+    rng: { s: 1 },
+    phase: 'pre_roll',
+    round: 4,
+    currentPlayer: 'b',
+    turnOrder: ['a', 'b'],
+    stateTreasury: 3_000_000,
+    lastRoll: [3, 4],
+    settings: { difficulty: 'hard', mode: 'rounds', maxRounds: 15, tempo: 'kilat' },
+    players: {
+      a: { id: 'a', name: 'JULE', cash: 5_000_000, position: 12, jailTurns: 0, keepCards: ['voucher-tol'] },
+      b: { id: 'b', name: 'ilramdhan.dev', cash: 2_000_000, position: 45, afk: true },
+    },
+    properties: { 1: { owner: 'a', level: 2 }, 46: { owner: 'b', level: 0, mortgaged: true } },
+    loans: [{ borrower: 'b', lender: 'a', amount: 1_000_000, interestPercent: 0 }],
+    log: ['JULE membeli Banda Aceh', { text: 'Krisis dimulai' }],
+  });
+
+test('buildTable: ringkasan meja tanpa seed/rng', () => {
+  const g = game();
+  const t = buildTable(g, buildView(g, 'a'));
+  assert.equal(t.round, 4);
+  assert.equal(t.roundsLeft, 12);
+  assert.equal(t.gameMode, 'ronde');
+  assert.equal(t.difficulty, 'hard');
+  assert.equal(t.tempo, 'kilat');
+  assert.equal(t.currentPlayer, 'b');
+  assert.deepEqual(t.dice, [3, 4]);
+  assert.equal(t.treasury, 3_000_000);
+  assert.deepEqual(t.tiles, [
+    [1, 'a', 2, false],
+    [46, 'b', 0, true],
+  ]);
+  const [a, b] = t.players;
+  assert.equal(a.inJail, true);
+  assert.deepEqual(a.keepCards, ['Voucher Tol']);
+  assert.equal(b.afk, true);
+  assert.equal(b.debt, 1_000_000);
+  assert.deepEqual(t.events, ['JULE membeli Banda Aceh', 'Krisis dimulai']);
+  assert.doesNotMatch(JSON.stringify(t), /seed|rng/i);
+});
+
+test('buildTable: input kosong aman', () => {
+  assert.equal(buildTable(null, null), null);
+  const t = buildTable({}, buildView({}, 'x'));
+  assert.deepEqual(t.players, []);
+  assert.equal(t.roundsLeft, null);
+});
+
+test('dashboard: token & perintah kontrol', () => {
+  assert.equal(authorized({ [TOKEN_HEADER]: 'abc' }, 'abc'), true);
+  assert.equal(authorized({ [TOKEN_HEADER]: 'abd' }, 'abc'), false);
+  assert.equal(authorized({}, 'abc'), false);
+  assert.equal(authorized({ [TOKEN_HEADER]: '' }, ''), false);
+  const nicks = ['A', 'B'];
+  assert.deepEqual(resolveControl('A', 'pause', nicks), [{ nick: 'A', cmd: 'pause' }]);
+  assert.equal(resolveControl('semua', 'restart', nicks).length, 2);
+  assert.deepEqual(resolveControl('semua', 'stop', nicks), [{ nick: null, cmd: 'stop' }]);
+  assert.equal(resolveControl('A', 'stop', nicks), null);
+  assert.equal(resolveControl('X', 'pause', nicks), null);
+  assert.equal(resolveControl('A', 'buy', nicks), null);
+});

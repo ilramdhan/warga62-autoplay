@@ -11,6 +11,7 @@ import {
   playersOf,
 } from './state/reader.js';
 import { buildView } from './state/view.js';
+import { buildTable } from './state/snapshot.js';
 import { createPolicy } from './strategy/index.js';
 import { buildInsight } from './strategy/insight.js';
 import { handlers as allHandlers } from './handlers/index.js';
@@ -21,6 +22,8 @@ const STATUS_GAP_MS = 1000;
 const STUCK_RUNS = 25; // ~9 dtk pada tick 350 ms
 const BENCH_MS = 6000;
 const INSIGHT_GAP_MS = 1500;
+/** Snapshot meja untuk dashboard runner: dihitung paling sering tiap 1,5 dtk, dikirim hanya bila berubah. */
+const TABLE_GAP_MS = 1500;
 /**
  * Batas bawaan satu run() handler tanpa jendela keputusan game (lobby, beranda, galat); lewat dari ini dianggap
  * gagal agar loop tidak tergantung selamanya.
@@ -174,6 +177,10 @@ export function createEngine({ getConfig, emit, log, handlers = allHandlers, env
   let lastActionAt = now();
   let lastAction = null;
   let lastStatusAt = 0;
+  let tableAt = 0;
+  let tableSig = null;
+  /** Snapshot meja yang belum terkirim (ikut di status berikutnya, lalu dikosongkan). */
+  let pendingTable = null;
   let status = {
     type: 'status',
     state: 'idle',
@@ -191,7 +198,9 @@ export function createEngine({ getConfig, emit, log, handlers = allHandlers, env
     const t = now();
     if (!force && t - lastStatusAt < STATUS_GAP_MS) return;
     lastStatusAt = t;
-    emit({ ...status, ts: t });
+    const table = pendingTable;
+    pendingTable = null;
+    emit(table ? { ...status, table, ts: t } : { ...status, ts: t });
   };
 
   // log yang juga mencatat aksi terakhir
@@ -372,6 +381,15 @@ export function createEngine({ getConfig, emit, log, handlers = allHandlers, env
           log.debug(`insight gagal: ${e?.message ?? e}`);
         }
       } else insight = view ? lastInsight : null;
+      if (view && t0 - tableAt >= TABLE_GAP_MS) {
+        tableAt = t0;
+        const table = buildTable(game, view);
+        const sig = table ? JSON.stringify(table) : null;
+        if (sig && sig !== tableSig) {
+          tableSig = sig;
+          pendingTable = table;
+        }
+      }
       const base = {
         insight,
         decisions: decisions.slice(),

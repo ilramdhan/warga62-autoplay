@@ -96,7 +96,7 @@ Ini menjalankan `npm run runner -- doctor`: memeriksa Node, Playwright, `dist/bo
 npm run accounts -- start
 ```
 
-Lalu buka <http://127.0.0.1:6262> di browser biasa. Dashboard menampilkan grid tangkapan layar langsung dan log tiap akun. Perintah yang setara tanpa skrip:
+Lalu buka <http://127.0.0.1:6262> di browser biasa. Dashboard menampilkan papan (pemilik petak, bangunan, posisi pion), tabel pemain (kas, kekayaan, utang, kartu, Lapas/AFK), ronde/fase/giliran, log gabungan, serta kartu per akun berisi tangkapan layar dan keputusan bot terakhir. Tiap akun (atau semua sekaligus) punya tombol `Jeda bot`, `Lanjutkan bot`, `Muat ulang halaman`, dan `Restart`; `Hentikan runner` sama dengan `Ctrl+C`. Rincian: [runner.md](runner.md#dashboard). Perintah yang setara tanpa skrip:
 
 ```bash
 npm run runner -- run --config runner.config.json --dashboard

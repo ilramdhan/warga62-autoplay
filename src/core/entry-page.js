@@ -64,6 +64,17 @@ function main() {
     });
   }
 
+  if (TARGET === 'runner') {
+    // Tombol Jeda/Lanjutkan di dashboard runner (page.evaluate). Hanya menjeda loop bot, bukan aksi game.
+    defineReadonly('__w62Control', (cmd) => (cmd === 'pause' ? bot.stop() : cmd === 'resume' ? bot.start() : null));
+    // Status jeda disimpan runner (binding) supaya bertahan saat halaman dimuat ulang / browser di-restart.
+    const paused = typeof window.__w62Paused === 'function' ? window.__w62Paused() : false;
+    Promise.resolve(paused).then(
+      (p) => (p ? bot.stop() : bot.start()),
+      () => bot.start(),
+    );
+    return;
+  }
   bot.start();
 }
 

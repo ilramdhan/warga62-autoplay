@@ -44,9 +44,35 @@ npm run runner -- run --config runner.config.json
 
 Tambahkan `--headful` untuk melihat jendela browser. Tekan `Ctrl+C` untuk berhenti dengan rapi. Dalam mode `--headful`, menutup jendela sebuah akun menghentikan akun itu saja (tidak dibuka ulang).
 
-Tambahkan `--dashboard [port]` (bawaan 6262) untuk memantau semua akun di browser: buka `http://127.0.0.1:6262` (hanya localhost). Isinya screenshot layar tiap akun (diperbarui ~2,5 dtk, klik untuk ukuran penuh) dan log terakhir. Screenshot hanya diambil selama tab dashboard terbuka.
+Tambahkan `--dashboard [port]` (bawaan 6262) untuk memantau dan mengendalikan semua akun di browser: buka `http://127.0.0.1:6262`. Lihat [Dashboard](#dashboard).
 
 Runner menjalankan guest lebih dulu, host terakhir (jeda 2 detik). Log tiap akun tampil di terminal dengan warna berbeda. Jika halaman crash atau tertutup, runner membuka ulang; jika gagal membuka situs, ia mencoba lagi dengan jeda yang makin lama; jika tidak ada event lebih dari `timing.watchdogMs`, halaman dimuat ulang ke `/`.
+
+## Dashboard
+
+`--dashboard [port]` membuka server kecil di `127.0.0.1` (diperbarui tiap ~2 dtk):
+
+- **Header:** kode room, ronde (dan sisa ronde di mode Ronde), mode, tingkat, tempo (bila terbaca), status Krisis, fase, giliran siapa, Kas Negara, jumlah akun online, uptime runner.
+- **Papan:** 48 petak dengan warna provinsi, bingkai warna pemilik, bintang = level bangunan, arsir = digadai, token pemain di posisinya (giliran sekarang disorot), dadu terakhir dan keputusan yang sedang ditunggu di tengah.
+- **Pemain:** kas, kekayaan bersih, jumlah aset, posisi, utang, kartu simpanan, lencana Lapas/bangkrut/AFK/Auto/putus, mode akun, dan bot yang dijeda.
+- **Kejadian & log:** log game (bila state game memuatnya) plus log bot semua akun dengan tag nick.
+- **Kartu per akun:** mode/peran, status bot, handler, keputusan + alasan terakhir, insight, screenshot (klik untuk ukuran penuh; hanya diambil selama tab dashboard terbuka), log terakhir.
+
+Data meja diambil dari snapshot ringkas yang dikirim bot (`status.table`, dari state game yang sudah dibersihkan dari seed/rng, paling sering tiap 1,5 dtk dan hanya bila berubah). Semua akun melihat meja yang sama; dashboard memakai snapshot terbaru.
+
+**Kontrol** (per akun dan untuk semua akun). Ini hanya mengendalikan runner/loop bot; dashboard **tidak** pernah melakukan aksi di game.
+
+| Tombol               | Efek                                                                                              |
+| -------------------- | ------------------------------------------------------------------------------------------------- |
+| `Jeda bot`           | Loop bot berhenti, browser tetap terbuka. Bertahan saat halaman dimuat ulang atau browser restart |
+| `Lanjutkan bot`      | Loop bot jalan lagi                                                                               |
+| `Muat ulang halaman` | Membuka ulang beranda game                                                                        |
+| `Restart`            | Menutup dan membuka ulang browser akun itu (seperti pemulihan crash)                              |
+| `Hentikan runner`    | Sama dengan `Ctrl+C` (ada konfirmasi)                                                             |
+
+Bot yang dijeda tidak bermain; bila terlalu lama, game bisa menganggap akun itu AFK dan menyalakan Autopilot.
+
+**Keamanan:** server hanya mendengarkan `127.0.0.1`. Setiap POST wajib membawa token acak per-run di header `x-w62-token` (token ditanam di halaman dashboard), tanpa header CORS, sehingga situs lain yang kamu buka tidak bisa mengirim perintah ke runner. Jangan meneruskan port dashboard ke jaringan lain.
 
 ## Headless, headful, dan helper `npm run accounts`
 

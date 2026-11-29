@@ -1,0 +1,637 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Warga62 Runner</title>
+    <style>
+      :root {
+        --bg: #111;
+        --card: #1c1c1c;
+        --line: #2c2c2c;
+        --fg: #ddd;
+        --dim: #8a8a8a;
+        --ok: #8c8;
+        --warn: #db6;
+        --bad: #e77;
+        --hi: #fd4;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 12px;
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          13px system-ui,
+          sans-serif;
+      }
+      h2 {
+        margin: 0 0 8px;
+        font-size: 14px;
+      }
+      section {
+        background: var(--card);
+        border-radius: 8px;
+        padding: 10px;
+        min-width: 0;
+      }
+      button {
+        background: #2a2a2a;
+        color: var(--fg);
+        border: 1px solid #3a3a3a;
+        border-radius: 6px;
+        padding: 5px 9px;
+        font: inherit;
+        cursor: pointer;
+      }
+      button:hover,
+      button:focus-visible {
+        background: #353535;
+      }
+      button.danger {
+        border-color: #733;
+        color: #f99;
+      }
+      .dim {
+        color: var(--dim);
+      }
+      .badge {
+        display: inline-block;
+        padding: 0 5px;
+        margin-left: 3px;
+        border-radius: 4px;
+        font-size: 11px;
+        background: #333;
+      }
+      .badge.bad {
+        background: #522;
+        color: #fbb;
+      }
+      .badge.warn {
+        background: #542;
+        color: #fd9;
+      }
+      .badge.ok {
+        background: #253;
+        color: #bfb;
+      }
+      #head {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 16px;
+        align-items: center;
+        margin-bottom: 12px;
+      }
+      #head b {
+        color: #fff;
+      }
+      #head .sp {
+        flex: 1;
+      }
+      #top {
+        display: grid;
+        gap: 12px;
+        grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+        margin-bottom: 12px;
+      }
+      @media (max-width: 900px) {
+        #top {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      #board {
+        display: grid;
+        grid-template-columns: repeat(13, minmax(0, 1fr));
+        grid-template-rows: repeat(13, minmax(0, 1fr));
+        aspect-ratio: 1;
+        gap: 2px;
+        width: 100%;
+      }
+      .t {
+        position: relative;
+        background: #262626;
+        border-radius: 3px;
+        overflow: hidden;
+        font-size: 9px;
+        line-height: 1.1;
+        padding: 1px;
+        border-top: 4px solid var(--pc, #444);
+      }
+      .t .n {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: #bbb;
+      }
+      .t.own {
+        box-shadow: inset 0 0 0 2px var(--oc);
+      }
+      .t.mort {
+        opacity: 0.5;
+        background: repeating-linear-gradient(45deg, #262626 0 4px, #333 4px 8px);
+      }
+      .t .lv {
+        color: var(--hi);
+        font-weight: bold;
+      }
+      .t .tok {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1px;
+        position: absolute;
+        bottom: 1px;
+        left: 1px;
+      }
+      .tok i {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--oc);
+        border: 1px solid #000;
+      }
+      .tok i.cur {
+        outline: 2px solid var(--hi);
+      }
+      #mid {
+        grid-row: 2 / 13;
+        grid-column: 2 / 13;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        gap: 4px;
+        font-size: 12px;
+        padding: 6px;
+        overflow: hidden;
+      }
+      @media (max-width: 520px) {
+        .t .n {
+          display: none;
+        }
+      }
+      .tablewrap {
+        overflow-x: auto;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 12px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 4px 6px;
+        border-bottom: 1px solid var(--line);
+        white-space: nowrap;
+      }
+      td.num,
+      th.num {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      tr.cur td {
+        background: #2b2a1c;
+      }
+      .dot {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--oc);
+        margin-right: 4px;
+        vertical-align: -1px;
+      }
+      #feed {
+        max-height: 260px;
+        overflow-y: auto;
+        font:
+          11px ui-monospace,
+          monospace;
+        white-space: pre-wrap;
+        margin: 0;
+      }
+      #feed .warn {
+        color: var(--warn);
+      }
+      #feed .error {
+        color: var(--bad);
+      }
+      #feed .ge {
+        color: #9cf;
+      }
+      .bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+        margin-bottom: 12px;
+      }
+      #g {
+        display: grid;
+        gap: 12px;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+      }
+      .c img {
+        width: 100%;
+        aspect-ratio: 1280/900;
+        object-fit: contain;
+        background: #000;
+        cursor: zoom-in;
+        display: block;
+        border-radius: 4px;
+      }
+      .c img[hidden] {
+        display: none;
+      }
+      .c .meta {
+        margin: 4px 0;
+        font-size: 12px;
+      }
+      .c .ctl {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin: 6px 0;
+      }
+      .c pre {
+        margin: 0;
+        white-space: pre-wrap;
+        font-size: 11px;
+        color: #aaa;
+      }
+      #zoom {
+        position: fixed;
+        inset: 0;
+        background: #000d;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 12px;
+        cursor: zoom-out;
+      }
+      #zoom img {
+        max-width: 100%;
+        max-height: 100%;
+      }
+      #msg {
+        color: var(--warn);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="head"><span class="dim">Memuat…</span></div>
+    <div id="top">
+      <section>
+        <h2>Papan</h2>
+        <div id="board"></div>
+      </section>
+      <div style="display: grid; gap: 12px; align-content: start; min-width: 0">
+        <section>
+          <h2>Pemain</h2>
+          <div class="tablewrap"><table id="players"></table></div>
+        </section>
+        <section>
+          <h2>Kejadian &amp; log</h2>
+          <pre id="feed"></pre>
+        </section>
+      </div>
+    </div>
+    <div class="bar">
+      <b>Semua akun:</b>
+      <button data-t="semua" data-c="pause">Jeda bot</button>
+      <button data-t="semua" data-c="resume">Lanjutkan bot</button>
+      <button data-t="semua" data-c="reload">Muat ulang halaman</button>
+      <button data-t="semua" data-c="restart">Restart</button>
+      <button class="danger" data-t="semua" data-c="stop">Hentikan runner</button>
+      <span id="msg" role="status"></span>
+    </div>
+    <div id="g"></div>
+    <div id="zoom" role="dialog" aria-label="Screenshot ukuran penuh"></div>
+    <script>
+      const TOKEN = '__W62_TOKEN__';
+      const TILES = __W62_TILES__; // [name, kind, province]
+      const PROV = {
+        aceh: '#7a5230',
+        ntt: '#5fa8d3',
+        sumbar: '#c2185b',
+        sumsel: '#ef6c00',
+        jateng: '#d32f2f',
+        diy: '#fbc02d',
+        sulsel: '#388e3c',
+        sumut: '#1565c0',
+        bali: '#8e24aa',
+        jatim: '#00897b',
+        jabar: '#6d4c41',
+        dki: '#455a64',
+      };
+      const KIND = {
+        start: 'START',
+        takdir: '?',
+        musibah: '!',
+        tax: 'Pajak',
+        jail: 'Lapas',
+        toll: 'Tol',
+        parking: 'Parkir',
+        raid: 'Razia',
+        court: 'Sidang',
+      };
+      const PCOL = ['#f44', '#4af', '#4d4', '#fc3', '#c6f', '#f8a', '#4ee', '#fa5'];
+      const MODE = { survival: 'Survival', ronde: 'Ronde' };
+      const DIFF = { easy: 'Santai', medium: 'Normal', hard: 'Inflasi', extreme: 'Krismon' };
+      const $ = (s) => document.querySelector(s);
+      /** Elemen dengan teks aman (textContent, bukan innerHTML: nama pemain berasal dari game). */
+      function el(tag, props = {}, ...kids) {
+        const n = document.createElement(tag);
+        for (const [k, v] of Object.entries(props)) {
+          if (k === 'style') for (const [sk, sv] of Object.entries(v)) n.style.setProperty(sk, sv);
+          else if (k in n) n[k] = v;
+          else n.setAttribute(k, v);
+        }
+        for (const c of kids.flat()) if (c != null && c !== false) n.append(c);
+        return n;
+      }
+      /** replaceChildren tanpa null/false (replaceChildren menulis "null" sebagai teks). */
+      const fill = (n, ...kids) => n.replaceChildren(...kids.flat().filter((k) => k != null && k !== false));
+      const rp = (v) => {
+        if (typeof v !== 'number') return '–';
+        const a = Math.abs(v);
+        const s =
+          a >= 1e6 ? (a / 1e6).toFixed(a >= 1e8 ? 0 : 1).replace('.', ',') + ' jt' : Math.round(a / 1e3) + ' rb';
+        return (v < 0 ? '−' : '') + 'Rp' + s;
+      };
+      const hhmm = (ts) => new Date(ts).toLocaleTimeString('id-ID', { hour12: false });
+      const dur = (ms) => {
+        const s = Math.floor(ms / 1000);
+        return `${Math.floor(s / 3600)}j ${Math.floor((s % 3600) / 60)}m ${s % 60}d`;
+      };
+      const badge = (text, cls = '') => el('span', { className: 'badge ' + cls, textContent: text });
+
+      // ---- papan (dibuat sekali) ----
+      const board = $('#board');
+      const cells = TILES.map(([name, kind, prov], i) => {
+        const side = Math.floor(i / 12);
+        const off = i % 12;
+        const [r, c] = [
+          [13, 13 - off],
+          [13 - off, 1],
+          [1, 1 + off],
+          [1 + off, 13],
+        ][side];
+        const n = el('div', { className: 't', title: `${i}. ${name}` });
+        n.style.gridRow = r;
+        n.style.gridColumn = c;
+        if (prov) n.style.setProperty('--pc', PROV[prov] || '#666');
+        n.append(el('span', { className: 'n', textContent: prov ? name : KIND[kind] || name }));
+        board.append(n);
+        return n;
+      });
+      const mid = el('div', { id: 'mid' });
+      board.append(mid);
+
+      async function post(target, cmd) {
+        if (cmd === 'stop' && !confirm('Hentikan runner? Semua browser akan ditutup.')) return;
+        if (cmd === 'restart' && !confirm(`Restart browser ${target === 'semua' ? 'semua akun' : target}?`)) return;
+        try {
+          const r = await fetch(`/api/control/${encodeURIComponent(target)}/${cmd}`, {
+            method: 'POST',
+            headers: { 'x-w62-token': TOKEN },
+          });
+          $('#msg').textContent = r.ok ? `${cmd} → ${target}: ok` : `Gagal (${r.status}): ${await r.text()}`;
+        } catch (e) {
+          $('#msg').textContent = 'Runner tidak terjangkau.';
+        }
+      }
+      document.addEventListener('click', (e) => {
+        const b = e.target.closest('button[data-c]');
+        if (b) post(b.dataset.t, b.dataset.c);
+      });
+      const zoom = $('#zoom');
+      zoom.onclick = () => (zoom.style.display = 'none');
+      document.addEventListener('keydown', (e) => e.key === 'Escape' && (zoom.style.display = 'none'));
+
+      function renderHead(st, t) {
+        const tb = t?.data;
+        const cur = tb?.players.find((p) => p.id === tb.currentPlayer);
+        const online = st.accounts.filter((a) => a.state === 'online').length;
+        const kv = (k, v) => el('span', {}, k + ' ', el('b', { textContent: v }));
+        const kids = [el('b', { textContent: 'Warga62 Runner' })];
+        if (tb) {
+          const room = st.accounts.map((a) => a.path).find((p) => p && p.startsWith('/room'));
+          if (room) kids.push(kv('Room', room.split('/').pop()));
+          const rounds = tb.maxRounds ? `${tb.round}/${tb.maxRounds} (sisa ${tb.roundsLeft})` : String(tb.round);
+          kids.push(kv('Ronde', rounds), kv('Mode', MODE[tb.gameMode] || tb.gameMode));
+          kids.push(kv('Tingkat', DIFF[tb.difficulty] || tb.difficulty));
+          if (tb.tempo) kids.push(kv('Tempo', tb.tempo));
+          kids.push(tb.crisis ? badge('KRISIS', 'bad') : badge('normal', 'ok'));
+          kids.push(kv('Fase', tb.phase || '–'), kv('Giliran', cur?.name || '–'));
+          kids.push(kv('Kas Negara', rp(tb.treasury)));
+          kids.push(
+            el('span', { className: 'dim', textContent: `snapshot ${Math.round((st.now - t.ts) / 1000)} dtk lalu` }),
+          );
+        } else kids.push(el('span', { className: 'dim', textContent: 'Belum ada game terbaca.' }));
+        kids.push(el('span', { className: 'sp' }));
+        kids.push(kv('Akun online', `${online}/${st.accounts.length}`), kv('Uptime', dur(st.now - st.startedAt)));
+        $('#head').replaceChildren(...kids);
+      }
+
+      function renderBoard(tb) {
+        const idx = new Map((tb?.players || []).map((p, i) => [p.id, i]));
+        const own = new Map((tb?.tiles || []).map((x) => [x[0], x]));
+        cells.forEach((n, i) => {
+          const o = own.get(i);
+          n.classList.toggle('own', Boolean(o));
+          n.classList.toggle('mort', Boolean(o?.[3]));
+          const owner = o && tb.players.find((p) => p.id === o[1]);
+          n.style.setProperty('--oc', o ? (o[1] === 'state' ? '#fff' : PCOL[idx.get(o[1]) % 8] || '#999') : '');
+          n.title =
+            `${i}. ${TILES[i][0]}` + (o ? ` · ${owner?.name || o[1]} · lv ${o[2]}${o[3] ? ' · digadai' : ''}` : '');
+          const kids = [n.firstChild];
+          if (o?.[2]) kids.push(el('span', { className: 'lv', textContent: '★'.repeat(o[2]) }));
+          const here = (tb?.players || []).filter((p) => !p.bankrupt && p.position === i);
+          if (here.length)
+            kids.push(
+              el(
+                'span',
+                { className: 'tok' },
+                here.map((p) =>
+                  el('i', {
+                    className: p.id === tb.currentPlayer ? 'cur' : '',
+                    title: p.name,
+                    style: { '--oc': PCOL[idx.get(p.id) % 8] },
+                  }),
+                ),
+              ),
+            );
+          n.replaceChildren(...kids);
+        });
+        const cur = tb?.players.find((p) => p.id === tb.currentPlayer);
+        const kids = [];
+        if (tb) {
+          kids.push(el('div', { textContent: `Ronde ${tb.round}${tb.maxRounds ? '/' + tb.maxRounds : ''}` }));
+          if (cur) kids.push(el('div', {}, 'Giliran ', el('b', { textContent: cur.name })));
+          if (tb.dice) kids.push(el('div', { textContent: `Dadu terakhir: ${tb.dice.join(' + ')}` }));
+          if (tb.pending?.kind) {
+            const tile = tb.pending.tile != null ? ` ${TILES[tb.pending.tile]?.[0] || tb.pending.tile}` : '';
+            const price = tb.pending.price != null ? ` (${rp(tb.pending.price)})` : '';
+            kids.push(el('div', { className: 'dim', textContent: `Menunggu: ${tb.pending.kind}${tile}${price}` }));
+          }
+          if (tb.pending?.card) kids.push(el('div', { textContent: `Kartu: ${tb.pending.card}` }));
+          kids.push(
+            el('div', { className: 'dim', textContent: `Sewa ×${tb.rentMultiplier} · biaya ×${tb.feeMultiplier}` }),
+          );
+        }
+        mid.replaceChildren(...kids);
+      }
+
+      function renderPlayers(tb, st) {
+        const head = el(
+          'tr',
+          {},
+          ['Pemain', 'Kas', 'Kekayaan', 'Aset', 'Petak', 'Utang', 'Kartu simpanan', 'Status'].map((h, i) =>
+            el('th', { className: i && i < 6 ? 'num' : '', textContent: h }),
+          ),
+        );
+        if (!tb) return $('#players').replaceChildren(head);
+        const order = tb.turnOrder.length ? tb.turnOrder : tb.players.map((p) => p.id);
+        const rows = [...tb.players]
+          .sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
+          .map((p) => {
+            const i = tb.players.indexOf(p);
+            const acc = st.accounts.find((a) => a.nick.toLowerCase() === String(p.name).toLowerCase());
+            const tags = [];
+            if (p.bankrupt) tags.push(badge('bangkrut', 'bad'));
+            if (p.inJail) tags.push(badge('Lapas', 'warn'));
+            if (p.skipTurns) tags.push(badge(`lewati ${p.skipTurns}`, 'warn'));
+            if (p.afk) tags.push(badge('AFK', 'bad'));
+            if (p.auto) tags.push(badge('Auto', 'warn'));
+            if (p.connected === false) tags.push(badge('putus', 'bad'));
+            if (acc) tags.push(badge(acc.mode));
+            if (acc?.paused) tags.push(badge('bot dijeda', 'warn'));
+            return el(
+              'tr',
+              { className: p.id === tb.currentPlayer ? 'cur' : '' },
+              el('td', {}, el('span', { className: 'dot', style: { '--oc': PCOL[i % 8] } }), p.name),
+              el('td', { className: 'num', textContent: rp(p.cash) }),
+              el('td', { className: 'num', textContent: rp(p.netWorth) }),
+              el('td', { className: 'num', textContent: String(p.tiles) }),
+              el('td', { className: 'num', textContent: `${p.position} ${TILES[p.position]?.[0] || ''}` }),
+              el('td', { className: 'num', textContent: p.debt ? rp(p.debt) : '–' }),
+              el('td', { textContent: p.keepCards.join(', ') || '–' }),
+              el('td', {}, tags),
+            );
+          });
+        $('#players').replaceChildren(head, ...rows);
+      }
+
+      let lastFeed = '';
+      function renderFeed(st, tb) {
+        const lines = [];
+        for (const e of tb?.events || []) lines.push(el('span', { className: 'ge', textContent: `game  ${e}\n` }));
+        for (const f of st.feed.slice().reverse())
+          lines.push(el('span', { className: f.kind, textContent: `${hhmm(f.ts)} [${f.nick}] ${f.msg}\n` }));
+        const sig = JSON.stringify([tb?.events, st.feed.at(-1)?.ts, st.feed.length]);
+        if (sig !== lastFeed) {
+          lastFeed = sig;
+          $('#feed').replaceChildren(...lines);
+        }
+      }
+
+      function renderCards(st) {
+        const t = Date.now();
+        const g = $('#g');
+        for (const a of st.accounts) {
+          let c = document.getElementById('c-' + a.nick);
+          if (!c) {
+            const img = el('img', { alt: 'Layar ' + a.nick, hidden: true });
+            img.onclick = () => {
+              zoom.replaceChildren(el('img', { src: img.src, alt: img.alt }));
+              zoom.style.display = 'flex';
+            };
+            const ctl = el(
+              'div',
+              { className: 'ctl' },
+              [
+                ['pause', 'Jeda bot'],
+                ['resume', 'Lanjutkan bot'],
+                ['reload', 'Muat ulang halaman'],
+                ['restart', 'Restart'],
+              ].map(([cmd, label]) => el('button', { textContent: label, 'data-t': a.nick, 'data-c': cmd })),
+            );
+            c = el(
+              'section',
+              { className: 'c', id: 'c-' + a.nick },
+              el('h2'),
+              el('div', { className: 'meta' }),
+              ctl,
+              img,
+              el('pre'),
+            );
+            g.append(c);
+          }
+          const s = a.status || {};
+          const stateCls = a.state === 'online' ? 'ok' : 'bad';
+          fill(
+            c.querySelector('h2'),
+            a.nick,
+            badge(a.mode),
+            a.role === 'host' ? badge('host') : null,
+            badge(a.state, stateCls),
+            a.paused ? badge('dijeda', 'warn') : null,
+          );
+          const last = (s.decisions || []).at(-1);
+          const ins = s.insight?.me;
+          fill(
+            c.querySelector('.meta'),
+            el(
+              'div',
+              {},
+              'Bot: ',
+              el('b', { textContent: s.state || '–' }),
+              ` · handler ${s.handler || '–'}`,
+              s.reason ? ` · ${s.reason}` : '',
+              a.path ? ` · ${a.path}` : '',
+            ),
+            last
+              ? el('div', {
+                  className: 'dim',
+                  textContent: `Keputusan: ${last.label}${last.reason ? ' — ' + last.reason : ''}`,
+                })
+              : null,
+            ins
+              ? el('div', {
+                  className: 'dim',
+                  textContent: `Insight: ${ins.stance || ''}${ins.stanceWhy ? ' (' + ins.stanceWhy + ')' : ''} · cadangan ${rp(ins.reserve)}`,
+                })
+              : null,
+            s.lastAction?.msg ? el('div', { className: 'dim', textContent: `Aksi: ${s.lastAction.msg}` }) : null,
+          );
+          const img = c.querySelector('img');
+          img.hidden = !a.hasShot; // screenshot pertama belum ada: jangan tampilkan kotak gambar rusak
+          if (a.hasShot) img.src = '/shot/' + encodeURIComponent(a.nick) + '.jpg?t=' + t;
+          c.querySelector('pre').textContent = a.logs.slice(-6).join('\n');
+        }
+      }
+
+      async function tick() {
+        try {
+          const st = await (await fetch('/api/state', { cache: 'no-store' })).json();
+          const tb = st.table?.data;
+          renderHead(st, st.table);
+          renderBoard(tb);
+          renderPlayers(tb, st);
+          renderFeed(st, tb);
+          renderCards(st);
+        } catch (e) {
+          $('#msg').textContent = 'Runner tidak terjangkau.';
+        }
+      }
+      tick();
+      setInterval(tick, 2000);
+    </script>
+  </body>
+</html>
