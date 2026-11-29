@@ -167,7 +167,7 @@ export function planAchievements(catalog = ACHIEVEMENTS, progress = {}, cfg = {}
   if (flags.holdBankruptUntilRound === 0) delete flags.holdBankruptUntilRound;
   if (flags.holdBankruptUntilRound) flags.minRounds = flags.holdBankruptUntilRound;
 
-  // Mode arena: tidak ada peran; flag "winner" berlaku untuk akun ini sendiri, flag "feeder" diabaikan.
+  // Mode arena/normal: tidak ada peran; flag "winner" berlaku untuk akun ini sendiri, flag "feeder" diabaikan.
   if (mode === 'arena') {
     const { winner: w = {}, feeder: _f, ...rest } = flags;
     for (const k of Object.keys(flags)) delete flags[k];

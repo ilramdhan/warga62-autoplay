@@ -497,7 +497,7 @@ async function renderMonitor() {
   if (!ins) return;
   const head = $('mon-head');
   head.replaceChildren(
-    `Ronde ${ins.round ?? '-'} · ${ins.mode === 'grind' ? 'Grinding XP' : 'Arena pintar'} · Tingkat ${ins.difficulty || '-'}`,
+    `Ronde ${ins.round ?? '-'} · ${{ grind: 'Grinding XP', normal: 'Normal' }[ins.mode] ?? 'Arena pintar'} · Tingkat ${ins.difficulty || '-'}`,
   );
   if (ins.crisis) head.append(' ', h('span', 'Krisis aktif', 'mon-tag mon-crisis'));
   const me = ins.me || {};

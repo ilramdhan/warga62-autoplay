@@ -52,7 +52,7 @@ export const MAX_ROSTER = 8;
 
 export const ALLOWED_ACCESS = ['privat', 'teman', 'publik'];
 export const ROLES = ['host', 'guest'];
-export const MODES = ['grind', 'arena'];
+export const MODES = ['grind', 'arena', 'normal'];
 const ROOM_MODES = ['survival', 'ronde'];
 const DIFFICULTIES = ['santai', 'normal', 'inflasi', 'krismon'];
 const CASH_OPTIONS = [5, 10, 15];
@@ -262,7 +262,7 @@ export function validateConfigDetailed(cfg) {
   const notKnown = roster.filter((n) => !hasName(accounts, n));
   if (notKnown.length) add('roster', `Akun yang ikut main belum ada di daftar akun milikmu: ${notKnown.join(', ')}.`);
   if (!ROLES.includes(c.role)) add('role', 'Peran harus Host atau Guest.');
-  if (!MODES.includes(c.mode)) add('mode', 'Mode harus Grinding XP atau Arena pintar.');
+  if (!MODES.includes(c.mode)) add('mode', 'Mode harus Grinding XP, Arena pintar, atau Normal.');
 
   const hostName = typeof c.hostName === 'string' ? c.hostName.trim() : '';
   // Guest tanpa hostName tetap boleh jalan (mis. bergabung manual ke game yang sudah dimulai);

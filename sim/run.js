@@ -32,6 +32,7 @@ const MIXES = {
   hemat: ['hemat'],
   acak: ['acak'],
   bot: ['bot'],
+  normal: ['normal'],
   campur: ['autopilot', 'agresif', 'hemat', 'acak', 'bot'],
 };
 /** Varian bot untuk fine-tuning (riskTolerance / reserveRounds). */

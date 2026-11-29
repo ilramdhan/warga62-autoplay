@@ -101,6 +101,7 @@ export const OPPONENTS = {
   hemat: () => heuristicAgent({ kind: 'hemat', minBuy: 4e6, minBuild: 6e6, level: 'biasa', lend: 10, keep: true }),
   acak: () => heuristicAgent({ kind: 'acak', minBuy: 5e5, minBuild: 1e6, level: 'random', buyProb: 0.6 }),
   bot: () => botAgent({ label: 'bot-lawan' }),
+  normal: () => botAgent({ mode: 'normal', label: 'normal' }),
 };
 
 export { DIFF_KEY };

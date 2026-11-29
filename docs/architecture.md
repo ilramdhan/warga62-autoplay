@@ -49,6 +49,7 @@ src/core/
   strategy/index.js    # createPolicy(cfg) -> Policy
   strategy/grind.js    # policy mode grinding (satu pemenang, sisanya "feeder")
   strategy/smart.js    # policy mode arena (main untuk menang)
+  strategy/normal.js   # policy mode normal (lawan biasa setara Autopilot)
   strategy/risk.js     # peluang 2d6, ekspektasi sewa, cadangan kas
   strategy/planner.js  # pilih target pencapaian -> preset room + flag policy
   social/chat.js       # pesan cepat / stiker saat event (hanya di room sendiri)
@@ -65,7 +66,7 @@ test/                  # node:test
   enabled: false,
   myName: '',                 // nick akun di instance ini (WAJIB)
   role: 'host' | 'guest',     // host = pembuat room
-  mode: 'grind' | 'arena',
+  mode: 'grind' | 'arena' | 'normal',
   accounts: ['ilramdhan.dev', 'JULE'],   // akun dikenal = whitelist pengaman (1–30): pemain di luar daftar ini
                                          // menjeda bot. Selalu memuat semua nama `roster`.
   roster: ['ilramdhan.dev', 'JULE'],     // akun yang ikut main sesi ini (1–8, ≤ room.maxPlayers, termasuk diri sendiri).
@@ -209,6 +210,7 @@ createPolicy(cfg) -> {
 
 - **grind**: `winnerName` menang. Akun lain = feeder: kirim seluruh kas ke pemenang sebelum lempar, tidak beli, tidak bangun, bayar pada kartu pilihan, saat Gali Lubang: jual/gadai lalu bangkrut. Pemenang: beli & bangun agresif, setujui permintaan uang dari pemenang, tolak sisanya.
 - **arena**: semua akun main untuk menang sendiri-sendiri dengan `strategy/smart.js`. Tidak ada kolusi antar akun.
+- **normal**: lawan biasa setara Autopilot game (`strategy/normal.js`): beli bila sisa kas ≥ Rp2 jt, bangun bila ≥ Rp4 jt, kocok Biasa, tidak meminjamkan, tolak permintaan uang & tukar. Tidak membaca `accounts`/`winnerName`.
 
 ## Build
 

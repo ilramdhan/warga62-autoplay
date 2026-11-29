@@ -43,7 +43,7 @@ Satu profil Chrome = satu akun game. Untuk 2 sampai 8 akun, buat satu profil Chr
      selalu ikut. Bila kurang dari 3 akun muncul catatan: papan peringkat hanya menghitung game ≥10 ronde dengan ≥3
      pemain.
    - nick host, dan nick pemenang untuk mode Grinding XP.
-2. Pilih **Mode** (Grinding XP atau Arena pintar), atur **Aturan room**, **Strategi**, dan lainnya. Tekan **Simpan**.
+2. Pilih **Mode** (Grinding XP, Arena pintar, atau Normal), atur **Aturan room**, **Strategi**, dan lainnya. Tekan **Simpan**.
 3. Buka `https://mainwarga62.id` di tab biasa.
 4. Klik ikon extension lalu tombol **MULAI**. Badge berubah menjadi `ON`.
 5. Ulangi di profil Chrome lain. Host membuat room dan mengundang akunmu yang lain; guest menerima undangan hanya dari nick host.
