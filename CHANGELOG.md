@@ -4,6 +4,13 @@ Semua perubahan penting pada proyek ini dicatat di berkas ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
+## [2.5.0](https://github.com/ilramdhan/warga62-autoplay/compare/v2.4.0...v2.5.0) (2026-11-29)
+
+
+### Features
+
+* **runner:** smartAccounts, dashboard pemantau, helper login + fitur room settings ([#24](https://github.com/ilramdhan/warga62-autoplay/issues/24)) ([2781830](https://github.com/ilramdhan/warga62-autoplay/commit/278183053f75c51d30b43e04cf6d86d1f53832cf))
+
 ## [2.4.0](https://github.com/ilramdhan/warga62-autoplay/compare/v2.3.0...v2.4.0) (2026-11-28)
 
 
