@@ -4,6 +4,13 @@ Semua perubahan penting pada proyek ini dicatat di berkas ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
+## [2.7.0](https://github.com/ilramdhan/warga62-autoplay/compare/v2.6.0...v2.7.0) (2026-11-29)
+
+
+### Features
+
+* **runner:** dashboard v2 (papan, pemain, log gabungan) + kontrol jeda/restart ([#29](https://github.com/ilramdhan/warga62-autoplay/issues/29)) ([012c8e3](https://github.com/ilramdhan/warga62-autoplay/commit/012c8e3d1a06090d138ec294e96e3992888c49a7))
+
 ## [2.6.0](https://github.com/ilramdhan/warga62-autoplay/compare/v2.5.0...v2.6.0) (2026-11-29)
 
 
