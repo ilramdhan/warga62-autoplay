@@ -100,6 +100,8 @@ Mau melihat jendela aslinya (misalnya saat pertama kali mencoba)? Tambahkan `--h
 npm run runner -- run --config runner.config.json --headful
 ```
 
+**Mulai & main lagi bersama-sama:** tambahkan `"timing": { "minStartPlayers": 8 }` di `runner.config.json`. Host baru `Mulai main` setelah kedelapan akun hadir. Setelah game selesai host menekan `Main lagi` hanya bila ketujuh guest masih di room, terhubung, dan tidak AFK; kalau ada yang hilang, host menunggu sebentar lalu `Keluar`, membuat room baru, dan mengundang semuanya lagi. Akun rusak tidak menahan selamanya: setelah `watchdogMs` di ruang tunggu host mulai dengan yang hadir. Hanya akun **host** yang perlu berteman dengan ketujuh akun lain.
+
 **Berhenti:** tekan `Ctrl+C` di Terminal. Tunggu pesan "Menutup browser..." selesai. Tekan `Ctrl+C` sekali lagi hanya kalau macet.
 
 ## 7. Logout, login ulang, ganti akun

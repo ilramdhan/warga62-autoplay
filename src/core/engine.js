@@ -4,7 +4,12 @@
 import { validateConfig } from './config.js';
 import * as domDefault from './dom/query.js';
 import * as actDefault from './dom/act.js';
-import { readGame as readGameDefault, readMe as readMeDefault, playersOf } from './state/reader.js';
+import {
+  readGame as readGameDefault,
+  readMe as readMeDefault,
+  readLobby as readLobbyDefault,
+  playersOf,
+} from './state/reader.js';
 import { buildView } from './state/view.js';
 import { createPolicy } from './strategy/index.js';
 import { buildInsight } from './strategy/insight.js';
@@ -130,7 +135,7 @@ function rankingOf(game) {
 }
 
 /**
- * `env` = seam untuk tes (semua opsional): dom, act, readGame, readMe, now, isHidden, path, runTimeoutMs.
+ * `env` = seam untuk tes (semua opsional): dom, act, readGame, readMe, readLobby, now, isHidden, path, runTimeoutMs.
  * @param {{getConfig: () => object, emit: (e: object) => void, log: object, handlers?: object[], env?: object}} deps
  */
 export function createEngine({ getConfig, emit, log, handlers = allHandlers, env = {} }) {
@@ -138,6 +143,7 @@ export function createEngine({ getConfig, emit, log, handlers = allHandlers, env
   const act = env.act ?? actDefault;
   const readGame = env.readGame ?? readGameDefault;
   const readMe = env.readMe ?? readMeDefault;
+  const readLobby = env.readLobby ?? readLobbyDefault;
   const now = env.now ?? (() => Date.now());
   const isHidden = env.isHidden ?? (() => document.hidden);
   const currentPath = env.path ?? (() => location.pathname);
@@ -313,6 +319,7 @@ export function createEngine({ getConfig, emit, log, handlers = allHandlers, env
       }
       chat.observe(game);
 
+      let lobbyRead;
       const ctx = {
         cfg,
         game,
@@ -326,6 +333,11 @@ export function createEngine({ getConfig, emit, log, handlers = allHandlers, env
         emit,
         now,
         chat,
+        /** Props `lobby` RoomPage (pemain di room), dibaca malas sekali per tick: pemindaian fiber tidak murah. */
+        get lobby() {
+          if (lobbyRead === undefined) lobbyRead = readLobby();
+          return lobbyRead;
+        },
       };
       dom.invalidate?.();
       const scopes = scopesFor(path, dom.inLobby());
@@ -421,9 +433,11 @@ export function createEngine({ getConfig, emit, log, handlers = allHandlers, env
       }
 
       // Guest yang menunggu undangan (beranda/online) memang diam tanpa batas. Guest di ruang tunggu
-      // menunggu host mulai: batas lebih longgar (5× watchdog) agar room mati tetap ditinggalkan.
+      // menunggu host mulai (juga di layar akhir, menunggu Main lagi / undangan room baru): batas lebih longgar
+      // (5× watchdog) agar room mati tetap ditinggalkan.
       const guestHome = cfg.role === 'guest' && (path === '/' || path.startsWith('/online'));
-      const limit = cfg.role === 'guest' && scopes.has('lobby') ? cfg.timing.watchdogMs * 5 : cfg.timing.watchdogMs;
+      const guestWaits = cfg.role === 'guest' && (scopes.has('lobby') || game?.phase === 'game_over');
+      const limit = guestWaits ? cfg.timing.watchdogMs * 5 : cfg.timing.watchdogMs;
       const lobbyStuck =
         memo.lobbySince != null && now() - memo.lobbySince > cfg.timing.watchdogMs * LOBBY_DEADLINE_MULT;
       if (lobbyStuck) {

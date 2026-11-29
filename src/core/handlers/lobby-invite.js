@@ -128,7 +128,9 @@ export default {
       if (already.length) ctx.log.info(`Sudah diundang, menunggu: ${already.join(', ')}.`);
       if (offline.length) {
         const why = rowsIn(box) ? 'tidak ada di daftar teman online' : 'belum ada teman online';
-        ctx.log.info(`Belum bisa diundang (${why}): ${offline.map(norm).join(', ')}.`);
+        ctx.log.info(
+          `Belum bisa diundang (${why}): ${offline.map(norm).join(', ')}. Akun harus online & berteman dengan host.`,
+        );
       }
       if (!(await closeBox(ctx, box))) ctx.memo.inviteCloseFails = (ctx.memo.inviteCloseFails ?? 0) + 1;
       // Hanya klik "Undang" yang dihitung aksi: membuka/menutup modal tanpa mengundang bukan kemajuan,

@@ -1,9 +1,11 @@
 import { ALLOWED_ACCESS } from '../config.js';
-import { roomOptionLabels, actsAsHost } from './util.js';
+import { roomOptionLabels, actsAsHost, nowMs } from './util.js';
 
 const ACCESS_LABEL = { privat: 'Privat', teman: 'Teman', publik: 'Publik' };
 
 const MAX_TRIES = 4;
+/** Setelah gagal diatur, pulang (room baru) bila sudah selama ini di ruang tunggu. */
+export const RETRY_HOME_MS = 60000;
 
 /**
  * Ruang tunggu (host, sekali per room): buka panel "Aturan main" ("Atur" bila perlu), pasang opsi
@@ -18,10 +20,20 @@ export default {
   scope: 'lobby',
   priority: 80,
   detect(ctx) {
+    // Gagal diatur: room ini tidak akan dimulai; pulang lebih cepat dari tenggat ruang tunggu dan coba room baru.
+    if (ctx.memo.configured === 'failed') {
+      const since = ctx.memo.lobbySince;
+      return since != null && nowMs(ctx) - since >= RETRY_HOME_MS ? { home: true } : null;
+    }
     if (ctx.memo.configured || !actsAsHost(ctx)) return null;
     return ctx.dom.inLobby() ? { ok: true } : null;
   },
-  async run(ctx) {
+  async run(ctx, detected) {
+    if (detected?.home) {
+      if (!ctx.act.goHome(15000)) return false;
+      ctx.log.warn('Room gagal diatur; kembali ke beranda untuk membuat room baru.');
+      return true;
+    }
     const { findButton, optionByText, optionChecked, climb, fieldsetByLegend } = ctx.dom;
     ctx.memo.configTries = (ctx.memo.configTries ?? 0) + 1;
     if (ctx.memo.configTries > MAX_TRIES) {
