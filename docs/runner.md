@@ -76,6 +76,15 @@ Bentuknya sama dengan konfigurasi extension, ditambah:
 
 `myName` dan `role` diisi otomatis per akun.
 
+### Mulai & main lagi tanpa meninggalkan akun
+
+Disarankan `timing.minStartPlayers` = jumlah akun (mis. `8`). Alurnya:
+
+- **Ruang tunggu:** host mengundang akun yang belum masuk tiap `inviteRetryMs` dan baru `Mulai main` setelah semua hadir. Bila ada akun rusak, setelah `watchdogMs` di ruang tunggu host tetap mulai dengan yang hadir (≥ 2) dan menulis siapa yang hilang.
+- **Game selesai:** hanya host yang menekan `Main lagi`, dan hanya bila semua akun ada di room, terhubung, dan tidak AFK, lalu menunggu ~5 dtk agar guest selesai `Lewati`/`Lanjut`. Ada yang hilang: tunggu `inviteRetryMs` × 3; lalu `Main lagi` bila hadir ≥ `minStartPlayers`, selain itu host `Keluar`, membuat room baru, dan mengundang semua akun lagi. Guest menunggu di layar akhir dan menerima undangan host ke room baru.
+- **Room gagal diatur:** host kembali ke beranda setelah 60 dtk dan membuat room baru.
+- Hanya **host** yang perlu berteman dengan tiap akun guest (undangan dikirim lewat daftar teman host).
+
 ## Kenapa tetap jalan saat Mac dipakai untuk hal lain?
 
 Tiap akun berjalan di jendela Chromium sendiri (biasanya headless), terpisah dari Chrome yang kamu pakai sehari-hari. Runner mematikan pelambatan timer latar belakang (`--disable-background-timer-throttling`, `--disable-renderer-backgrounding`, `--disable-backgrounding-occluded-windows`), jadi bot tidak ikut melambat ketika jendela tertutup aplikasi lain atau layar dikunci. Yang tetap perlu: komputer tidak tidur (lihat bagian berikut) dan koneksi internet stabil.

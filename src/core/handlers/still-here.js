@@ -1,9 +1,12 @@
 import { throttle } from './util.js';
 
-/** Judul prompt "Masih ikut?" (muncul saat host menekan Mulai/Main lagi; harus dijawab dalam 10 dtk). */
-const TITLE = /masih ikut/;
+/**
+ * Judul prompt "Masih ikut?" (saat host menekan Mulai/Main lagi; 10 dtk) atau toast host di ruang tunggu
+ * "Masih di sini? Peran host pindah ke pemain lain dalam N detik." (tombol `Masih`).
+ */
+const TITLE = /masih ikut|masih di sini/;
 /** Tombol konfirmasi (label persis belum diverifikasi di game, lihat docs/ui-labels.md). */
-const CONFIRM = /^(ya[,!.]? ?)?(aku |saya )?(masih ikut|ikut|ya)( dong| kok| main)?[!.]?$/;
+const CONFIRM = /^(ya[,!.]? ?)?(aku |saya )?(masih ikut|masih|ikut|ya)( dong| kok| main)?[!.]?$/;
 /** Apa pun yang bisa membuat kita keluar dari room/menolak tidak pernah diklik. */
 const LEAVE = /keluar|tinggal|tidak|nggak|enggak|gak|batal|tolak|nanti|tutup|pergi|leave|no\b/;
 /** Label yang cukup spesifik untuk diklik walau judul tidak terbaca. */

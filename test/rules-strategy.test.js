@@ -5,6 +5,7 @@ import { createPolicy } from '../src/core/strategy/index.js';
 import { buildInsight } from '../src/core/strategy/insight.js';
 import { jailCost, landingCost, singleDieOdds, visitProbabilities } from '../src/core/strategy/risk.js';
 import stillHere from '../src/core/handlers/still-here.js';
+import afk from '../src/core/handlers/afk.js';
 import handlers from '../src/core/handlers/index.js';
 import { matchLabel, norm } from '../src/core/dom/query.js';
 
@@ -217,7 +218,7 @@ test('shouldBuy: giliran gajian + kembar -> jangan beli kalau sisa kas bisa mema
 // ---------- 10. handler "Masih ikut?" ----------
 globalThis.document ??= { body: {}, activeElement: null };
 
-function stillHereCtx(labels, { title = true } = {}) {
+function stillHereCtx(labels, { title = true, titleText = 'masih ikut?' } = {}) {
   const list = labels.map((label) => ({
     textContent: label,
     disabled: false,
@@ -240,7 +241,7 @@ function stillHereCtx(labels, { title = true } = {}) {
         norm,
         labelOf,
         findButton: (m) => find(m)[0] ?? null,
-        findLeaf: (m) => (title && matchLabel(m, 'masih ikut?') ? { title: true } : null),
+        findLeaf: (m) => (title && matchLabel(m, titleText) ? { title: true } : null),
         climb: (el, t) => (t({}) ? {} : null),
       },
       act: { click: (b) => (b.click(), true), sleep: async () => {}, pause: async () => {} },
@@ -266,6 +267,25 @@ test('still-here: klik konfirmasi, tidak pernah klik tombol keluar', async () =>
   assert.equal(stillHere.detect(stillHereCtx(['Ya'], { title: false }).ctx), null);
   // Hanya tombol keluar/tolak -> tidak ada yang diklik.
   assert.equal(stillHere.detect(stillHereCtx(['Keluar', 'Nggak ikut', 'Tinggalkan room']).ctx), null);
+});
+
+test('still-here: toast host "Masih di sini?" -> klik Masih; "Ikut!" juga dijawab', async () => {
+  const host = stillHereCtx(['Masih'], {
+    titleText: 'masih di sini? peran host pindah ke pemain lain dalam 12 detik.',
+  });
+  assert.equal(stillHere.detect(host.ctx), host.list[0]);
+  // Tanpa judul, "Masih" polos tidak diklik.
+  assert.equal(stillHere.detect(stillHereCtx(['Masih'], { title: false }).ctx), null);
+  const ikut = stillHereCtx(['Ikut!']);
+  assert.equal(stillHere.detect(ikut.ctx), ikut.list[0]);
+});
+
+test('afk: banner "Kamu dianggap AFK." -> klik Main sendiri', async () => {
+  const { ctx, list } = stillHereCtx(['Pergi sebentar (Mode Auto)', 'Main sendiri']);
+  const btn = afk.detect(ctx);
+  assert.equal(btn, list[1]);
+  assert.equal(await afk.run(ctx, btn), true);
+  assert.equal(list[0].clicks, 0);
 });
 
 // ---------- gadai kota lepas untuk melengkapi provinsi ----------

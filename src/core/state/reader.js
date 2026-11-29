@@ -122,3 +122,54 @@ export function readMe(game, cfg) {
     ) ?? null
   );
 }
+
+/** Batas fiber yang dipindai saat mencari props `lobby` (pohon React game ~beberapa ribu fiber). */
+export const LOBBY_SCAN_MAX = 20000;
+
+const lobbyOf = (f) => {
+  const l = f?.memoizedProps?.lobby;
+  return l && typeof l === 'object' && Array.isArray(l.players) ? l : null;
+};
+
+/** DFS (child/sibling) dari `root` mencari fiber dengan memoizedProps.lobby.players; maks `max` fiber. */
+export function findLobbyFiber(root, max = LOBBY_SCAN_MAX) {
+  const stack = root ? [root] : [];
+  for (let n = 0; stack.length && n < max; n++) {
+    const f = stack.pop();
+    if (lobbyOf(f)) return f;
+    if (f.sibling) stack.push(f.sibling);
+    if (f.child) stack.push(f.child);
+  }
+  return null;
+}
+
+/** Node DOM pertama di bawah fiber (jangkar cache). */
+function hostNodeOf(fiber) {
+  for (let f = fiber, i = 0; f && i < 50; f = f.child, i++) if (f.stateNode?.nodeType === 1) return f.stateNode;
+  return null;
+}
+
+let lobbyAnchor = null;
+
+/**
+ * Props `lobby` RoomPage ({ code, status, hostId, players: [{ id, name, connected, … }] }), read-only, tanpa seed/rng.
+ * @returns {object|null}
+ */
+export function readLobby(doc = document) {
+  try {
+    if (lobbyAnchor?.isConnected && lobbyAnchor.ownerDocument === doc) {
+      for (let f = fiberOf(lobbyAnchor), i = 0; f && i < MAX_DEPTH; f = f.return, i++) {
+        if (lobbyOf(f)) return sanitizeGame(lobbyOf(f));
+      }
+    }
+    lobbyAnchor = null;
+    const el = doc.getElementById('root');
+    const key = el && Object.keys(el).find((k) => k.startsWith('__reactContainer$'));
+    const found = key ? findLobbyFiber(el[key]) : null;
+    if (!found) return null;
+    lobbyAnchor = hostNodeOf(found);
+    return sanitizeGame(lobbyOf(found));
+  } catch {
+    return null;
+  }
+}

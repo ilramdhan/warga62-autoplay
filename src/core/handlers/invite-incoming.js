@@ -39,7 +39,9 @@ export default {
       !!findButton(/^(gabung|menghubungkan…|menghubungkan\.\.\.)$/, document, {
         enabledOnly: false,
       });
-    const playing = inRoom && !lobby && !joinPage && ctx.game?.phase !== 'game_over';
+    // Layar akhir guest ("Menunggu host memulai lagi…") juga bukan sedang main, walau state tak terbaca.
+    const over = ctx.game?.phase === 'game_over' || !!ctx.dom.findLeaf(/^menunggu host memulai lagi/);
+    const playing = inRoom && !lobby && !joinPage && !over;
     // Sudah di ruang tunggu bersama host: undangan ulang tidak perlu (hindari keluar-masuk room).
     const withHost = lobby && lobbyPresence(ctx).present.some((n) => norm(n) === norm(ctx.cfg.hostName));
     if (ctx.cfg.role === 'guest' && fromHost && !playing && !withHost) {

@@ -4,6 +4,8 @@ import { playersOf } from '../state/reader.js';
 /**
  * Ruang tunggu (host): "Mulai main" bila cukup akun hadir — semua akun, atau minimal
  * `minStartPlayers` setelah jendela undangan (inviteRetryMs sejak undangan pertama) lewat.
+ * Tenggat cadangan: belum lengkap & di bawah minStartPlayers setelah watchdogMs di ruang tunggu → mulai dengan yang
+ * hadir (≥ 2) sambil memperingatkan siapa yang hilang.
  * Kehadiran dibaca dari daftar pemain ruang tunggu, BUKAN teks body (modal Undang teman memuat nama juga).
  */
 export default {
@@ -52,6 +54,19 @@ export default {
     const need = Math.max(2, ctx.cfg.timing.minStartPlayers);
     if (present.length === 0 && count >= 2 && throttle(ctx, 'presence-unread', 120000)) {
       ctx.log.warn('"Mulai main" aktif tapi nama pemain tidak terbaca di ruang tunggu; kehadiran ditebak minimal 2.');
+    }
+    // Tenggat cadangan (minStartPlayers tinggi): akun rusak tidak boleh menahan room selamanya.
+    const overdue =
+      !all &&
+      count >= 2 &&
+      ctx.memo.lobbySince != null &&
+      nowMs(ctx) - ctx.memo.lobbySince >= ctx.cfg.timing.watchdogMs;
+    if (overdue && count < need) {
+      if (!throttle(ctx, 'start', 4000)) return false;
+      ctx.act.click(btn);
+      ctx.log.warn(`Terlalu lama menunggu; mulai dengan ${count}/${need} pemain tanpa: ${missing.join(', ')}.`);
+      await ctx.act.sleep(2000);
+      return true;
     }
     if (count < need || !(all || windowPassed)) {
       if (throttle(ctx, 'start-wait', 30000)) {
