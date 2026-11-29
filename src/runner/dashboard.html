@@ -344,7 +344,9 @@
       <button data-t="semua" data-c="resume">Lanjutkan bot</button>
       <button data-t="semua" data-c="reload">Muat ulang halaman</button>
       <button data-t="semua" data-c="restart">Restart</button>
-      <button class="danger" data-t="semua" data-c="stop">Hentikan runner</button>
+      <button data-t="semua" data-c="stopAfterGame" id="stopAfter">Berhenti setelah game selesai</button>
+      <button data-t="semua" data-c="cancelStop" id="cancelStop" hidden>Batalkan berhenti</button>
+      <button class="danger" data-t="semua" data-c="stop">Paksa berhenti sekarang</button>
       <span id="msg" role="status"></span>
     </div>
     <details id="cfg">
@@ -447,7 +449,11 @@
 
       let lastTb = null;
       async function post(target, cmd) {
-        if (cmd === 'stop' && !confirm('Hentikan runner? Semua browser akan ditutup.')) return;
+        if (
+          cmd === 'stop' &&
+          !confirm('Paksa berhenti SEKARANG? Game yang sedang berjalan ditinggal (akun bisa dianggap AFK/keluar).')
+        )
+          return;
         const busy = target === 'semua' && lastTb?.phase && lastTb.phase !== 'game_over';
         const warn = busy ? ' Game sedang berjalan; bot yang restart bisa dianggap AFK sebentar.' : '';
         if (cmd === 'restart' && !confirm(`Restart browser ${target === 'semua' ? 'semua akun' : target}?${warn}`))
@@ -492,6 +498,9 @@
         } else kids.push(el('span', { className: 'dim', textContent: 'Belum ada game terbaca.' }));
         kids.push(el('span', { className: 'sp' }));
         kids.push(kv('Akun online', `${online}/${st.accounts.length}`), kv('Uptime', dur(st.now - st.startedAt)));
+        if (st.stopPending) kids.push(kv('Runner', 'berhenti setelah game ini'));
+        $('#stopAfter').hidden = !!st.stopPending;
+        $('#cancelStop').hidden = !st.stopPending;
         $('#head').replaceChildren(...kids);
       }
 

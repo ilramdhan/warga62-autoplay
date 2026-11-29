@@ -5,8 +5,9 @@ import { createServer } from 'node:http';
 import { TILES } from '../core/data/board.js';
 
 export const TOKEN_HEADER = 'x-w62-token';
-/** Perintah per akun yang boleh dikirim dari dashboard. `stop` hanya untuk target `semua`. */
+/** Perintah per akun yang boleh dikirim dari dashboard. Perintah runner (RUNNER_COMMANDS) hanya untuk `semua`. */
 export const ACCOUNT_COMMANDS = ['pause', 'resume', 'restart', 'reload'];
+export const RUNNER_COMMANDS = ['stop', 'stopAfterGame', 'cancelStop'];
 const MAX_BODY = 32 * 1024;
 
 /** Token per-run cocok? (header kustom: form/CSRF lintas situs tidak bisa mengirimnya tanpa preflight CORS). */
@@ -23,7 +24,7 @@ export function authorized(headers, token) {
  * @param {string[]} nicks akun yang dikenal runner
  */
 export function resolveControl(target, cmd, nicks) {
-  if (target === 'semua' && cmd === 'stop') return [{ nick: null, cmd: 'stop' }];
+  if (RUNNER_COMMANDS.includes(cmd)) return target === 'semua' ? [{ nick: null, cmd }] : null;
   if (!ACCOUNT_COMMANDS.includes(cmd)) return null;
   if (target === 'semua') return nicks.map((nick) => ({ nick, cmd }));
   return nicks.includes(target) ? [{ nick: target, cmd }] : null;

@@ -166,12 +166,44 @@ function dashState() {
     const { mode, role, state, paused, stale, logs, status } = d;
     return { nick, mode, role, state, paused, stale, path, logs, status, hasShot: Boolean(d.shot) };
   });
-  return { now: Date.now(), startedAt: STARTED_AT, accounts, table, feed: feed.slice(-80) };
+  return { now: Date.now(), startedAt: STARTED_AT, stopPending, accounts, table, feed: feed.slice(-80) };
+}
+
+// Berhenti halus: tunggu game yang sedang berjalan selesai (event game_over), baru tutup browser.
+let stopPending = false;
+const STOP_FALLBACK_MS = 2 * 60 * 60 * 1000; // ponytail: kalau game_over tak pernah datang, paksa setelah 2 jam
+let stopTimer = null;
+
+/** Ada game berjalan? Dari snapshot meja terbaru (≤ 60 dtk) yang fasenya bukan game_over. */
+function gameRunning() {
+  const t = dashState().table;
+  return Boolean(t && Date.now() - t.ts < 60_000 && t.data?.phase && t.data.phase !== 'game_over');
+}
+
+function stopAfterGame() {
+  if (shuttingDown || stopPending) return;
+  if (!gameRunning()) {
+    console.log('\nTidak ada game berjalan; berhenti sekarang.');
+    return shutdown();
+  }
+  stopPending = true;
+  console.log('\nAkan berhenti setelah game ini selesai. Ctrl+C lagi = paksa berhenti sekarang.');
+  stopTimer = setTimeout(shutdown, STOP_FALLBACK_MS);
+  stopTimer.unref();
+}
+
+function cancelStop() {
+  if (!stopPending || shuttingDown) return;
+  stopPending = false;
+  clearTimeout(stopTimer);
+  console.log('Berhenti setelah game dibatalkan; bot lanjut main.');
 }
 
 /** Perintah dari dashboard. Semuanya kontrol runner/loop bot; tidak ada yang menekan tombol game. */
 function control(nick, cmd) {
   if (cmd === 'stop') return shuttingDown || shutdown();
+  if (cmd === 'stopAfterGame') return stopAfterGame();
+  if (cmd === 'cancelStop') return cancelStop();
   const d = dash.get(nick);
   if (!d) return;
   const live = d.page && !d.page.isClosed() ? d.page : null;
@@ -191,6 +223,11 @@ function control(nick, cmd) {
 
 function printEvent(idx, nick, ev) {
   record(nick, ev);
+  // Game selesai: berhenti sebelum host sempat menekan "Main lagi" (host menunggu semua akun + jeda dulu).
+  if (ev.type === 'game_over' && stopPending && !shuttingDown) {
+    console.log('Game selesai; berhenti sesuai permintaan.');
+    shutdown();
+  }
   const tag = paint(idx, `[${nick}]`);
   const t = new Date(ev.ts || Date.now()).toLocaleTimeString('id-ID', { hour12: false });
   if (ev.type === 'status') {
@@ -442,7 +479,8 @@ function shutdown() {
   for (const fn of stopWaiters) fn();
   setTimeout(() => process.exit(0), 8000).unref();
 }
-process.on('SIGINT', shutdown);
+// Ctrl+C pertama: berhenti setelah game selesai. Kedua: paksa sekarang. Ketiga: keluar langsung.
+process.on('SIGINT', () => (stopPending || shuttingDown || cmd !== 'run' ? shutdown() : stopAfterGame()));
 
 const args = parseArgs(process.argv.slice(2));
 const cmd = args._[0];

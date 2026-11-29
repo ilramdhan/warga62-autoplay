@@ -42,7 +42,7 @@ npm run runner -- doctor
 npm run runner -- run --config runner.config.json
 ```
 
-Tambahkan `--headful` untuk melihat jendela browser. Tekan `Ctrl+C` untuk berhenti dengan rapi. Dalam mode `--headful`, menutup jendela sebuah akun menghentikan akun itu saja (tidak dibuka ulang).
+Tambahkan `--headful` untuk melihat jendela browser. **Berhenti:** `Ctrl+C` pertama = berhenti **setelah game yang sedang berjalan selesai** (bot tetap main sampai layar hasil, lalu browser ditutup sebelum host menekan Main lagi; kalau tidak ada game berjalan, langsung berhenti). `Ctrl+C` kedua = paksa berhenti sekarang. Di dashboard: tombol `Berhenti setelah game selesai` (bisa dibatalkan dengan `Batalkan berhenti`) dan `Paksa berhenti sekarang`. Kalau layar hasil tidak pernah datang, runner berhenti paksa setelah 2 jam. Dalam mode `--headful`, menutup jendela sebuah akun menghentikan akun itu saja (tidak dibuka ulang).
 
 Tambahkan `--dashboard [port]` (bawaan 6262) untuk memantau dan mengendalikan semua akun di browser: buka `http://127.0.0.1:6262`. Lihat [Dashboard](#dashboard).
 
