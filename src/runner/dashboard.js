@@ -74,7 +74,7 @@ export function startDashboard(opts) {
       return;
     }
     if (req.method === 'POST') {
-      const m = url.pathname.match(/^\/api\/control\/([^/]+)\/([a-z]+)$/);
+      const m = url.pathname.match(/^\/api\/control\/([^/]+)\/([A-Za-z]+)$/);
       if (!m) return send(404, 'text/plain', 'not found');
       if (!authorized(req.headers, token)) return send(403, 'text/plain', 'token salah');
       const list = resolveControl(decodeURIComponent(m[1]), m[2], opts.nicks());

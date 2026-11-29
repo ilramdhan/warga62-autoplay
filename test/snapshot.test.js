@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { buildView } from '../src/core/state/view.js';
 import { buildTable } from '../src/core/state/snapshot.js';
 import { sanitizeGame } from '../src/core/state/reader.js';
-import { authorized, resolveControl, TOKEN_HEADER } from '../src/runner/dashboard.js';
+import { authorized, resolveControl, startDashboard, TOKEN_HEADER } from '../src/runner/dashboard.js';
 
 const game = () =>
   sanitizeGame({
@@ -73,4 +73,26 @@ test('dashboard: token & perintah kontrol', () => {
   assert.equal(resolveControl('A', 'applyConfig', nicks), null);
   assert.equal(resolveControl('X', 'pause', nicks), null);
   assert.equal(resolveControl('A', 'buy', nicks), null);
+});
+
+test('dashboard: route kontrol menerima perintah camelCase (stopAfterGame, cancelStop)', async () => {
+  const got = [];
+  const { server, token } = startDashboard({
+    port: 0,
+    getState: () => ({}),
+    getShot: () => null,
+    nicks: () => ['A'],
+    onControl: (nick, cmd) => got.push(cmd),
+  });
+  await new Promise((r) => (server.listening ? r() : server.once('listening', r)));
+  const base = `http://127.0.0.1:${server.address().port}/api/control/semua/`;
+  try {
+    for (const cmd of ['stopAfterGame', 'cancelStop', 'applyConfig']) {
+      const r = await fetch(base + cmd, { method: 'POST', headers: { [TOKEN_HEADER]: token } });
+      assert.equal(r.status, 200, cmd);
+    }
+    assert.deepEqual(got, ['stopAfterGame', 'cancelStop', 'applyConfig']);
+  } finally {
+    server.close();
+  }
 });
