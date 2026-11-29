@@ -352,15 +352,15 @@
     <details id="cfg">
       <summary>Pengaturan</summary>
       <p class="dim">
-        Disimpan ke runner.config.json. Berlaku setelah akun di-restart (game yang sedang jalan tidak diubah). Ganti
-        host butuh restart semua akun.
+        Disimpan ke runner.config.json. Game yang sedang berjalan tidak diubah: tekan Terapkan, lalu akun yang
+        pengaturannya berubah di-restart di antara game (kalau game sedang jalan, ditunda sampai game selesai).
       </p>
       <form id="cfgform"></form>
       <div class="tablewrap"><table id="cfgacc"></table></div>
       <ul id="cfgerr" role="alert"></ul>
       <div class="bar">
         <button type="button" id="cfgsave">Simpan</button>
-        <button type="button" id="cfgapply" hidden>Terapkan (restart semua)</button>
+        <button type="button" id="cfgapply" hidden>Terapkan (setelah game selesai)</button>
         <span id="cfgmsg" role="status"></span>
       </div>
     </details>
@@ -901,7 +901,7 @@
           $('#cfgmsg').textContent = 'Runner tidak terjangkau.';
         }
       };
-      $('#cfgapply').onclick = () => post('semua', 'restart');
+      $('#cfgapply').onclick = () => post('semua', 'applyConfig');
 
       async function tick() {
         try {
@@ -913,7 +913,8 @@
           renderPlayers(tb, st);
           renderFeed(st, tb);
           renderCards(st);
-          $('#cfgapply').hidden = !st.accounts.some((a) => a.stale);
+          $('#cfgapply').hidden = !st.accounts.some((a) => a.stale) || !!st.applyPending;
+          if (st.applyPending) $('#cfgmsg').textContent = 'Menunggu game selesai untuk menerapkan pengaturan.';
         } catch (e) {
           $('#msg').textContent = 'Runner tidak terjangkau.';
         }

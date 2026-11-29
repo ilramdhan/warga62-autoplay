@@ -166,7 +166,7 @@ function dashState() {
     const { mode, role, state, paused, stale, logs, status } = d;
     return { nick, mode, role, state, paused, stale, path, logs, status, hasShot: Boolean(d.shot) };
   });
-  return { now: Date.now(), startedAt: STARTED_AT, stopPending, accounts, table, feed: feed.slice(-80) };
+  return { now: Date.now(), startedAt: STARTED_AT, stopPending, applyPending, accounts, table, feed: feed.slice(-80) };
 }
 
 // Berhenti halus: tunggu game yang sedang berjalan selesai (event game_over), baru tutup browser.
@@ -199,8 +199,30 @@ function cancelStop() {
   console.log('Berhenti setelah game dibatalkan; bot lanjut main.');
 }
 
+// Pengaturan baru diterapkan dengan merestart akun yang confignya berubah, hanya di antara game. Mengganti
+// config di tengah game bisa membuat akun dianggap AFK/keluar, jadi saat game berjalan ditunda sampai game_over.
+let applyPending = false;
+function applyStaleConfig(atGameOver = false) {
+  const stale = [...dash].filter(([, d]) => d.stale);
+  if (!stale.length) return (applyPending = false);
+  // Saat game_over snapshot meja bisa belum berganti fase (dikirim tiap ~1,5 dtk): jangan cek ulang.
+  if (!atGameOver && gameRunning()) {
+    if (!applyPending) console.log('Pengaturan baru akan diterapkan setelah game ini selesai.');
+    applyPending = true;
+    return;
+  }
+  applyPending = false;
+  // Host berganti = semua akun ikut restart (room baru dibuat host baru).
+  for (const [nick, d] of stale) {
+    remember(nick, 'Menerapkan pengaturan baru (restart akun ini).');
+    d.wantNew = true;
+    d.restart?.('pengaturan baru');
+  }
+}
+
 /** Perintah dari dashboard. Semuanya kontrol runner/loop bot; tidak ada yang menekan tombol game. */
 function control(nick, cmd) {
+  if (cmd === 'applyConfig') return applyStaleConfig(false);
   if (cmd === 'stop') return shuttingDown || shutdown();
   if (cmd === 'stopAfterGame') return stopAfterGame();
   if (cmd === 'cancelStop') return cancelStop();
@@ -227,7 +249,7 @@ function printEvent(idx, nick, ev) {
   if (ev.type === 'game_over' && stopPending && !shuttingDown) {
     console.log('Game selesai; berhenti sesuai permintaan.');
     shutdown();
-  }
+  } else if (ev.type === 'game_over' && applyPending) applyStaleConfig(true);
   const tag = paint(idx, `[${nick}]`);
   const t = new Date(ev.ts || Date.now()).toLocaleTimeString('id-ID', { hour12: false });
   if (ev.type === 'status') {

@@ -69,6 +69,8 @@ test('dashboard: token & perintah kontrol', () => {
   assert.deepEqual(resolveControl('semua', 'stopAfterGame', nicks), [{ nick: null, cmd: 'stopAfterGame' }]);
   assert.deepEqual(resolveControl('semua', 'cancelStop', nicks), [{ nick: null, cmd: 'cancelStop' }]);
   assert.equal(resolveControl('A', 'stopAfterGame', nicks), null);
+  assert.deepEqual(resolveControl('semua', 'applyConfig', nicks), [{ nick: null, cmd: 'applyConfig' }]);
+  assert.equal(resolveControl('A', 'applyConfig', nicks), null);
   assert.equal(resolveControl('X', 'pause', nicks), null);
   assert.equal(resolveControl('A', 'buy', nicks), null);
 });

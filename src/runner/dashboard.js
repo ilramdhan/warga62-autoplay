@@ -7,7 +7,7 @@ import { TILES } from '../core/data/board.js';
 export const TOKEN_HEADER = 'x-w62-token';
 /** Perintah per akun yang boleh dikirim dari dashboard. Perintah runner (RUNNER_COMMANDS) hanya untuk `semua`. */
 export const ACCOUNT_COMMANDS = ['pause', 'resume', 'restart', 'reload'];
-export const RUNNER_COMMANDS = ['stop', 'stopAfterGame', 'cancelStop'];
+export const RUNNER_COMMANDS = ['stop', 'stopAfterGame', 'cancelStop', 'applyConfig'];
 const MAX_BODY = 32 * 1024;
 
 /** Token per-run cocok? (header kustom: form/CSRF lintas situs tidak bisa mengirimnya tanpa preflight CORS). */

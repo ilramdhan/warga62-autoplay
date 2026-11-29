@@ -62,13 +62,14 @@ Data meja diambil dari snapshot ringkas yang dikirim bot (`status.table`, dari s
 
 **Kontrol** (per akun dan untuk semua akun). Ini hanya mengendalikan runner/loop bot; dashboard **tidak** pernah melakukan aksi di game.
 
-| Tombol               | Efek                                                                                              |
-| -------------------- | ------------------------------------------------------------------------------------------------- |
-| `Jeda bot`           | Loop bot berhenti, browser tetap terbuka. Bertahan saat halaman dimuat ulang atau browser restart |
-| `Lanjutkan bot`      | Loop bot jalan lagi                                                                               |
-| `Muat ulang halaman` | Membuka ulang beranda game                                                                        |
-| `Restart`            | Menutup dan membuka ulang browser akun itu (seperti pemulihan crash)                              |
-| `Hentikan runner`    | Sama dengan `Ctrl+C` (ada konfirmasi)                                                             |
+| Tombol                                                | Efek                                                                                              |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `Jeda bot`                                            | Loop bot berhenti, browser tetap terbuka. Bertahan saat halaman dimuat ulang atau browser restart |
+| `Lanjutkan bot`                                       | Loop bot jalan lagi                                                                               |
+| `Muat ulang halaman`                                  | Membuka ulang beranda game                                                                        |
+| `Restart`                                             | Menutup dan membuka ulang browser akun itu (seperti pemulihan crash)                              |
+| `Berhenti setelah game selesai` / `Batalkan berhenti` | Sama dengan `Ctrl+C` pertama: tunggu game selesai lalu berhenti                                   |
+| `Paksa berhenti sekarang`                             | Sama dengan `Ctrl+C` kedua (ada konfirmasi)                                                       |
 
 **Pengaturan** (panel lipat di bawah tombol kontrol) mengubah `runner.config.json` tanpa mengedit file:
 
@@ -76,7 +77,7 @@ Data meja diambil dari snapshot ringkas yang dikirim bot (`status.table`, dari s
 - Per akun: mode (`Normal`, `Arena (pintar)`, `Grinding XP`) dan host (tepat satu). `Pemenang (grind)` muncul bila ada akun grind.
 - `Minimal pemain untuk mulai` (`timing.minStartPlayers`).
 
-`Simpan` memvalidasi persis seperti saat runner start; bila salah, pesan tampil di panel dan file tidak diubah. Bila valid, file ditulis atomik (field lain dipertahankan): mode per akun disimpan di `accountModes`, `mode` = mode terbanyak, `smartAccounts` = akun arena. Perubahan **tidak** diterapkan di tengah game: akun yang config-nya berubah diberi lencana `perlu restart` dan memakai config baru setelah di-`Restart` dari dashboard (tombol `Terapkan (restart semua)` muncul). Pemulihan crash/watchdog tetap memakai config lama. Ganti host butuh restart semua akun.
+`Simpan` memvalidasi persis seperti saat runner start; bila salah, pesan tampil di panel dan file tidak diubah. Bila valid, file ditulis atomik (field lain dipertahankan): mode per akun disimpan di `accountModes`, `mode` = mode terbanyak, `smartAccounts` = akun arena. Perubahan **tidak pernah** diterapkan di tengah game dan tidak mengganggu akun lain: akun yang config-nya berubah diberi lencana `perlu restart`. Tombol `Terapkan (setelah game selesai)` me-restart **hanya akun yang berubah**, di antara game; kalau game sedang berjalan, penerapan ditunda sampai layar hasil (`game_over`). Pemulihan crash/watchdog tetap memakai config lama. Ganti host = semua akun berubah, jadi semuanya di-restart dan host baru membuat room baru.
 
 Bot yang dijeda tidak bermain; bila terlalu lama, game bisa menganggap akun itu AFK dan menyalakan Autopilot.
 
