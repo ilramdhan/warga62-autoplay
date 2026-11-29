@@ -115,12 +115,14 @@ npm ci
 npx playwright install chromium
 npm run build
 cp src/runner/runner.config.example.json runner.config.json   # lalu edit nick akun
-npm run runner -- login --account akun.utama                 # login manual sekali per akun
-npm run runner -- login --account akun.dua
-npm run runner -- run --config runner.config.json
+npm run accounts -- login-all                                # login manual sekali per akun (Cmd+Q tiap selesai)
+npm run accounts -- status                                   # cek semua profil
+npm run accounts -- start                                    # jalankan headless + dashboard http://127.0.0.1:6262
 ```
 
-Detail: [docs/runner.md](docs/runner.md)
+Satu akun bisa main mode pintar sementara sisanya Grinding XP lewat `smartAccounts` di config.
+
+Detail: [docs/runner.md](docs/runner.md). Pemula dengan banyak akun: [docs/panduan-8-akun.md](docs/panduan-8-akun.md) (`npm run accounts`).
 
 ## Dokumentasi
 

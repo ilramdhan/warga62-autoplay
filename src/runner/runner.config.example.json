@@ -4,6 +4,7 @@
   "hostName": "akun.utama",
   "winnerName": "akun.dua",
   "mode": "grind",
+  "smartAccounts": [],
   "room": {
     "access": "privat",
     "mode": "survival",

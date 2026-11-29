@@ -44,3 +44,10 @@ di tengah pertandingan: keputusan berikutnya langsung memakai mode baru.
 - Guest cukup isi **nick sendiri** di popup. Nick sendiri, host, dan pemenang otomatis masuk daftar akun.
 - Bila ada pemain lain di game yang belum terdaftar, bot **dijeda** (bot hanya main melawan akun milikmu sendiri).
   Popup menampilkan nama-namanya; klik **Semua pemain ini akun saya** bila memang semuanya akunmu.
+
+## Runner: akun terlihat logout, profil terkunci, atau dashboard kosong
+
+- Akun terlihat logout: `npm run accounts -- login <nick>`, login lagi, lalu keluar dengan **Cmd+Q** (bukan hanya tutup jendela).
+- `ProcessSingleton`/profil sedang dipakai: pastikan Chromium login sebelumnya benar-benar sudah keluar, lalu jalankan ulang.
+- Dashboard tidak memuat gambar: tunggu beberapa detik (screenshot baru diambil setelah tab dashboard dibuka) dan pastikan runner dijalankan dengan `--dashboard`. Port lain: `--dashboard 7000`.
+- Error `smartAccounts`: nick harus ada di `accounts` dan tidak boleh sama dengan `winnerName` di mode grind.

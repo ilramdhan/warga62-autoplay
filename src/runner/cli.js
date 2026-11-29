@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 // Playwright runner: menjalankan bot untuk beberapa akun (milik sendiri) di profil Chromium terpisah.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { normalizeConfig, validateConfig } from '../core/config.js';
+import { accountModes } from './accounts.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SITE = 'https://mainwarga62.id';
@@ -110,19 +112,79 @@ async function cmdLogin(args) {
 }
 
 // ---- run -------------------------------------------------------------------
-function accountConfig(base, account) {
+function accountConfig(base, account, mode = base.mode) {
   const cfg = structuredClone(base);
   delete cfg.headless;
   cfg.myName = account;
+  cfg.mode = mode;
   cfg.role = account === base.hostName ? 'host' : 'guest';
   cfg.enabled = true;
   return normalizeConfig(cfg);
+}
+
+// ---- dashboard (hanya observasi: screenshot + log, tanpa aksi) ----------------
+/** nick -> { mode, role, state, logs, status, shot } */
+const dash = new Map();
+let dashPolledAt = 0;
+const SHOT_MS = 2500;
+
+function remember(nick, line) {
+  const d = dash.get(nick);
+  if (!d) return;
+  d.logs.push(line);
+  if (d.logs.length > 20) d.logs.shift();
+}
+
+const DASH_HTML = `<!doctype html><html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Warga62 Runner</title><style>
+body{margin:0;padding:12px;background:#111;color:#ddd;font:13px system-ui,sans-serif}
+#g{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr))}
+.c{background:#1c1c1c;border-radius:8px;padding:8px}.c h2{margin:0 0 6px;font-size:14px}
+.c img{width:100%;aspect-ratio:1280/900;object-fit:contain;background:#000;cursor:zoom-in;display:block}
+.s{font-weight:normal;color:#9a9}.s.off{color:#d77}pre{margin:6px 0 0;white-space:pre-wrap;font-size:11px;color:#aaa}
+</style></head><body><div id="g"></div><script>
+const g=document.getElementById('g');
+async function tick(){try{
+const st=await (await fetch('/api/state')).json();const t=Date.now();
+for(const a of st.accounts.slice(0,8)){let c=document.getElementById('c-'+a.nick);
+if(!c){c=document.createElement('div');c.className='c';c.id='c-'+a.nick;
+c.innerHTML='<h2></h2><img alt=""><pre></pre>';const img=c.querySelector('img');
+img.alt='Layar '+a.nick;img.onclick=()=>window.open(img.src,'_blank');g.appendChild(c);}
+const h=c.querySelector('h2');h.textContent=a.nick+' ';const s=document.createElement('span');
+s.className='s'+(a.state==='online'?'':' off');s.textContent='· '+a.mode+', '+a.role+' · '+a.state;h.appendChild(s);
+c.querySelector('img').src='/shot/'+encodeURIComponent(a.nick)+'.jpg?t='+t;
+c.querySelector('pre').textContent=a.logs.slice(-6).join('\\n');}
+}catch(e){}}
+tick();setInterval(tick,${SHOT_MS});
+</script></body></html>`;
+
+function startDashboard(port) {
+  const server = createServer((req, res) => {
+    dashPolledAt = Date.now();
+    const url = new URL(req.url, 'http://x');
+    const shot = url.pathname.match(/^\/shot\/(.+)\.jpg$/);
+    if (url.pathname === '/') {
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(DASH_HTML);
+    } else if (url.pathname === '/api/state') {
+      const accounts = [...dash].map(([nick, d]) => ({ nick, ...d, shot: undefined, hasShot: Boolean(d.shot) }));
+      res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ accounts }));
+    } else if (shot && dash.get(decodeURIComponent(shot[1]))?.shot) {
+      res.writeHead(200, { 'content-type': 'image/jpeg', 'cache-control': 'no-store' });
+      res.end(dash.get(decodeURIComponent(shot[1])).shot);
+    } else res.writeHead(404).end('not found');
+  });
+  server.on('error', (e) => console.error(`Dashboard gagal: ${e.message}`));
+  server.listen(port, '127.0.0.1', () => console.log(`Dashboard: http://127.0.0.1:${port}`));
+  onShutdown(() => server.close());
+  server.unref();
 }
 
 function printEvent(idx, nick, ev) {
   const tag = paint(idx, `[${nick}]`);
   const t = new Date(ev.ts || Date.now()).toLocaleTimeString('id-ID', { hour12: false });
   if (ev.type === 'status') {
+    const d = dash.get(nick);
+    if (d) d.status = ev;
     if (process.env.W62_VERBOSE) console.log(`${tag} ${t} status ${JSON.stringify(ev)}`);
     return;
   }
@@ -130,12 +192,18 @@ function printEvent(idx, nick, ev) {
   const kind = ev.type === 'log' ? ev.level || 'info' : ev.type;
   const mark = ev.type === 'error' || kind === 'error' ? '\x1b[31m' + kind + '\x1b[0m' : kind;
   console.log(`${tag} ${t} ${mark} ${msg}`);
+  remember(nick, `${t} ${kind} ${msg}`);
 }
 
-async function superviseAccount(pw, account, idx, base, headless, botSource) {
-  const cfg = accountConfig(base, account);
+async function superviseAccount(pw, account, idx, base, headless, botSource, mode) {
+  const cfg = accountConfig(base, account, mode);
   const dir = join(PROFILES, safeDir(account));
-  const tag = (m) => console.log(`${paint(idx, `[${account}]`)} ${m}`);
+  const d = { mode: cfg.mode, role: cfg.role, state: 'memulai', logs: [], status: null, shot: null };
+  dash.set(account, d);
+  const tag = (m) => {
+    console.log(`${paint(idx, `[${account}]`)} ${m}`);
+    remember(account, m);
+  };
   const guard = (code) => `if (location.origin === ${JSON.stringify(SITE)}) {\n${code}\n}`;
   let attempt = 0;
   let userClosed = false;
@@ -184,6 +252,15 @@ async function superviseAccount(pw, account, idx, base, headless, botSource) {
         }
       }
 
+      d.state = 'online';
+      // Screenshot hanya bila ada tab dashboard yang polling <10 dtk terakhir (tab ditutup = tanpa biaya).
+      let shooting = false;
+      const shotTimer = setInterval(async () => {
+        if (shooting || Date.now() - dashPolledAt > 10000 || page.isClosed()) return;
+        shooting = true;
+        d.shot = await page.screenshot({ type: 'jpeg', quality: 50 }).catch(() => d.shot);
+        shooting = false;
+      }, SHOT_MS);
       const watchdogMs = cfg.timing.watchdogMs;
       const timer = setInterval(() => {
         if (Date.now() - lastEvent > watchdogMs) {
@@ -194,18 +271,21 @@ async function superviseAccount(pw, account, idx, base, headless, botSource) {
       }, 60000);
       const reason = await needRestart;
       clearInterval(timer);
+      clearInterval(shotTimer);
       if (userClosed) tag(`Jendela ditutup pengguna (${reason}); akun ini berhenti.`);
       else if (!shuttingDown) tag(`Restart: ${reason}.`);
     } catch (e) {
       tag(`Error: ${e.message.split('\n')[0]}`);
     } finally {
       unsubscribe();
+      d.state = 'restart';
       if (ctx) await ctx.close().catch(() => {});
     }
     if (shuttingDown || userClosed) break;
     attempt++;
     await sleep(Math.min(60000, 2000 * 2 ** Math.min(attempt, 5)));
   }
+  d.state = 'berhenti';
   tag('Berhenti.');
 }
 
@@ -227,8 +307,12 @@ async function cmdRun(args) {
   // yang boleh ada di room tanpa menjeda bot.
   const known = Array.isArray(raw.knownAccounts) ? raw.knownAccounts : [];
   const shared = { ...base, accounts: [...accounts, ...known], roster: accounts, hostName: raw.hostName };
+  // smartAccounts: akun yang main 'arena' (policy smart) walau mode dasar 'grind'.
+  const modes = accountModes(raw, base.mode);
   // Validasi config tiap akun SEBELUM membuka browser: config salah = berhenti dengan kode non-nol.
-  const problems = accounts.flatMap((acc) => validateConfig(accountConfig(shared, acc)).map((e) => `[${acc}] ${e}`));
+  const problems = accounts.flatMap((acc) =>
+    validateConfig(accountConfig(shared, acc, modes[acc])).map((e) => `[${acc}] ${e}`),
+  );
   if (problems.length) {
     throw new Error(`Config tidak valid (${file}):\n  ${problems.join('\n  ')}`);
   }
@@ -240,11 +324,15 @@ async function cmdRun(args) {
   console.log(
     `Menjalankan ${ordered.length} akun (${headless ? 'headless' : 'headful'}). Tekan Ctrl+C untuk berhenti.`,
   );
+  for (const acc of accounts) {
+    console.log(`  ${paint(accounts.indexOf(acc), acc)}: ${modes[acc]}${acc === raw.hostName ? ', host' : ''}`);
+  }
+  if (args.dashboard) startDashboard(args.dashboard === true ? 6262 : Number(args.dashboard));
   const tasks = [];
   for (const acc of ordered) {
     if (shuttingDown) break;
     const idx = accounts.indexOf(acc);
-    tasks.push(superviseAccount(pw, acc, idx, shared, headless, botSource));
+    tasks.push(superviseAccount(pw, acc, idx, shared, headless, botSource, modes[acc]));
     await sleep(2000);
   }
   await Promise.all(tasks);
@@ -289,7 +377,7 @@ async function cmdDoctor(args) {
 // ---- main ------------------------------------------------------------------
 const HELP = `Pemakaian:
   node src/runner/cli.js login --account <nick>
-  node src/runner/cli.js run --config runner.config.json [--headful]
+  node src/runner/cli.js run --config runner.config.json [--headful] [--dashboard [port]]
   node src/runner/cli.js doctor [--config runner.config.json]`;
 
 process.on('SIGINT', () => {

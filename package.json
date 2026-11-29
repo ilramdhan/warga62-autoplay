@@ -29,6 +29,7 @@
     "check": "npm run lint && npm run lint:md && npm run format:check && npm test && npm run build && npm run validate",
     "screenshots": "node scripts/screenshots.js",
     "runner": "node src/runner/cli.js",
+    "accounts": "bash scripts/accounts.sh",
     "sim": "node sim/run.js",
     "sim:quick": "node sim/run.js --quick"
   },

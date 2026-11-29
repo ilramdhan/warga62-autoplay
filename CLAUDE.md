@@ -24,7 +24,7 @@ Bot auto-play untuk **Warga +62** (game monopoli Indonesia, <https://mainwarga62
 | `src/core/data/`         | Data papan, kartu, pencapaian.                                                           |
 | `src/core/dom/`          | Helper query/klik/kocok/rupiah.                                                          |
 | `src/extension/`         | manifest, bridge (ISOLATED), popup, options, background.                                 |
-| `src/runner/`            | CLI Playwright (`login`, `run`, `doctor`).                                               |
+| `src/runner/`            | CLI Playwright (`login`, `run [--dashboard]`, `doctor`); `accounts.js` mode per akun.    |
 | `scripts/`               | build (esbuild), validasi manifest, ikon.                                                |
 | `test/`                  | `node:test`, tanpa dependency.                                                           |
 

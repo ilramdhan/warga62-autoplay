@@ -44,7 +44,15 @@ npm run runner -- run --config runner.config.json
 
 Tambahkan `--headful` untuk melihat jendela browser. Tekan `Ctrl+C` untuk berhenti dengan rapi. Dalam mode `--headful`, menutup jendela sebuah akun menghentikan akun itu saja (tidak dibuka ulang).
 
+Tambahkan `--dashboard [port]` (bawaan 6262) untuk memantau semua akun di browser: buka `http://127.0.0.1:6262` (hanya localhost). Isinya screenshot layar tiap akun (diperbarui ~2,5 dtk, klik untuk ukuran penuh) dan log terakhir. Screenshot hanya diambil selama tab dashboard terbuka.
+
 Runner menjalankan guest lebih dulu, host terakhir (jeda 2 detik). Log tiap akun tampil di terminal dengan warna berbeda. Jika halaman crash atau tertutup, runner membuka ulang; jika gagal membuka situs, ia mencoba lagi dengan jeda yang makin lama; jika tidak ada event lebih dari `timing.watchdogMs`, halaman dimuat ulang ke `/`.
+
+## Headless, headful, dan helper `npm run accounts`
+
+- **Headless** (`"headless": true`, bawaan): browser tiap akun jalan tanpa jendela. Kamu tidak perlu "masuk" ke sana; pantau lewat `--dashboard` atau log terminal. Login tersimpan di `.runner-profiles/<nick>`.
+- **Headful** (`"headless": false` atau flag `--headful`): jendela tiap akun terlihat, berguna untuk debug.
+- Helper `scripts/accounts.sh` (`npm run accounts -- <perintah>`): `login-all`, `login <nick>`, `logout <nick>` (hapus profil), `status` (= `doctor`), `start` (= `run --dashboard`). Panduan langkah demi langkah: [panduan-8-akun.md](panduan-8-akun.md).
 
 ## Field `runner.config.json`
 
@@ -58,6 +66,7 @@ Bentuknya sama dengan konfigurasi extension, ditambah:
 | `hostName`      | nick host; akun ini jadi `host`, sisanya `guest`                                                                                        |
 | `winnerName`    | akun pemenang untuk mode `grind`                                                                                                        |
 | `mode`          | `grind` (Grinding XP) atau `arena` (Arena pintar)                                                                                       |
+| `smartAccounts` | opsional: nick dari `accounts` yang main `arena` (policy pintar) walau `mode` = `grind`; tidak boleh berisi `winnerName`                |
 | `room`          | `access` (`privat`/`teman`), `mode`, `difficulty`, `startingCash` (5/10/15), `maxPlayers` (4/6/8), `map`, `awards`, `autoByAchievement` |
 | `achievements`  | `enabled`, `targets` (id pencapaian; kosong = otomatis)                                                                                 |
 | `strategy`      | `riskTolerance` 0 sampai 1, `reserveRounds`, `lendInterest`, `usePinjol`                                                                |
