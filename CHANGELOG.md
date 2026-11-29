@@ -4,6 +4,25 @@ Semua perubahan penting pada proyek ini dicatat di berkas ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
+## [2.9.0](https://github.com/ilramdhan/warga62-autoplay/compare/v2.8.0...v2.9.0) (2026-11-29)
+
+
+### Features
+
+* **runner:** desain ulang dashboard + screenshot README ([#36](https://github.com/ilramdhan/warga62-autoplay/issues/36)) ([feaaaa1](https://github.com/ilramdhan/warga62-autoplay/commit/feaaaa121a64098ffca1d0bde52c1c082cd55b19))
+* **strategy:** smart membangun di provinsi belum lengkap dengan cadangan 35% ([#40](https://github.com/ilramdhan/warga62-autoplay/issues/40)) ([faf979e](https://github.com/ilramdhan/warga62-autoplay/commit/faf979ebb02214a84dd3f119f5b28636177de030))
+
+
+### Bug Fixes
+
+* jangan tinggalkan game berjalan saat koneksi putus; kembali ke meja ([#39](https://github.com/ilramdhan/warga62-autoplay/issues/39)) ([c8e6df9](https://github.com/ilramdhan/warga62-autoplay/commit/c8e6df9feefc5bf80333db00e55346b3de2e15ee))
+* **runner:** route kontrol dashboard terima perintah camelCase ([#41](https://github.com/ilramdhan/warga62-autoplay/issues/41)) ([fb31713](https://github.com/ilramdhan/warga62-autoplay/commit/fb3171327cba8626833405f3afae6af807195b40))
+
+
+### Performance Improvements
+
+* **runner:** pakai grafis Ringan bawaan game di browser headless ([#38](https://github.com/ilramdhan/warga62-autoplay/issues/38)) ([9913e7c](https://github.com/ilramdhan/warga62-autoplay/commit/9913e7c37e7f5deccf20a2f480e51bf44fe30aac))
+
 ## [2.8.0](https://github.com/ilramdhan/warga62-autoplay/compare/v2.7.0...v2.8.0) (2026-11-29)
 
 
