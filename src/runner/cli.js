@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // Playwright runner: menjalankan bot untuk beberapa akun (milik sendiri) di profil Chromium terpisah.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { normalizeConfig, validateConfig } from '../core/config.js';
 import { accountModes } from './accounts.js';
+import { startDashboard } from './dashboard.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SITE = 'https://mainwarga62.id';
@@ -122,61 +122,55 @@ function accountConfig(base, account, mode = base.mode) {
   return normalizeConfig(cfg);
 }
 
-// ---- dashboard (hanya observasi: screenshot + log, tanpa aksi) ----------------
-/** nick -> { mode, role, state, logs, status, shot } */
+// ---- dashboard (pemantauan + kontrol runner; tanpa aksi game) ------------------
+/** nick -> { mode, role, state, paused, logs, status, table, shot, page, restart } */
 const dash = new Map();
+/** Log gabungan semua akun untuk feed dashboard (ring buffer). */
+const feed = [];
 let dashPolledAt = 0;
 const SHOT_MS = 2500;
+const STARTED_AT = Date.now();
 
-function remember(nick, line) {
+function remember(nick, line, kind = 'info') {
   const d = dash.get(nick);
   if (!d) return;
   d.logs.push(line);
   if (d.logs.length > 20) d.logs.shift();
+  feed.push({ ts: Date.now(), nick, kind, msg: line });
+  if (feed.length > 200) feed.shift();
 }
 
-const DASH_HTML = `<!doctype html><html lang="id"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>Warga62 Runner</title><style>
-body{margin:0;padding:12px;background:#111;color:#ddd;font:13px system-ui,sans-serif}
-#g{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr))}
-.c{background:#1c1c1c;border-radius:8px;padding:8px}.c h2{margin:0 0 6px;font-size:14px}
-.c img{width:100%;aspect-ratio:1280/900;object-fit:contain;background:#000;cursor:zoom-in;display:block}
-.s{font-weight:normal;color:#9a9}.s.off{color:#d77}pre{margin:6px 0 0;white-space:pre-wrap;font-size:11px;color:#aaa}
-</style></head><body><div id="g"></div><script>
-const g=document.getElementById('g');
-async function tick(){try{
-const st=await (await fetch('/api/state')).json();const t=Date.now();
-for(const a of st.accounts.slice(0,8)){let c=document.getElementById('c-'+a.nick);
-if(!c){c=document.createElement('div');c.className='c';c.id='c-'+a.nick;
-c.innerHTML='<h2></h2><img alt=""><pre></pre>';const img=c.querySelector('img');
-img.alt='Layar '+a.nick;img.onclick=()=>window.open(img.src,'_blank');g.appendChild(c);}
-const h=c.querySelector('h2');h.textContent=a.nick+' ';const s=document.createElement('span');
-s.className='s'+(a.state==='online'?'':' off');s.textContent='· '+a.mode+', '+a.role+' · '+a.state;h.appendChild(s);
-c.querySelector('img').src='/shot/'+encodeURIComponent(a.nick)+'.jpg?t='+t;
-c.querySelector('pre').textContent=a.logs.slice(-6).join('\\n');}
-}catch(e){}}
-tick();setInterval(tick,${SHOT_MS});
-</script></body></html>`;
-
-function startDashboard(port) {
-  const server = createServer((req, res) => {
-    dashPolledAt = Date.now();
-    const url = new URL(req.url, 'http://x');
-    const shot = url.pathname.match(/^\/shot\/(.+)\.jpg$/);
-    if (url.pathname === '/') {
-      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(DASH_HTML);
-    } else if (url.pathname === '/api/state') {
-      const accounts = [...dash].map(([nick, d]) => ({ nick, ...d, shot: undefined, hasShot: Boolean(d.shot) }));
-      res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ accounts }));
-    } else if (shot && dash.get(decodeURIComponent(shot[1]))?.shot) {
-      res.writeHead(200, { 'content-type': 'image/jpeg', 'cache-control': 'no-store' });
-      res.end(dash.get(decodeURIComponent(shot[1])).shot);
-    } else res.writeHead(404).end('not found');
+function dashState() {
+  let table = null;
+  const accounts = [...dash].map(([nick, d]) => {
+    if (d.table && (!table || d.table.ts > table.ts)) table = d.table;
+    let path = null;
+    try {
+      path = d.page && !d.page.isClosed() ? new URL(d.page.url()).pathname : null;
+    } catch {}
+    const { mode, role, state, paused, logs, status } = d;
+    return { nick, mode, role, state, paused, path, logs, status, hasShot: Boolean(d.shot) };
   });
-  server.on('error', (e) => console.error(`Dashboard gagal: ${e.message}`));
-  server.listen(port, '127.0.0.1', () => console.log(`Dashboard: http://127.0.0.1:${port}`));
-  onShutdown(() => server.close());
-  server.unref();
+  return { now: Date.now(), startedAt: STARTED_AT, accounts, table, feed: feed.slice(-80) };
+}
+
+/** Perintah dari dashboard. Semuanya kontrol runner/loop bot; tidak ada yang menekan tombol game. */
+function control(nick, cmd) {
+  if (cmd === 'stop') return shuttingDown || shutdown();
+  const d = dash.get(nick);
+  if (!d) return;
+  const live = d.page && !d.page.isClosed() ? d.page : null;
+  if (cmd === 'pause' || cmd === 'resume') {
+    d.paused = cmd === 'pause';
+    remember(nick, d.paused ? 'Dashboard: bot dijeda.' : 'Dashboard: bot dilanjutkan.');
+    live?.evaluate((c) => window.__w62Control?.(c), cmd).catch(() => {});
+  } else if (cmd === 'restart') {
+    remember(nick, 'Dashboard: restart browser.');
+    d.restart?.('diminta dashboard');
+  } else if (cmd === 'reload') {
+    remember(nick, 'Dashboard: muat ulang halaman.');
+    live?.goto(`${SITE}/`, { waitUntil: 'domcontentloaded' }).catch(() => {});
+  }
 }
 
 function printEvent(idx, nick, ev) {
@@ -184,7 +178,11 @@ function printEvent(idx, nick, ev) {
   const t = new Date(ev.ts || Date.now()).toLocaleTimeString('id-ID', { hour12: false });
   if (ev.type === 'status') {
     const d = dash.get(nick);
-    if (d) d.status = ev;
+    if (d) {
+      const { table, ...status } = ev;
+      d.status = status;
+      if (table) d.table = { ts: ev.ts || Date.now(), data: table };
+    }
     if (process.env.W62_VERBOSE) console.log(`${tag} ${t} status ${JSON.stringify(ev)}`);
     return;
   }
@@ -192,13 +190,14 @@ function printEvent(idx, nick, ev) {
   const kind = ev.type === 'log' ? ev.level || 'info' : ev.type;
   const mark = ev.type === 'error' || kind === 'error' ? '\x1b[31m' + kind + '\x1b[0m' : kind;
   console.log(`${tag} ${t} ${mark} ${msg}`);
-  remember(nick, `${t} ${kind} ${msg}`);
+  remember(nick, `${t} ${kind} ${msg}`, kind);
 }
 
 async function superviseAccount(pw, account, idx, base, headless, botSource, mode) {
   const cfg = accountConfig(base, account, mode);
   const dir = join(PROFILES, safeDir(account));
-  const d = { mode: cfg.mode, role: cfg.role, state: 'memulai', logs: [], status: null, shot: null };
+  const d = { mode: cfg.mode, role: cfg.role, state: 'memulai', paused: false, logs: [], status: null };
+  Object.assign(d, { table: null, shot: null, page: null, restart: null });
   dash.set(account, d);
   const tag = (m) => {
     console.log(`${paint(idx, `[${account}]`)} ${m}`);
@@ -213,6 +212,8 @@ async function superviseAccount(pw, account, idx, base, headless, botSource, mod
     let lastEvent = Date.now();
     let restart;
     const needRestart = new Promise((r) => (restart = r));
+    d.restart = restart;
+    let closing = false;
     // Daftar SEBELUM membuka browser (Ctrl+C saat launch/goto tetap terdengar) dan lepas di finally
     // supaya tiap restart tidak menumpuk waiter.
     const unsubscribe = onShutdown(() => restart('shutdown'));
@@ -227,11 +228,14 @@ async function superviseAccount(pw, account, idx, base, headless, botSource, mod
         attempt = 0;
         if (ev && typeof ev === 'object') printEvent(idx, account, ev);
       });
+      // Status jeda dari dashboard dibaca bot saat halaman dimuat (bertahan lintas reload/restart).
+      await ctx.exposeBinding('__w62Paused', () => d.paused);
       await ctx.addInitScript({ content: guard(`window.__W62_CONFIG__ = ${JSON.stringify(cfg)};`) });
       await ctx.addInitScript({ content: guard(botSource) });
       // Headful: jendela/halaman yang ditutup pengguna berarti "hentikan akun ini", bukan crash.
       // Headless tidak punya jendela, jadi penutupan di sana tetap dianggap gangguan dan di-restart.
       const closedByUser = (why) => {
+        if (closing) return; // runner sendiri yang menutup (restart)
         if (!headless) userClosed = true;
         restart(why);
       };
@@ -239,6 +243,7 @@ async function superviseAccount(pw, account, idx, base, headless, botSource, mod
       const page = ctx.pages()[0] || (await ctx.newPage());
       page.on('crash', () => restart('halaman crash'));
       page.on('close', () => closedByUser('halaman ditutup'));
+      d.page = page;
 
       for (let n = 0; !shuttingDown; n++) {
         try {
@@ -263,7 +268,9 @@ async function superviseAccount(pw, account, idx, base, headless, botSource, mod
       }, SHOT_MS);
       const watchdogMs = cfg.timing.watchdogMs;
       const timer = setInterval(() => {
-        if (Date.now() - lastEvent > watchdogMs) {
+        // Bot dijeda = sengaja diam, bukan macet.
+        if (d.paused) lastEvent = Date.now();
+        else if (Date.now() - lastEvent > watchdogMs) {
           tag(`Tidak ada event ${Math.round((Date.now() - lastEvent) / 1000)} dtk, memuat ulang ke /.`);
           lastEvent = Date.now();
           page.goto(`${SITE}/`, { waitUntil: 'domcontentloaded' }).catch(() => {});
@@ -279,6 +286,8 @@ async function superviseAccount(pw, account, idx, base, headless, botSource, mod
     } finally {
       unsubscribe();
       d.state = 'restart';
+      d.page = null;
+      closing = true;
       if (ctx) await ctx.close().catch(() => {});
     }
     if (shuttingDown || userClosed) break;
@@ -327,7 +336,17 @@ async function cmdRun(args) {
   for (const acc of accounts) {
     console.log(`  ${paint(accounts.indexOf(acc), acc)}: ${modes[acc]}${acc === raw.hostName ? ', host' : ''}`);
   }
-  if (args.dashboard) startDashboard(args.dashboard === true ? 6262 : Number(args.dashboard));
+  if (args.dashboard) {
+    startDashboard({
+      port: args.dashboard === true ? 6262 : Number(args.dashboard),
+      getState: dashState,
+      getShot: (nick) => dash.get(nick)?.shot ?? null,
+      nicks: () => [...dash.keys()],
+      onControl: control,
+      onPoll: () => (dashPolledAt = Date.now()),
+      onClose: onShutdown,
+    });
+  }
   const tasks = [];
   for (const acc of ordered) {
     if (shuttingDown) break;
@@ -380,13 +399,14 @@ const HELP = `Pemakaian:
   node src/runner/cli.js run --config runner.config.json [--headful] [--dashboard [port]]
   node src/runner/cli.js doctor [--config runner.config.json]`;
 
-process.on('SIGINT', () => {
+function shutdown() {
   if (shuttingDown) process.exit(130);
   shuttingDown = true;
   console.log('\nMenutup browser...');
   for (const fn of stopWaiters) fn();
   setTimeout(() => process.exit(0), 8000).unref();
-});
+}
+process.on('SIGINT', shutdown);
 
 const args = parseArgs(process.argv.slice(2));
 const cmd = args._[0];
