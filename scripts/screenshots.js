@@ -1,11 +1,14 @@
-// Membuat screenshot UI extension (popup & options) + banner ke docs/images/.
-// Pakai: npm run build && npm run screenshots
-// Extension dibuka lewat server HTTP lokal dengan stub `chrome.*` berisi data demo (nick generik).
+// Membuat screenshot UI extension (popup & options), dashboard runner, terminal runner + banner ke docs/images/.
+// Pakai: npm run build && npm run screenshots   (SHOTS=dashboard,terminal untuk sebagian saja)
+// Extension dibuka lewat server HTTP lokal dengan stub `chrome.*`; dashboard memakai startDashboard asli dengan
+// state palsu. Semua data demo sintetis dengan nick generik.
+import { spawnSync } from 'node:child_process';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { startDashboard } from '../src/runner/dashboard.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const EXT = path.join(ROOT, 'dist', 'extension');
@@ -18,6 +21,8 @@ if (!fs.existsSync(path.join(EXT, 'popup', 'popup.html'))) {
 }
 fs.mkdirSync(OUT, { recursive: true });
 
+const ONLY = process.env.SHOTS ? process.env.SHOTS.split(',') : null;
+const want = (name) => !ONLY || ONLY.includes(name);
 const rp = (n) => n;
 const demo = {
   config: {
@@ -124,6 +129,213 @@ const demo = {
   ].map((msg, i, a) => ({ type: 'log', level: 'info', msg, ts: Date.now() - (a.length - i) * 15000 })),
 };
 
+// ---- Dashboard runner: state palsu (8 akun, game di tengah ronde, satu akun error, satu perlu restart) ----
+const NICKS = ['satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan'].map((n) => 'warga.' + n);
+const NOW = Date.now();
+const DASH_MODES = { 'warga.satu': 'arena' };
+function dashDemo() {
+  const T = (s) => new Date(NOW - s * 1000).toLocaleTimeString('id-ID', { hour12: false });
+  const feed = [];
+  const logs = Object.fromEntries(NICKS.map((n) => [n, []]));
+  const add = (s, nick, kind, msg) => {
+    const line = `${T(s)} ${kind} ${msg}`;
+    feed.push({ ts: NOW - s * 1000, nick, kind, msg: line });
+    logs[nick].push(line);
+  };
+  for (const n of NICKS) add(520, n, 'info', 'Bot aktif.');
+  const script = [
+    [400, 'warga.satu', 'info', 'Game dimulai, 8 pemain.'],
+    [330, 'warga.tiga', 'info', 'Beli: Palembang (Rp1,2 jt).'],
+    [300, 'warga.satu', 'info', 'Beli: Makassar (Rp1,6 jt) — melengkapi provinsi Sulsel.'],
+    [260, 'warga.lima', 'info', 'Bayar tol: Rp300 rb.'],
+    [240, 'warga.enam', 'warn', 'Tombol Kocok tidak muncul 60 dtk; muat ulang halaman.'],
+    [200, 'warga.dua', 'info', 'Gadai Bantul (Rp500 rb) untuk bayar sewa.'],
+    [180, 'warga.tujuh', 'info', 'Pengaturan disimpan; berlaku setelah restart akun ini.'],
+    [150, 'warga.satu', 'info', 'Bangun 3 kota di Sulsel: Rp1,5 jt.'],
+    [120, 'warga.empat', 'info', 'Masuk Lapas (Razia).'],
+    [95, 'warga.enam', 'error', 'Halaman crash (Target closed); browser dibuka ulang.'],
+    [70, 'warga.delapan', 'info', 'Dashboard: bot dijeda.'],
+    [45, 'warga.tiga', 'info', 'Kartu Takdir: terima Rp200 rb.'],
+    [20, 'warga.satu', 'info', 'Kocok (perfect) dilepas di 88% [zona].'],
+    [8, 'warga.lima', 'info', 'Bayar sewa Jakarta Pusat ke warga.satu: Rp640 rb.'],
+  ];
+  for (const [s, n, k, m] of script) add(s, n, k, m);
+  const players = [
+    ['warga.satu', 18_400_000, 31_900_000, 12, 33],
+    ['warga.tiga', 9_100_000, 22_600_000, 7, 14],
+    ['warga.dua', 3_200_000, 17_800_000, 6, 21],
+    ['warga.lima', 6_700_000, 15_200_000, 4, 46],
+    ['warga.delapan', 7_900_000, 13_400_000, 4, 38],
+    ['warga.empat', 2_100_000, 9_700_000, 4, 12],
+    ['warga.tujuh', 4_800_000, 8_900_000, 3, 27],
+    ['warga.enam', 1_300_000, 6_100_000, 1, 5],
+  ].map(([name, cash, netWorth, tiles, position], i) => ({
+    id: 'p' + i,
+    name,
+    cash,
+    netWorth,
+    debt: name === 'warga.dua' ? 1_500_000 : 0,
+    receivables: 0,
+    position,
+    inJail: name === 'warga.empat',
+    skipTurns: 0,
+    bankrupt: false,
+    afk: false,
+    auto: false,
+    connected: name !== 'warga.enam',
+    keepCards: name === 'warga.tiga' ? ['Bebas Razia'] : [],
+    tiles,
+  }));
+  const own = (ids, owner, lv = 0, m = false) => ids.map((i) => [i, owner, lv, m]);
+  const tiles = [
+    ...own([29, 30, 31], 'p0', 3),
+    ...own([45, 46, 47], 'p0', 2),
+    ...own([37, 38, 39], 'p0', 1),
+    ...own([13, 14, 15], 'p1', 1),
+    ...own([1, 2, 3, 6], 'p1'),
+    ...own([25, 26], 'p2', 0, true),
+    ...own([27, 41, 42, 43], 'p2'),
+    ...own([18, 19, 21, 22], 'p3'),
+    ...own([9, 10, 11, 17], 'p4'),
+    ...own([5, 7, 33, 34], 'p5'),
+    ...own([49, 50], 'p6'),
+    ...own([51], 'p6', 0, true),
+    ...own([23], 'p7'),
+  ].filter(([i]) => i < 48);
+  const table = {
+    round: 14,
+    maxRounds: 20,
+    roundsLeft: 6,
+    gameMode: 'ronde',
+    difficulty: 'medium',
+    crisis: false,
+    rentMultiplier: 1.2,
+    feeMultiplier: 1,
+    tempo: 'normal',
+    phase: 'pre_roll',
+    currentPlayer: 'p0',
+    turnOrder: players.map((p) => p.id),
+    dice: [4, 3],
+    treasury: 12_600_000,
+    pending: null,
+    players,
+    tiles,
+    loans: [],
+    events: [
+      'warga.lima membayar sewa Rp640 rb ke warga.satu',
+      'warga.tiga mengambil kartu Takdir',
+      'warga.empat masuk Lapas',
+    ],
+  };
+  const accounts = NICKS.map((nick, i) => {
+    const arena = DASH_MODES[nick] === 'arena';
+    const broken = nick === 'warga.enam';
+    return {
+      nick,
+      mode: arena ? 'arena' : 'grind',
+      role: nick === 'warga.dua' ? 'host' : 'guest',
+      state: broken ? 'restart' : 'online',
+      paused: nick === 'warga.delapan',
+      stale: nick === 'warga.tujuh',
+      path: '/room/K7Q2',
+      logs: logs[nick],
+      hasShot: !broken,
+      status: broken
+        ? null
+        : {
+            state: i % 3 ? 'waiting' : 'acting',
+            handler: i % 3 ? null : 'roll',
+            decisions: arena
+              ? [{ label: 'Bangun 3 kota: Rp1,5 jt', reason: 'kas di atas cadangan, provinsi lengkap' }]
+              : [{ label: 'Lewati beli', reason: 'mode grind: biarkan pemenang unggul' }],
+            insight: arena ? { me: { stance: 'agresif', stanceWhy: 'memimpin Rp9,3 jt', reserve: 2_400_000 } } : null,
+            lastAction: { msg: arena ? 'Kocok (perfect) dilepas di 88%' : 'Menunggu giliran' },
+          },
+    };
+  });
+  const raw = {
+    headless: true,
+    accounts: NICKS,
+    hostName: 'warga.dua',
+    winnerName: 'warga.satu',
+    mode: 'grind',
+    smartAccounts: ['warga.satu'],
+    accountModes: Object.fromEntries(NICKS.map((n) => [n, DASH_MODES[n] || 'grind'])),
+    room: {
+      access: 'privat',
+      mode: 'ronde',
+      rounds: 20,
+      difficulty: 'normal',
+      startingCash: 10,
+      maxPlayers: 8,
+      tempo: 'normal',
+      map: 'acak',
+      awards: true,
+      autoByAchievement: false,
+    },
+    timing: { minStartPlayers: 8 },
+  };
+  const state = {
+    now: NOW,
+    startedAt: NOW - (3 * 3600 + 42 * 60) * 1000,
+    stopPending: false,
+    applyPending: false,
+    accounts,
+    table: { ts: NOW - 2000, data: table },
+    feed,
+  };
+  return { state, raw };
+}
+
+/** Terminal `npm run runner -- run --dashboard` (contoh sintetis), dirender sebagai HTML. */
+function terminalHtml() {
+  const C = ['#4ec9e0', '#e5c07b', '#c678dd', '#98c379', '#61afef', '#e06c75', '#56d4dd', '#f0d58c'];
+  const tag = (n) => `<span style="color:${C[NICKS.indexOf(n)]}">[${n}]</span>`;
+  const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const lines = [
+    '<span class="p">$</span> npm run runner -- run --dashboard',
+    '',
+    'Menjalankan 8 akun (headless). Tekan Ctrl+C untuk berhenti.',
+    'Rekaman sesi: .runner-logs/sesi-2026-11-29T09-12-04-511Z.jsonl',
+    ...NICKS.map(
+      (n, i) =>
+        `  <span style="color:${C[i]}">${n}</span>: ${DASH_MODES[n] || 'grind'}${n === 'warga.dua' ? ', host' : ''}`,
+    ),
+    'Dashboard: http://127.0.0.1:6262',
+    ...[
+      ['warga.satu', '09:12:09', 'info', 'Bot aktif (mode arena, peran tamu).'],
+      ['warga.dua', '09:12:11', 'info', 'Membuat room privat (Ronde 20, Normal, 8 pemain).'],
+      ['warga.dua', '09:12:14', 'info', 'Mengundang: warga.satu, warga.tiga, warga.empat, …'],
+      ['warga.tiga', '09:12:17', 'info', 'Menerima undangan dari warga.dua.'],
+      ['warga.dua', '09:12:41', 'info', 'Semua akun hadir (8/8). Mulai game.'],
+      ['warga.satu', '09:13:02', 'info', 'Kocok (perfect) dilepas di 86% [zona].'],
+      ['warga.satu', '09:13:06', 'info', 'Beli: Makassar (Rp1,6 jt) — melengkapi provinsi Sulsel.'],
+      ['warga.lima', '09:13:20', 'info', 'Bayar tol: Rp300 rb.'],
+      ['warga.enam', '09:13:48', 'warn', 'Tombol Kocok tidak muncul 60 dtk; muat ulang halaman.'],
+      ['warga.dua', '09:14:03', 'info', 'Gadai Bantul (Rp500 rb) untuk bayar sewa.'],
+      ['warga.enam', '09:14:31', 'error', 'Halaman crash (Target closed); browser dibuka ulang.'],
+      ['warga.satu', '09:14:55', 'info', 'Bangun 3 kota di Sulsel: Rp1,5 jt.'],
+    ].map(([n, t, k, m]) => {
+      const kind = k === 'error' ? '<span class="e">error</span>' : k === 'warn' ? '<span class="w">warn</span>' : k;
+      return `${tag(n)} ${t} ${kind} ${esc(m)}`;
+    }),
+    '<span class="p">^C</span>',
+    'Akan berhenti setelah game ini selesai. Ctrl+C lagi = paksa berhenti sekarang.',
+  ];
+  return (
+    `<!doctype html><meta charset="utf-8"><style>
+    body{margin:0;background:#e9ecf1;padding:24px;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace}
+    .win{width:1000px;border-radius:12px;overflow:hidden;background:#141821;color:#d4d8e0;
+      box-shadow:0 2px 4px rgb(0 0 0/.12),0 18px 40px rgb(0 0 0/.18)}
+    .bar{display:flex;gap:8px;align-items:center;padding:11px 14px;background:#20252f;color:#8a93a3;font-size:12px}
+    .bar i{width:12px;height:12px;border-radius:50%;background:#ff5f57}.bar i+i{background:#febc2e}
+    .bar i+i+i{background:#28c840}.bar span{margin-left:10px}pre{margin:0;padding:16px 18px 20px;white-space:pre-wrap}
+    .p{color:#7f8796}.e{color:#ff6b6b;font-weight:700}.w{color:#e5c07b}
+  </style><div class="win"><div class="bar"><i></i><i></i><i></i><span>warga62-autoplay — contoh sintetis</span></div>` +
+    `<pre>${lines.join('\n')}</pre></div>`
+  );
+}
+
 // Dipasang sebelum skrip halaman: stub minimal chrome.* berbasis memori.
 function installStub(data) {
   const mk = () => {
@@ -228,59 +440,139 @@ async function newPage(width, height) {
 }
 
 try {
-  // Popup
-  const pop = await newPage(408, 600);
-  await pop.goto(`${base}/popup/popup.html`);
-  await pop.addStyleTag({
-    content:
-      'body{width:360px!important;padding:24px!important}.logs{height:auto!important;overflow:visible!important}',
-  });
-  await pop.waitForTimeout(600);
-  await shoot(pop, 'popup.png', ['body > *'], { fullWidth: true });
-  await pop.context().close();
-
-  // Options (desktop)
-  const opt = await newPage(1280, 800);
-  await opt.goto(`${base}/options/options.html`);
-  for (const tab of ['akun', 'mode', 'room', 'capaian', 'strategi', 'monitor', 'log']) {
-    await opt.click(`[data-tab="${tab}"]`);
-    await opt.waitForTimeout(300);
-    if (tab === 'capaian') {
-      // Daftar pencapaian punya scroll internal; potong tepat setelah 4 baris kartu supaya tidak ada kartu terpotong.
-      await opt.evaluate(() => {
-        const list = document.querySelector('#tab-capaian [style*="overflow"], #tab-capaian .catalog, #tab-capaian ul');
-        const box =
-          list ??
-          [...document.querySelectorAll('#tab-capaian *')].find((e) => getComputedStyle(e).overflowY === 'auto');
-        if (!box) return;
-        const items = [...box.children];
-        const top = box.getBoundingClientRect().top;
-        const cut = items[7] ?? items[items.length - 1];
-        if (cut) box.style.maxHeight = `${Math.ceil(cut.getBoundingClientRect().bottom - top)}px`;
-        box.style.overflow = 'hidden';
-      });
+  if (want('dashboard')) {
+    const { state, raw } = dashDemo();
+    // Screenshot game palsu per akun (JPEG sintetis, bukan layar game asli).
+    const sp = await newPage(640, 450);
+    const shots = {};
+    for (const [i, n] of NICKS.entries()) {
+      await sp.setContent(
+        `<body style="margin:0;height:450px;display:grid;place-items:center;font:600 22px system-ui;color:#fff;` +
+          `background:linear-gradient(160deg,hsl(${150 + i * 9} 45% 30%),hsl(${200 + i * 9} 50% 16%))">` +
+          `<div style="text-align:center">Layar game ${n}<div style="font-size:14px;opacity:.7">contoh</div></div>`,
+      );
+      shots[n] = await sp.screenshot({ type: 'jpeg', quality: 70 });
     }
-    await shoot(opt, `options-${tab}.png`, ['.masthead', '.notice', '.layout', 'main']);
+    await sp.context().close();
+    let cfg = raw;
+    const dash = startDashboard({
+      port: 0,
+      getState: () => ({ ...state, now: Date.now(), table: { ...state.table, ts: Date.now() - 2000 } }),
+      getShot: (n) => shots[n] ?? null,
+      nicks: () => NICKS,
+      onControl: () => {},
+      getConfig: () => cfg,
+      saveConfig: (patch) => ((cfg = { ...cfg, ...patch }), { errors: [] }),
+    });
+    await new Promise((r) => (dash.server.listening ? r() : dash.server.once('listening', r)));
+    const url = `http://127.0.0.1:${dash.server.address().port}/`;
+    // README memakai tema terang; SHOTS_DARK=1 juga membuat versi gelap untuk pengecekan.
+    for (const scheme of process.env.SHOTS_DARK ? ['light', 'dark'] : ['light']) {
+      const sfx = scheme === 'dark' ? '-dark' : '';
+      for (const [w, h, name] of [
+        [1440, 900, 'dashboard'],
+        [390, 844, 'dashboard-mobile'],
+      ]) {
+        const ctx = await browser.newContext({
+          viewport: { width: w, height: h },
+          deviceScaleFactor: w > 800 ? 1.5 : 2,
+          colorScheme: scheme,
+        });
+        const page = await ctx.newPage();
+        page.on('pageerror', (e) => console.warn('pageerror:', e.message));
+        await page.goto(url);
+        await page.waitForTimeout(900);
+        await page.screenshot({ path: out(`${name}${sfx}.png`), fullPage: name === 'dashboard' });
+        if (name === 'dashboard') {
+          await page.goto(url + '#pengaturan');
+          await page.waitForTimeout(900);
+          // Bar Simpan sticky: perbesar viewport ke tinggi halaman supaya bar ada di bawah, bukan di tengah.
+          const full = await page.evaluate(() => document.documentElement.scrollHeight);
+          await page.setViewportSize({ width: w, height: full });
+          await page.screenshot({ path: out(`dashboard-pengaturan${sfx}.png`) });
+        }
+        await ctx.close();
+      }
+    }
+    dash.server.close();
   }
-  await opt.context().close();
 
-  // Monitor (mobile)
-  const mob = await newPage(390, 844);
-  await mob.goto(`${base}/options/options.html`);
-  await mob.addStyleTag({ content: 'body{padding-left:24px!important;padding-right:32px!important}' });
-  await mob.click('[data-tab="monitor"]');
-  await mob.waitForTimeout(300);
-  await shoot(mob, 'options-monitor-mobile.png', ['.masthead', '.notice', '.layout', 'main'], { fullWidth: true });
-  await mob.context().close();
+  if (want('terminal')) {
+    const tp = await newPage(1048, 900);
+    await tp.setContent(terminalHtml());
+    const box = await tp.locator('.win').boundingBox();
+    await tp.screenshot({
+      path: out('runner-terminal.png'),
+      clip: { x: box.x - 24, y: box.y - 24, width: box.width + 48, height: box.height + 48 },
+    });
+    await tp.context().close();
+  }
+
+  if (want('extension')) {
+    // Popup
+    const pop = await newPage(408, 600);
+    await pop.goto(`${base}/popup/popup.html`);
+    await pop.addStyleTag({
+      content:
+        'body{width:360px!important;padding:24px!important}.logs{height:auto!important;overflow:visible!important}',
+    });
+    await pop.waitForTimeout(600);
+    await shoot(pop, 'popup.png', ['body > *'], { fullWidth: true });
+    await pop.context().close();
+
+    // Options (desktop)
+    const opt = await newPage(1280, 800);
+    await opt.goto(`${base}/options/options.html`);
+    for (const tab of ['akun', 'mode', 'room', 'capaian', 'strategi', 'monitor', 'log']) {
+      await opt.click(`[data-tab="${tab}"]`);
+      await opt.waitForTimeout(300);
+      if (tab === 'capaian') {
+        // Daftar pencapaian punya scroll internal; potong tepat setelah 4 baris kartu supaya tidak ada kartu terpotong.
+        await opt.evaluate(() => {
+          const list = document.querySelector(
+            '#tab-capaian [style*="overflow"], #tab-capaian .catalog, #tab-capaian ul',
+          );
+          const box =
+            list ??
+            [...document.querySelectorAll('#tab-capaian *')].find((e) => getComputedStyle(e).overflowY === 'auto');
+          if (!box) return;
+          const items = [...box.children];
+          const top = box.getBoundingClientRect().top;
+          const cut = items[7] ?? items[items.length - 1];
+          if (cut) box.style.maxHeight = `${Math.ceil(cut.getBoundingClientRect().bottom - top)}px`;
+          box.style.overflow = 'hidden';
+        });
+      }
+      await shoot(opt, `options-${tab}.png`, ['.masthead', '.notice', '.layout', 'main']);
+    }
+    await opt.context().close();
+
+    // Monitor (mobile)
+    const mob = await newPage(390, 844);
+    await mob.goto(`${base}/options/options.html`);
+    await mob.addStyleTag({ content: 'body{padding-left:24px!important;padding-right:32px!important}' });
+    await mob.click('[data-tab="monitor"]');
+    await mob.waitForTimeout(300);
+    await shoot(mob, 'options-monitor-mobile.png', ['.masthead', '.notice', '.layout', 'main'], { fullWidth: true });
+    await mob.context().close();
+  }
 
   // Banner
-  const svg = fs.readFileSync(out('banner.svg'), 'utf8');
-  const bp = await newPage(1280, 400);
-  await bp.setContent(`<body style="margin:0">${svg}</body>`);
-  await bp.screenshot({ path: out('banner.png'), clip: { x: 0, y: 0, width: 1280, height: 400 } });
-  await bp.context().close();
+  if (want('banner')) {
+    const svg = fs.readFileSync(out('banner.svg'), 'utf8');
+    const bp = await newPage(1280, 400);
+    await bp.setContent(`<body style="margin:0">${svg}</body>`);
+    await bp.screenshot({ path: out('banner.png'), clip: { x: 0, y: 0, width: 1280, height: 400 } });
+    await bp.context().close();
+  }
 } finally {
   await browser.close();
   server.close();
 }
+// Kompres PNG kalau pngquant terpasang (opsional, bukan dependency).
+const pngs = fs.readdirSync(OUT).filter((f) => f.endsWith('.png') && f !== 'banner.png');
+const q = spawnSync('pngquant', ['--quality', '80-95', '--skip-if-larger', '--force', '--ext', '.png', ...pngs], {
+  cwd: OUT,
+});
+if (q.error) console.log('pngquant tidak ada; PNG tidak dikompres.');
 console.log('Selesai: docs/images/');
