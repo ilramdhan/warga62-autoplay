@@ -307,7 +307,7 @@ async function cmdRun(args) {
   // yang boleh ada di room tanpa menjeda bot.
   const known = Array.isArray(raw.knownAccounts) ? raw.knownAccounts : [];
   const shared = { ...base, accounts: [...accounts, ...known], roster: accounts, hostName: raw.hostName };
-  // smartAccounts: akun yang main 'arena' (policy smart) walau mode dasar 'grind'.
+  // smartAccounts: akun yang main 'arena' (policy smart) walau mode dasar 'grind' / 'normal'.
   const modes = accountModes(raw, base.mode);
   // Validasi config tiap akun SEBELUM membuka browser: config salah = berhenti dengan kode non-nol.
   const problems = accounts.flatMap((acc) =>

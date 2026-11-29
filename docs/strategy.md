@@ -27,7 +27,7 @@ Selain field di `docs/architecture.md`, View juga menyediakan: `gameMode` (`surv
 `player(idAtauNama)`, `idOf`, `ownsProvince`, `provinceCount`, `completeProvinces`, `isTakeoverSafe`,
 `takeoverPrice`, `debtOf`, `tilesOf`, `isJailed`, `pinjolAvailable`, `winner`.
 
-- `mode` = mode bot (`grind`/`arena`), bukan mode game. Mode game ada di `gameMode` / `settings.mode`.
+- `mode` = mode bot (`grind`/`arena`/`normal`), bukan mode game. Mode game ada di `gameMode` / `settings.mode`.
 - `rentAt(i, level?, asOwner?)`: tanpa argumen tambahan = sewa nyata (0 kalau digadai/tak bertuan). Dengan
   `level`/`asOwner` = sewa hipotetis (dipakai untuk menilai beli/bangun).
 - `netWorth(id)` = kas + harga tanah + biaya bangunan + piutang (`receivablesOf`: pinjaman aktif ke pemain lain,
@@ -205,6 +205,48 @@ Setiap akun main sendiri untuk menang, tanpa kerja sama.
 - **Tingkat**: gaji, pengali sewa/biaya, jaminan, rasio gadai/tebus/refund, pengali ambil alih, dan Pinjol semua
   dibaca dari tabel `DIFFICULTY`.
 - `rollTarget` default **Perfect** (peluang kembar 2× untuk keluar Lapas, lemparan satu dadu ambil yang terbaik).
+
+## Mode normal (`normal.js`)
+
+Lawan biasa setara Autopilot game, untuk mengisi meja dengan akun sendiri tanpa kolusi. Tidak membaca
+`accounts`/`winnerName` dan mengabaikan flag pencapaian, jadi akun sendiri diperlakukan sama dengan pemain lain.
+
+- Beli kota bila sisa kas setelah beli ≥ Rp2 jt; bangun bila sisa kas ≥ Rp4 jt (urut kandidat). Tanpa ambil alih.
+- Kocok selalu **Biasa**. Di Lapas bayar jaminan bila kas > Rp2 jt + jaminan.
+- Tidak meminjamkan, menolak semua permintaan uang & tukar tanah, tidak pernah mengirim uang.
+- Gali Lubang: jual bangunan → gadai → Pinjol → minta pinjaman pemain (sekali) → bangkrut; tawaran pinjaman diterima
+  yang bunganya terendah.
+- Kartu pilihan, pilih petak/pemain, tol, kartu Simpanan, Joki Dadu: heuristik smart (pemain wajar memilih opsi
+  yang masuk akal).
+
+## Rekomendasi room
+
+Simulasi `1 smart (kursi "me") vs 7 normal`, 8 pemain, 300 game per baris (baseline = Autopilot di kursi yang sama,
+seed sama). "Menang" = peringkat 1 di antara pemain = **Juara 2** (Juara 1 selalu Negara). Giliran = total giliran
+semua pemain (ukuran durasi). Rata-rata seluruh 48 setelan: smart 29,2% vs Autopilot 12,7% (acak 1/8 = 12,5%).
+
+| Tingkat | Modal | Mode     | Smart menang | Autopilot menang | Giliran | Ronde |
+| ------- | ----- | -------- | -----------: | ---------------: | ------: | ----: |
+| Normal  | 5 jt  | Survival |          81% |              11% |     331 |  54,5 |
+| Normal  | 5 jt  | Ronde 20 |          59% |              12% |     158 |    20 |
+| Normal  | 5 jt  | Ronde 15 |          44% |              12% |     119 |    15 |
+| Normal  | 5 jt  | Ronde 10 |          29% |              14% |      79 |    10 |
+| Santai  | 5 jt  | Survival |          65% |              14% |     531 |   105 |
+| Inflasi | 5 jt  | Survival |          63% |               9% |     275 |  46,3 |
+| Inflasi | 5 jt  | Ronde 20 |          43% |              14% |     156 |    20 |
+| Krismon | 5 jt  | Ronde 20 |          36% |              10% |     143 |    20 |
+| Normal  | 10 jt | Ronde 20 |          28% |              10% |     158 |    20 |
+| Normal  | 15 jt | Ronde 20 |          20% |              10% |     158 |    20 |
+
+- **Modal 5 jt paling menguntungkan smart** di semua tingkat; modal 10/15 jt membuat lawan sulit bangkrut dan
+  keunggulan smart menyusut ke 15–30%.
+- **Rekomendasi: Normal, modal 5 jt, Ronde 20** (59% Juara 2, 158 giliran, selalu ≥ 10 ronde jadi pencapaian
+  Juara 2 terhitung; juga memenuhi preset pencapaian Ronde 20). Ronde 15 setara per waktu (44% / 119 giliran) bila
+  ingin game lebih pendek. Survival 5 jt menang paling sering (81%) tapi durasinya 2× lebih panjang dan tidak tentu.
+- Ronde 10 terlalu pendek untuk smart (29%).
+- Tempo tidak disimulasikan; **Kilat** (batas waktu 0,6×) mempercepat game tanpa mengubah aturan.
+- `room.autoByAchievement: true` menimpa tingkat/modal/mode sesuai target pencapaian (mis. Krismon + 15 jt, Ronde 10) dan bisa menurunkan peluang smart ke 15–20%. Untuk meja ini biarkan `false` (bawaan) dan nyalakan sementara
+  hanya saat mengejar pencapaian tertentu. Akun normal mengabaikan flag pencapaian; hanya akun smart yang terpengaruh.
 
 ## Monitor (`strategy/insight.js`)
 

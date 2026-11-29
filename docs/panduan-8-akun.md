@@ -1,6 +1,6 @@
 # Panduan: 8 akun sendiri di satu room Privat (runner headless)
 
-Panduan langkah demi langkah untuk pemula di macOS. Tujuannya: 8 akun Google **milik kamu sendiri** main bareng di satu room **Privat**, satu akun memakai mode pintar (smart), dan semuanya dipantau lewat dashboard.
+Panduan langkah demi langkah untuk pemula di macOS. Tujuannya: 8 akun Google **milik kamu sendiri** main bareng di satu room **Privat**, satu akun memakai mode pintar (smart) melawan 7 akun mode `normal`, dan semuanya dipantau lewat dashboard.
 
 > Gunakan dengan bijak: hanya akun milik sendiri, hanya room Privat. Bot bisa melanggar ketentuan game dan risikonya ditanggung sendiri. Baca [responsible-use.md](responsible-use.md).
 
@@ -39,20 +39,28 @@ Buat file `runner.config.json` di folder proyek (atau salin dari `src/runner/run
     "warga.delapan"
   ],
   "hostName": "warga.satu",
-  "winnerName": "warga.dua",
-  "mode": "grind",
-  "smartAccounts": ["warga.tiga"],
+  "mode": "normal",
+  "smartAccounts": ["warga.satu"],
   "room": {
     "access": "privat",
-    "maxPlayers": 8
+    "maxPlayers": 8,
+    "difficulty": "normal",
+    "startingCash": 5,
+    "mode": "ronde",
+    "rounds": 20
   }
 }
 ```
 
 - `accounts`: nama 8 akun. **Tips: pakai nick yang tampil di game**, supaya log dan dashboard mudah dibaca.
 - `hostName`: akun yang membuat room dan memulai game.
-- `winnerName`: akun yang diarahkan menang di mode grind.
-- `smartAccounts`: akun yang bermain dengan mode pintar (arena). Harus ada di `accounts` dan **tidak boleh** sama dengan `winnerName`.
+- `mode`: `"normal"` = akun lain main jujur setara Autopilot game: **tidak ada uang yang dikirim antar akun**, tidak
+  meminjamkan, menolak permintaan uang & tukar tanah, dan akun sendiri tidak diperlakukan khusus. (`"grind"` =
+  pengumpan mengirim kas ke `winnerName`.)
+- `smartAccounts`: akun utama yang bermain dengan mode pintar (arena). Harus ada di `accounts`. Di mode grind tidak
+  boleh sama dengan `winnerName`.
+- `room`: setelan yang paling menguntungkan akun pintar menurut simulasi (Normal, modal 5 jt, Ronde 20); lihat
+  [Rekomendasi room](strategy.md#rekomendasi-room).
 - `room.access` tetap `"privat"`.
 
 Opsi lain (strategi, jeda, chat) dijelaskan di [runner.md](runner.md).

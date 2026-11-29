@@ -58,21 +58,21 @@ Runner menjalankan guest lebih dulu, host terakhir (jeda 2 detik). Log tiap akun
 
 Bentuknya sama dengan konfigurasi extension, ditambah:
 
-| Field           | Arti                                                                                                                                    |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `headless`      | `true` (bawaan) tanpa jendela; `--headful` menimpa                                                                                      |
-| `accounts`      | 2 sampai 8 nick milikmu yang ikut main (roster; tiap akun dijalankan); tidak boleh melebihi `room.maxPlayers`                           |
-| `knownAccounts` | opsional: nick milikmu lain yang boleh ada di room tanpa menjeda bot (tidak dijalankan, tidak diundang)                                 |
-| `hostName`      | nick host; akun ini jadi `host`, sisanya `guest`                                                                                        |
-| `winnerName`    | akun pemenang untuk mode `grind`                                                                                                        |
-| `mode`          | `grind` (Grinding XP) atau `arena` (Arena pintar)                                                                                       |
-| `smartAccounts` | opsional: nick dari `accounts` yang main `arena` (policy pintar) walau `mode` = `grind`; tidak boleh berisi `winnerName`                |
-| `room`          | `access` (`privat`/`teman`), `mode`, `difficulty`, `startingCash` (5/10/15), `maxPlayers` (4/6/8), `map`, `awards`, `autoByAchievement` |
-| `achievements`  | `enabled`, `targets` (id pencapaian; kosong = otomatis)                                                                                 |
-| `strategy`      | `riskTolerance` 0 sampai 1, `reserveRounds`, `lendInterest`, `usePinjol`                                                                |
-| `chat`          | `enabled`, `stickers`, `quickPhrases`, `customPhrases`                                                                                  |
-| `timing`        | `tickMs`, `actionDelayMs` [min, maks], `buildDelayPerTileMs`, `watchdogMs`, `minStartPlayers`, `inviteRetryMs`                          |
-| `debug`         | log lebih rinci                                                                                                                         |
+| Field           | Arti                                                                                                                                      |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `headless`      | `true` (bawaan) tanpa jendela; `--headful` menimpa                                                                                        |
+| `accounts`      | 2 sampai 8 nick milikmu yang ikut main (roster; tiap akun dijalankan); tidak boleh melebihi `room.maxPlayers`                             |
+| `knownAccounts` | opsional: nick milikmu lain yang boleh ada di room tanpa menjeda bot (tidak dijalankan, tidak diundang)                                   |
+| `hostName`      | nick host; akun ini jadi `host`, sisanya `guest`                                                                                          |
+| `winnerName`    | akun pemenang untuk mode `grind`                                                                                                          |
+| `mode`          | `grind` (Grinding XP), `arena` (Arena pintar), atau `normal` (lawan biasa setara Autopilot, tanpa kirim uang)                             |
+| `smartAccounts` | opsional: nick dari `accounts` yang main `arena` (policy pintar) walau `mode` = `grind`/`normal`; tidak boleh berisi `winnerName` (grind) |
+| `room`          | `access` (`privat`/`teman`), `mode`, `difficulty`, `startingCash` (5/10/15), `maxPlayers` (4/6/8), `map`, `awards`, `autoByAchievement`   |
+| `achievements`  | `enabled`, `targets` (id pencapaian; kosong = otomatis)                                                                                   |
+| `strategy`      | `riskTolerance` 0 sampai 1, `reserveRounds`, `lendInterest`, `usePinjol`                                                                  |
+| `chat`          | `enabled`, `stickers`, `quickPhrases`, `customPhrases`                                                                                    |
+| `timing`        | `tickMs`, `actionDelayMs` [min, maks], `buildDelayPerTileMs`, `watchdogMs`, `minStartPlayers`, `inviteRetryMs`                            |
+| `debug`         | log lebih rinci                                                                                                                           |
 
 `myName` dan `role` diisi otomatis per akun.
 

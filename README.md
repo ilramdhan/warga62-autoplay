@@ -28,10 +28,11 @@ Bot auto-play untuk **[Warga +62](https://mainwarga62.id)**, game monopoli satir
 
 ### Mode bermain
 
-| Mode             | Untuk apa                      | Cara kerja                                                                                                                                                                                                                                                                                        |
-| ---------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Grinding XP**  | Mengumpulkan XP & menang cepat | Satu akun ditetapkan sebagai pemenang. Akun lain (pengumpan) mengirim kasnya ke pemenang, tidak membeli, lalu bangkrut sehingga game selesai cepat dan langsung diulang. Bawaan: Survival cepat.                                                                                                  |
-| **Arena pintar** | Semua akun main untuk menang   | Tiap akun bermain sendiri-sendiri tanpa kerja sama: menjaga cadangan kas dari risiko sewa, melengkapi provinsi lalu membangun, ambil alih hanya untuk melengkapi/menggagalkan provinsi, pinjaman/Pinjol saat Gali Lubang. Mendukung semua tingkat (Santai–Krismon), Survival & Ronde, dan Krisis. |
+| Mode             | Untuk apa                           | Cara kerja                                                                                                                                                                                                                                                                                        |
+| ---------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Grinding XP**  | Mengumpulkan XP & menang cepat      | Satu akun ditetapkan sebagai pemenang. Akun lain (pengumpan) mengirim kasnya ke pemenang, tidak membeli, lalu bangkrut sehingga game selesai cepat dan langsung diulang. Bawaan: Survival cepat.                                                                                                  |
+| **Arena pintar** | Semua akun main untuk menang        | Tiap akun bermain sendiri-sendiri tanpa kerja sama: menjaga cadangan kas dari risiko sewa, melengkapi provinsi lalu membangun, ambil alih hanya untuk melengkapi/menggagalkan provinsi, pinjaman/Pinjol saat Gali Lubang. Mendukung semua tingkat (Santai–Krismon), Survival & Ronde, dan Krisis. |
+| **Normal**       | Lawan biasa untuk meja akun sendiri | Setara Autopilot game: beli bila sisa kas ≥ Rp2 jt, bangun bila ≥ Rp4 jt, kocok Biasa, tanpa ambil alih. Tidak mengirim/meminjamkan uang dan tidak memperlakukan akun sendiri secara khusus. Cocok sebagai 7 lawan untuk 1 akun Arena pintar.                                                     |
 
 Mode bisa diganti di tengah pertandingan. Penjelasan lengkap heuristiknya ada di [docs/strategy.md](docs/strategy.md).
 
@@ -120,7 +121,7 @@ npm run accounts -- status                                   # cek semua profil
 caffeinate -i npm run accounts -- start                      # headless + dashboard http://127.0.0.1:6262, Mac tidak tidur
 ```
 
-Satu akun bisa main mode pintar sementara sisanya Grinding XP lewat `smartAccounts` di config. Linux/Windows: lihat [cara mencegah komputer tidur](docs/runner.md#mencegah-komputer-tidur).
+Satu akun bisa main mode pintar sementara sisanya Grinding XP atau Normal (lawan biasa setara Autopilot, tanpa kirim uang) lewat `smartAccounts` di config. Linux/Windows: lihat [cara mencegah komputer tidur](docs/runner.md#mencegah-komputer-tidur).
 
 Detail: [docs/runner.md](docs/runner.md). Pemula dengan banyak akun: [docs/panduan-8-akun.md](docs/panduan-8-akun.md) (`npm run accounts`).
 

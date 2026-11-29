@@ -1,13 +1,15 @@
 /**
  * createPolicy(cfg) -> Policy (lihat docs/architecture.md).
- * cfg.mode: 'grind' | 'arena'. cfg.policyFlags dari planner (opsional).
+ * cfg.mode: 'grind' | 'arena' | 'normal'. cfg.policyFlags dari planner (opsional).
  * Setiap method dibungkus: kalau terjadi error, kembalikan default aman (tidak pernah melempar).
  */
 import { createGrindPolicy } from './grind.js';
 import { createSmartPolicy } from './smart.js';
+import { createNormalPolicy } from './normal.js';
 
 export { createGrindPolicy } from './grind.js';
 export { createSmartPolicy } from './smart.js';
+export { createNormalPolicy } from './normal.js';
 export { planAchievements, flagsForRole } from './planner.js';
 
 /** Dokumentasi flag policy yang dihasilkan planner. */
@@ -72,8 +74,9 @@ export const SAFE_DEFAULTS = {
  */
 export function createPolicy(cfg = {}) {
   const c = cfg && typeof cfg === 'object' ? cfg : {};
-  const inner = c.mode === 'grind' ? createGrindPolicy(c) : createSmartPolicy(c);
-  const policy = { mode: c.mode === 'grind' ? 'grind' : 'arena', lastReason: '', inner };
+  const mode = c.mode === 'grind' || c.mode === 'normal' ? c.mode : 'arena';
+  const inner = { grind: createGrindPolicy, normal: createNormalPolicy, arena: createSmartPolicy }[mode](c);
+  const policy = { mode, lastReason: '', inner };
   for (const [name, fallback] of Object.entries(SAFE_DEFAULTS)) {
     policy[name] = (view, arg) => {
       try {
