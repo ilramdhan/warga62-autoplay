@@ -44,7 +44,15 @@ npm run runner -- run --config runner.config.json
 
 Tambahkan `--headful` untuk melihat jendela browser. Tekan `Ctrl+C` untuk berhenti dengan rapi. Dalam mode `--headful`, menutup jendela sebuah akun menghentikan akun itu saja (tidak dibuka ulang).
 
+Tambahkan `--dashboard [port]` (bawaan 6262) untuk memantau semua akun di browser: buka `http://127.0.0.1:6262` (hanya localhost). Isinya screenshot layar tiap akun (diperbarui ~2,5 dtk, klik untuk ukuran penuh) dan log terakhir. Screenshot hanya diambil selama tab dashboard terbuka.
+
 Runner menjalankan guest lebih dulu, host terakhir (jeda 2 detik). Log tiap akun tampil di terminal dengan warna berbeda. Jika halaman crash atau tertutup, runner membuka ulang; jika gagal membuka situs, ia mencoba lagi dengan jeda yang makin lama; jika tidak ada event lebih dari `timing.watchdogMs`, halaman dimuat ulang ke `/`.
+
+## Headless, headful, dan helper `npm run accounts`
+
+- **Headless** (`"headless": true`, bawaan): browser tiap akun jalan tanpa jendela. Kamu tidak perlu "masuk" ke sana; pantau lewat `--dashboard` atau log terminal. Login tersimpan di `.runner-profiles/<nick>`.
+- **Headful** (`"headless": false` atau flag `--headful`): jendela tiap akun terlihat, berguna untuk debug.
+- Helper `scripts/accounts.sh` (`npm run accounts -- <perintah>`): `login-all`, `login <nick>`, `logout <nick>` (hapus profil), `status` (= `doctor`), `start` (= `run --dashboard`). Panduan langkah demi langkah: [panduan-8-akun.md](panduan-8-akun.md).
 
 ## Field `runner.config.json`
 
@@ -58,6 +66,7 @@ Bentuknya sama dengan konfigurasi extension, ditambah:
 | `hostName`      | nick host; akun ini jadi `host`, sisanya `guest`                                                                                        |
 | `winnerName`    | akun pemenang untuk mode `grind`                                                                                                        |
 | `mode`          | `grind` (Grinding XP) atau `arena` (Arena pintar)                                                                                       |
+| `smartAccounts` | opsional: nick dari `accounts` yang main `arena` (policy pintar) walau `mode` = `grind`; tidak boleh berisi `winnerName`                |
 | `room`          | `access` (`privat`/`teman`), `mode`, `difficulty`, `startingCash` (5/10/15), `maxPlayers` (4/6/8), `map`, `awards`, `autoByAchievement` |
 | `achievements`  | `enabled`, `targets` (id pencapaian; kosong = otomatis)                                                                                 |
 | `strategy`      | `riskTolerance` 0 sampai 1, `reserveRounds`, `lendInterest`, `usePinjol`                                                                |
@@ -69,7 +78,37 @@ Bentuknya sama dengan konfigurasi extension, ditambah:
 
 ## Kenapa tetap jalan saat Mac dipakai untuk hal lain?
 
-Tiap akun berjalan di jendela Chromium sendiri (biasanya headless), terpisah dari Chrome yang kamu pakai sehari-hari. Runner mematikan pelambatan timer latar belakang (`--disable-background-timer-throttling`, `--disable-renderer-backgrounding`, `--disable-backgrounding-occluded-windows`), jadi bot tidak ikut melambat ketika jendela tertutup aplikasi lain atau layar dikunci. Yang tetap perlu: Mac tidak tidur (pakai `caffeinate -d` di terminal lain atau atur Energy Saver) dan koneksi internet stabil.
+Tiap akun berjalan di jendela Chromium sendiri (biasanya headless), terpisah dari Chrome yang kamu pakai sehari-hari. Runner mematikan pelambatan timer latar belakang (`--disable-background-timer-throttling`, `--disable-renderer-backgrounding`, `--disable-backgrounding-occluded-windows`), jadi bot tidak ikut melambat ketika jendela tertutup aplikasi lain atau layar dikunci. Yang tetap perlu: komputer tidak tidur (lihat bagian berikut) dan koneksi internet stabil.
+
+## Mencegah komputer tidur
+
+Saat komputer tidur, browser berhenti, koneksi ke game putus, dan akun dianggap AFK. Layar boleh mati; yang tidak boleh tidur adalah sistemnya. Cara paling mudah: bungkus perintah runner, sehingga pencegah tidur otomatis berhenti saat runner berhenti (`Ctrl+C`).
+
+| OS      | Perintah                                                                                        |
+| ------- | ----------------------------------------------------------------------------------------------- |
+| macOS   | `caffeinate -i npm run accounts -- start`                                                       |
+| Linux   | `systemd-inhibit --what=idle:sleep --why=warga62 npm run accounts -- start`                     |
+| Windows | lihat di bawah (pakai `npm run runner -- run --config runner.config.json --dashboard` langsung) |
+
+### macOS
+
+- `caffeinate -i` mencegah sistem tidur saat idle; layar tetap boleh mati. Tambah `-d` kalau layar juga harus menyala, `-s` kalau mau tetap jalan hanya saat tercolok charger.
+- Alternatif permanen: System Settings → Battery/Energy → Options → aktifkan **Prevent automatic sleeping when the display is off** (saat tercolok daya).
+- **Menutup lid MacBook tetap membuat Mac tidur**, walau `caffeinate` jalan, kecuali mode clamshell (charger + monitor eksternal + keyboard/mouse). Biarkan lid terbuka, cukup redupkan layar atau kunci layar (Ctrl+Cmd+Q): mengunci layar tidak menghentikan bot.
+- Cek apa yang menahan tidur: `pmset -g assertions`.
+
+### Linux (systemd: Ubuntu, Fedora, Debian, dst.)
+
+- `systemd-inhibit` seperti tabel di atas. Untuk laptop yang lid-nya ditutup, tambahkan `handle-lid-switch`: `--what=idle:sleep:handle-lid-switch`.
+- GNOME: Settings → Power → **Automatic Suspend** = Off. Server tanpa GUI: biasanya tidak tidur; cek dengan `systemctl status sleep.target`.
+- Runner headless bisa jalan di server/VPS Linux tanpa layar. Login tetap butuh layar sekali: jalankan `login` di komputer dengan GUI, lalu salin folder `.runner-profiles/<nick>` ke server (folder ini berisi cookie login, kirim lewat `scp`, jangan lewat layanan publik).
+
+### Windows
+
+- `scripts/accounts.sh` butuh bash (Git Bash atau WSL). Tanpa bash, pakai perintah runner langsung: `npm run runner -- login --account <nick>`, `npm run runner -- doctor`, `npm run runner -- run --config runner.config.json --dashboard`.
+- Matikan sleep saat tercolok daya (PowerShell/CMD): `powercfg /change standby-timeout-ac 0`. Kembalikan nanti, misalnya `powercfg /change standby-timeout-ac 30`.
+- Atau Settings → System → Power & battery → Screen and sleep → "When plugged in, put my device to sleep after" = **Never**. Lid laptop: Control Panel → Power Options → "Choose what closing the lid does" → **Do nothing**.
+- Microsoft PowerToys punya fitur **Awake** kalau mau tombol on/off sementara.
 
 ## Masalah umum
 
