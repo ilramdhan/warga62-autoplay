@@ -269,3 +269,11 @@ test('rejoin: klik Kembali ke meja / Kembali ke room, tidak pernah Batal', async
   }
   assert.equal(rejoin.detect({ dom: fakeDom([btn('Batal')]), memo: {} }), null);
 });
+
+test('lobby-configure: bukan pemilik room (tanpa Atur & Mulai main) -> tidak dianggap gagal', async () => {
+  const ctx = configureCtx({});
+  ctx.dom = fakeDom([btn('Bagikan link')]);
+  assert.equal(await lobbyConfigure.run(ctx), true);
+  assert.equal(ctx.memo.configured, 'not-owner');
+  assert.equal(lobbyConfigure.detect(ctx), null, 'tidak pulang ke beranda');
+});

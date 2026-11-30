@@ -52,6 +52,13 @@ export default {
     const settingsVisible = () => optionByText('Privat') || optionByText('Teman') || optionByText('Survival');
     if (!settingsVisible()) {
       const open = findButton('atur');
+      // Bukan pemilik room (mis. kembali ke meja setelah kepemilikan pindah ke akun lain): tanpa "Atur" & "Mulai main".
+      // Jangan dianggap gagal (memicu pulang -> rejoin -> loop); tunggu pemilik memulai.
+      if (!open && !findButton('mulai main', undefined, { enabledOnly: false })) {
+        ctx.memo.configured = 'not-owner';
+        ctx.log.info('Bukan pemilik room ini; menunggu pemilik memulai.');
+        return true;
+      }
       if (open) {
         ctx.act.click(open);
         await ctx.act.waitFor(() => settingsVisible(), { timeout: 3000 });
