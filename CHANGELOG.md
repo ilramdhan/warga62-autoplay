@@ -4,6 +4,14 @@ Semua perubahan penting pada proyek ini dicatat di berkas ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
+## [2.10.0](https://github.com/ilramdhan/warga62-autoplay/compare/v2.9.0...v2.10.0) (2026-11-30)
+
+
+### Features
+
+* **endgame:** jeda acak Main lagi dan buat ulang room secara acak ([#43](https://github.com/ilramdhan/warga62-autoplay/issues/43)) ([5404b8b](https://github.com/ilramdhan/warga62-autoplay/commit/5404b8ba356f9074c0da59102436f3cd2127b597))
+* **runner:** catat net worth semua pemain di game_over ([#42](https://github.com/ilramdhan/warga62-autoplay/issues/42)) ([cfcac7b](https://github.com/ilramdhan/warga62-autoplay/commit/cfcac7b0d0119a7b5adef8f2dfd0dd5f77f24dee))
+
 ## [2.9.0](https://github.com/ilramdhan/warga62-autoplay/compare/v2.8.0...v2.9.0) (2026-11-29)
 
 
