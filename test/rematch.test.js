@@ -196,3 +196,32 @@ test('endgame host: rencana recreate -> tunggu jeda lalu Keluar walau semua hadi
   assert.equal(ctx.again.clicks, 0);
   assert.equal(ctx.out.clicks, 1);
 });
+
+test('endgame host bukan pemilik room (tanpa Main lagi, "Menunggu host…") -> Keluar, room baru', async () => {
+  const ctx = endCtx();
+  ctx.dom = dom([ctx.out]);
+  ctx.dom.findLeaf = (m) => (matchLabel(m, 'menunggu host memulai lagi…') ? {} : null);
+  assert.equal(await endgame.run(ctx), true);
+  assert.equal(ctx.out.clicks, 1);
+});
+
+test('endgame guest: host keluar dari room -> ikut Keluar setelah tenggang', async () => {
+  const ctx = endCtx({ role: 'guest', players: ['B', 'C'] });
+  ctx.cfg.myName = 'B';
+  assert.equal(await endgame.run(ctx), false, 'tenggang: host bisa sedang menyambung ulang');
+  ctx.now += 10000;
+  assert.equal(await endgame.run(ctx), true);
+  assert.equal(ctx.out.clicks, 1);
+  assert.equal(ctx.again.clicks, 0);
+});
+
+test('endgame guest: host masih di room / daftar tak terbaca -> tetap menunggu', async () => {
+  for (const players of [ROSTER, null]) {
+    const ctx = endCtx({ role: 'guest', players });
+    ctx.now += 60000;
+    await endgame.run(ctx);
+    ctx.now += 60000;
+    assert.equal(await endgame.run(ctx), false);
+    assert.equal(ctx.out.clicks, 0);
+  }
+});
