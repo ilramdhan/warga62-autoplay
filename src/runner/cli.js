@@ -28,7 +28,8 @@ function record(nick, ev) {
     const table = t && key !== lastTableKey ? t : undefined;
     if (table) lastTableKey = key;
     if (!decisions.length && !table) return;
-    row = { type: 'status', ts: ev.ts, mode: ev.insight?.mode, decisions, table };
+    // insight.mode hanya membedakan grind/arena; mode sebenarnya (normal/arena/grind) dari config akun.
+    row = { type: 'status', ts: ev.ts, mode: dash.get(nick)?.mode || ev.insight?.mode, decisions, table };
   }
   // ponytail: append tanpa rotasi; satu file per `run`. Tambah rotasi kalau sesi berjalan berhari-hari.
   appendFile(logFile, JSON.stringify({ nick, ...row, ts: row.ts || Date.now() }) + '\n', () => {});

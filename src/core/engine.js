@@ -229,7 +229,7 @@ export function createEngine({ getConfig, emit, log, handlers = allHandlers, env
     return policy;
   }
 
-  function trackGame(game, path, t) {
+  function trackGame(game, path, t, view, cfg) {
     const newGame = isNewGame(prev, game, path);
     if (newGame && prev.path !== null) {
       memo = {};
@@ -250,7 +250,15 @@ export function createEngine({ getConfig, emit, log, handlers = allHandlers, env
     if (game?.phase === 'game_over' && !gameOverEmitted) {
       gameOverEmitted = true;
       const ranking = rankingOf(game);
-      emit({ type: 'game_over', ts: t, round: game.round ?? null, ranking });
+      // Kekayaan akhir semua pemain (data yang juga terlihat di layar akhir) untuk analisis/tuning strategi.
+      const standings = view?.allPlayers.map((p) => ({
+        id: p.id,
+        name: p.name,
+        cash: p.cash,
+        netWorth: Math.round(view.netWorth(p.id)),
+        bankrupt: !!p.bankrupt,
+      }));
+      emit({ type: 'game_over', ts: t, round: game.round ?? null, ranking, standings, mode: cfg?.mode ?? null });
       log.info('Game selesai.');
     } else if (game && game.phase !== 'game_over') gameOverEmitted = false;
   }
@@ -293,7 +301,7 @@ export function createEngine({ getConfig, emit, log, handlers = allHandlers, env
           log.debug(`buildView gagal: ${e?.message ?? e}`);
         }
       }
-      trackGame(game, path, t0);
+      trackGame(game, path, t0, view, cfg);
 
       // Pengaman integritas: bot hanya bermain bila SEMUA pemain adalah akun milik user (cfg.accounts).
       const players = playersOf(game)
