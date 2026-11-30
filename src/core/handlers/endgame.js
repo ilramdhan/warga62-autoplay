@@ -3,8 +3,15 @@ import { throttle, nowMs, otherAccounts } from './util.js';
 const SKIP = /^lewati \d+\s*\/\s*\d+$/;
 const AGAIN = /^(mulai lagi|main lagi)$/;
 
-/** Jeda setelah semua siap, agar guest sempat menyelesaikan layar akhirnya (Lewati/Lanjut). */
-export const REMATCH_GRACE_MS = 5000;
+/**
+ * Rencana sekali per game (memo direset tiap game baru): jeda acak sebelum Main lagi (cfg.timing.rematchDelayMs)
+ * dan apakah room dibubarkan lalu dibuat ulang (peluang cfg.room.recreateChance). Jeda acak menghindari semua akun
+ * bergerak serentak (race & lonjakan beban Chromium).
+ */
+export function rematchPlan(cfg, rand = Math.random) {
+  const [lo, hi] = cfg.timing.rematchDelayMs;
+  return { delay: Math.round(lo + rand() * (hi - lo)), recreate: rand() < cfg.room.recreateChance };
+}
 
 /**
  * Akun roster (selain saya) yang siap (ada di room, connected === true, tidak AFK) dari props `lobby` (murni).
@@ -23,7 +30,8 @@ export function rematchPresence(cfg, lobby) {
 
 /**
  * Layar akhir: "Lewati N/M" (sekali per game), "Lanjut", lalu (hanya cfg.role host) "Main lagi" bila semua akun
- * roster siap (di room, terhubung, tidak AFK) selama REMATCH_GRACE_MS. Ada yang hilang: tunggu inviteRetryMs × 3, lalu Main lagi bila hadir ≥ minStartPlayers,
+ * roster siap (di room, terhubung, tidak AFK) selama jeda acak rematchDelayMs. Dengan peluang recreateChance host
+ * justru Keluar setelah jeda itu (room dibuat ulang, semua diundang lagi). Ada yang hilang: tunggu inviteRetryMs × 3, lalu Main lagi bila hadir ≥ minStartPlayers,
  * selain itu "Keluar" → beranda → room baru dan semua diundang ulang.
  */
 export default {
@@ -65,11 +73,16 @@ export default {
     if (!again) return false;
     const t = nowMs(ctx);
     ctx.memo.againSince ??= t;
+    const plan = (ctx.memo.rematchPlan ??= rematchPlan(ctx.cfg));
+    if (plan.recreate) {
+      if (t - ctx.memo.againSince < plan.delay) return false;
+      return leave(ctx, t, 'Bubarkan room (acak); keluar untuk buat room baru dan undang ulang.');
+    }
     const info = rematchPresence(ctx.cfg, ctx.lobby);
     const late = t - ctx.memo.againSince >= ctx.cfg.timing.inviteRetryMs * 3;
     if (info && !info.missing.length) {
       ctx.memo.allReadyAt ??= t;
-      if (t - ctx.memo.allReadyAt < REMATCH_GRACE_MS) return false;
+      if (t - ctx.memo.allReadyAt < plan.delay) return false;
     } else delete ctx.memo.allReadyAt;
     if (info && info.missing.length && !late) {
       if (throttle(ctx, 'endgame-wait', 15000)) {
@@ -92,18 +105,25 @@ export default {
       return true;
     }
     // Room lama tidak bisa memuat semua akun lagi (Main lagi tak bisa mengundang): keluar, buat room baru.
-    if (!throttle(ctx, 'endgame-out', 5000)) return false;
-    const out = findButton(/^keluar( dari room)?$/);
-    // Tombol hilang / klik tidak memindahkan halaman dalam 15 dtk: pulang lewat beranda.
-    ctx.memo.outAt ??= t;
-    if (!out || t - ctx.memo.outAt >= 15000) return ctx.act.goHome(15000);
-    ctx.act.click(out);
-    ctx.log.warn(
+    return leave(
+      ctx,
+      t,
       info
         ? `Pemain kurang (${count}/${need}); hilang: ${info.missing.join(', ')}. Keluar untuk buat room baru.`
         : 'Daftar pemain room tak terbaca; keluar untuk buat room baru dan undang ulang.',
     );
-    await ctx.act.sleep(2000);
-    return true;
   },
 };
+
+/** Host keluar dari room lama (lalu beranda → room baru → undang ulang lewat handler home/lobby). */
+async function leave(ctx, t, msg) {
+  if (!throttle(ctx, 'endgame-out', 5000)) return false;
+  const out = ctx.dom.findButton(/^keluar( dari room)?$/);
+  // Tombol hilang / klik tidak memindahkan halaman dalam 15 dtk: pulang lewat beranda.
+  ctx.memo.outAt ??= t;
+  if (!out || t - ctx.memo.outAt >= 15000) return ctx.act.goHome(15000);
+  ctx.act.click(out);
+  ctx.log.warn(msg);
+  await ctx.act.sleep(2000);
+  return true;
+}

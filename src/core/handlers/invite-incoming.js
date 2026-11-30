@@ -51,6 +51,9 @@ export default {
         return false; // tombol masih "Menghubungkan…"/nonaktif: tunggu
       }
       if (!throttle(ctx, 'invite-gabung', 3000)) return false;
+      // Jeda acak agar guest tidak masuk room serentak (race & beban Chromium).
+      // ponytail: rentang tetap 0,5–4 dtk; jadikan config bila undangan sering kedaluwarsa.
+      await ctx.act.pause([500, 4000]);
       ctx.act.click(join);
       ctx.log.info(`Menerima undangan dari ${from}.`);
       await ctx.act.sleep(1500);

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import endgame, { REMATCH_GRACE_MS } from '../src/core/handlers/endgame.js';
+import endgame, { rematchPlan } from '../src/core/handlers/endgame.js';
 import lobbyStart from '../src/core/handlers/lobby-start.js';
 import { findLobbyFiber, sanitizeGame } from '../src/core/state/reader.js';
 import { matchLabel, norm } from '../src/core/dom/query.js';
@@ -25,7 +25,7 @@ const logs = () => {
   const out = [];
   return { out, info: (m) => out.push(m), warn: (m) => out.push(m), error: (m) => out.push(m), debug: () => {} };
 };
-const act = { click: (b) => (b.clicks++, true), sleep: async () => {}, goHome: () => true };
+const act = { pause: async () => {}, click: (b) => (b.clicks++, true), sleep: async () => {}, goHome: () => true };
 const ROSTER = ['H', 'B', 'C'];
 
 function endCtx({ role = 'host', players = ROSTER, now = 100000, memo = {}, minStart = 2 } = {}) {
@@ -40,6 +40,7 @@ function endCtx({ role = 'host', players = ROSTER, now = 100000, memo = {}, minS
       autoStart: true,
       accounts: ROSTER,
       roster: ROSTER,
+      room: { recreateChance: 0 },
       timing: { minStartPlayers: minStart },
     }),
     game: { phase: 'game_over', players: [] },
@@ -55,9 +56,11 @@ function endCtx({ role = 'host', players = ROSTER, now = 100000, memo = {}, minS
 }
 
 test('endgame host: semua siap -> tunggu jeda singkat, lalu Main lagi', async () => {
-  const ctx = endCtx();
-  assert.equal(await endgame.run(ctx), false, 'jeda agar guest selesai Lewati/Lanjut');
-  ctx.now += REMATCH_GRACE_MS;
+  const ctx = endCtx({ memo: { rematchPlan: { delay: 7000, recreate: false } } });
+  assert.equal(await endgame.run(ctx), false, 'jeda acak agar guest selesai Lewati/Lanjut');
+  ctx.now += 6999;
+  assert.equal(await endgame.run(ctx), false);
+  ctx.now += 1;
   assert.equal(await endgame.run(ctx), true);
   assert.equal(ctx.again.clicks, 1);
 });
@@ -80,7 +83,7 @@ test('endgame host 8 akun arena, minStart 8: satu hilang lewat tenggat -> Keluar
     autoStart: true,
     accounts: roster,
     roster,
-    room: { maxPlayers: 8 },
+    room: { maxPlayers: 8, recreateChance: 0 },
     timing: { minStartPlayers: 8 },
   });
   assert.equal(await endgame.run(ctx), true);
@@ -169,4 +172,27 @@ test('readLobby: DFS fiber menemukan props lobby, seed dibuang', () => {
   assert.equal(l.seed, undefined);
   assert.equal(l.players[0].name, 'H');
   assert.equal(findLobbyFiber(root, 2), null, 'batas node dihormati');
+});
+
+test('rematchPlan: jeda dalam rentang config, recreate mengikuti peluang', () => {
+  const cfg = normalizeConfig({ room: { recreateChance: 0.3 }, timing: { rematchDelayMs: [9000, 1000] } });
+  assert.deepEqual(cfg.timing.rematchDelayMs, [1000, 9000]);
+  assert.deepEqual(
+    rematchPlan(cfg, () => 0),
+    { delay: 1000, recreate: true },
+  );
+  assert.deepEqual(
+    rematchPlan(cfg, () => 0.5),
+    { delay: 5000, recreate: false },
+  );
+  assert.equal(normalizeConfig({ room: { recreateChance: 5 } }).room.recreateChance, 1);
+});
+
+test('endgame host: rencana recreate -> tunggu jeda lalu Keluar walau semua hadir', async () => {
+  const ctx = endCtx({ memo: { rematchPlan: { delay: 3000, recreate: true } } });
+  assert.equal(await endgame.run(ctx), false);
+  ctx.now += 3000;
+  assert.equal(await endgame.run(ctx), true);
+  assert.equal(ctx.again.clicks, 0);
+  assert.equal(ctx.out.clicks, 1);
 });
