@@ -6,6 +6,7 @@
   "mode": "grind",
   "smartAccounts": [],
   "room": {
+    "recreateChance": 0.3,
     "access": "privat",
     "mode": "survival",
     "difficulty": "normal",
@@ -24,7 +25,8 @@
     "buildDelayPerTileMs": 1200,
     "watchdogMs": 180000,
     "minStartPlayers": 2,
-    "inviteRetryMs": 45000
+    "inviteRetryMs": 45000,
+    "rematchDelayMs": [5000, 20000]
   },
   "debug": false
 }

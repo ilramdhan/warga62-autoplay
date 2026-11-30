@@ -31,6 +31,8 @@ export const DEFAULT_CONFIG = {
     // Default mati: grinding XP jadi Survival cepat (host cepat bangkrut, game pendek, ulang).
     // Nyalakan di Pengaturan kalau mau mengejar pencapaian (sebagian memaksa mode Ronde yang lebih lama).
     autoByAchievement: false,
+    // Peluang (0–1, 0 = mati) host membubarkan room setelah game selesai lalu membuat room baru & mengundang ulang.
+    recreateChance: 0.3,
   },
   achievements: { enabled: false, targets: [] },
   strategy: { riskTolerance: 0.5, reserveRounds: 1.0, lendInterest: 'auto', usePinjol: 'auto' },
@@ -42,6 +44,8 @@ export const DEFAULT_CONFIG = {
     watchdogMs: 180000,
     minStartPlayers: 2,
     inviteRetryMs: 20000,
+    // Jeda acak [min, maks] host sebelum Main lagi / bubarkan room.
+    rematchDelayMs: [5000, 20000],
   },
   debug: false,
 };
@@ -166,6 +170,12 @@ export function normalizeConfig(partial = {}) {
   let dMin = num(delay[0], d.timing.actionDelayMs[0], 0, 10000);
   let dMax = num(delay[1], d.timing.actionDelayMs[1], 0, 10000);
   if (dMin > dMax) [dMin, dMax] = [dMax, dMin];
+  let rd = tm.rematchDelayMs;
+  if (typeof rd === 'number') rd = [rd, rd];
+  if (!Array.isArray(rd) || rd.length < 2) rd = d.timing.rematchDelayMs;
+  let rMin = num(rd[0], d.timing.rematchDelayMs[0], 0, 600000);
+  let rMax = num(rd[1], d.timing.rematchDelayMs[1], 0, 600000);
+  if (rMin > rMax) [rMin, rMax] = [rMax, rMin];
 
   const maxPlayers = nearest(room.maxPlayers, PLAYER_OPTIONS, d.room.maxPlayers);
   const lists = accountLists(src, partial, maxPlayers);
@@ -195,6 +205,7 @@ export function normalizeConfig(partial = {}) {
       awards: bool(room.awards, d.room.awards),
       tempo: oneOf(room.tempo, TEMPOS, d.room.tempo),
       autoByAchievement: bool(room.autoByAchievement, d.room.autoByAchievement),
+      recreateChance: num(room.recreateChance, d.room.recreateChance, 0, 1),
     },
     achievements: { enabled: bool(ach.enabled, true), targets: strList(ach.targets, 50, 80) },
     strategy: {
@@ -221,6 +232,7 @@ export function normalizeConfig(partial = {}) {
       watchdogMs: num(tm.watchdogMs, d.timing.watchdogMs, 20000, 3600000),
       minStartPlayers: Math.round(num(tm.minStartPlayers, d.timing.minStartPlayers, 2, 8)),
       inviteRetryMs: num(tm.inviteRetryMs, d.timing.inviteRetryMs, 5000, 600000),
+      rematchDelayMs: [rMin, rMax],
     },
     debug: bool(src.debug, d.debug),
   };

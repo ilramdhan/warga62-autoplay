@@ -116,7 +116,7 @@ Bentuknya sama dengan konfigurasi extension, ditambah:
 | `achievements`  | `enabled`, `targets` (id pencapaian; kosong = otomatis)                                                                                                                         |
 | `strategy`      | `riskTolerance` 0 sampai 1, `reserveRounds`, `lendInterest`, `usePinjol`                                                                                                        |
 | `chat`          | `enabled`, `stickers`, `quickPhrases`, `customPhrases`                                                                                                                          |
-| `timing`        | `tickMs`, `actionDelayMs` [min, maks], `buildDelayPerTileMs`, `watchdogMs`, `minStartPlayers`, `inviteRetryMs`                                                                  |
+| `timing`        | `tickMs`, `actionDelayMs` [min, maks], `buildDelayPerTileMs`, `watchdogMs`, `minStartPlayers`, `inviteRetryMs`, `rematchDelayMs` [min, maks]                                    |
 | `debug`         | log lebih rinci                                                                                                                                                                 |
 
 `myName` dan `role` diisi otomatis per akun.
@@ -126,7 +126,7 @@ Bentuknya sama dengan konfigurasi extension, ditambah:
 Disarankan `timing.minStartPlayers` = jumlah akun (mis. `8`). Alurnya:
 
 - **Ruang tunggu:** host mengundang akun yang belum masuk tiap `inviteRetryMs` dan baru `Mulai main` setelah semua hadir. Bila ada akun rusak, setelah `watchdogMs` di ruang tunggu host tetap mulai dengan yang hadir (≥ 2) dan menulis siapa yang hilang.
-- **Game selesai:** hanya host yang menekan `Main lagi`, dan hanya bila semua akun ada di room, terhubung, dan tidak AFK, lalu menunggu ~5 dtk agar guest selesai `Lewati`/`Lanjut`. Ada yang hilang: tunggu `inviteRetryMs` × 3; lalu `Main lagi` bila hadir ≥ `minStartPlayers`, selain itu host `Keluar`, membuat room baru, dan mengundang semua akun lagi. Guest menunggu di layar akhir dan menerima undangan host ke room baru.
+- **Game selesai:** hanya host yang menekan `Main lagi`, dan hanya bila semua akun ada di room, terhubung, dan tidak AFK, lalu menunggu jeda acak `timing.rematchDelayMs` (default 5–20 dtk) agar akun tidak bergerak serentak. Dengan peluang `room.recreateChance` (0–1, default 0,3; 0 = mati) host justru `Keluar` setelah jeda itu, membuat room baru, dan mengundang ulang semua akun. Guest menerima undangan dengan jeda acak 0,5–4 dtk. Ada yang hilang: tunggu `inviteRetryMs` × 3; lalu `Main lagi` bila hadir ≥ `minStartPlayers`, selain itu host `Keluar`, membuat room baru, dan mengundang semua akun lagi. Guest menunggu di layar akhir dan menerima undangan host ke room baru.
 - **Room gagal diatur:** host kembali ke beranda setelah 60 dtk dan membuat room baru.
 - Hanya **host** yang perlu berteman dengan tiap akun guest (undangan dikirim lewat daftar teman host).
 
