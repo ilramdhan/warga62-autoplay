@@ -2,6 +2,12 @@ import { throttle, nowMs, otherAccounts } from './util.js';
 
 const SKIP = /^lewati \d+\s*\/\s*\d+$/;
 const AGAIN = /^(mulai lagi|main lagi)$/;
+/** Guest di layar akhir ikut keluar bila host tak ada di room selama ini. */
+const HOST_GONE_MS = 10000;
+const norm = (s) =>
+  String(s ?? '')
+    .trim()
+    .toLowerCase();
 
 /**
  * Rencana sekali per game (memo direset tiap game baru): jeda acak sebelum Main lagi (cfg.timing.rematchDelayMs)
@@ -67,11 +73,28 @@ export default {
       await ctx.act.sleep(1000);
       return true;
     }
-    // Guest yang kebagian kursi host TIDAK menekan Main lagi: ia menunggu undangan room baru dari host.
-    if (!ctx.cfg.autoStart || ctx.cfg.role !== 'host') return false;
-    const again = findButton(AGAIN, document, { enabledOnly: false });
-    if (!again) return false;
     const t = nowMs(ctx);
+    // Guest yang kebagian kursi host TIDAK menekan Main lagi: ia menunggu undangan room baru dari host.
+    // Host sudah keluar (room lama tak akan dimulai lagi): ikut keluar setelah tenggang singkat (host bisa sedang
+    // menyambung ulang). Daftar pemain tak terbaca = tetap menunggu (fail safe: tidak meninggalkan room tanpa bukti).
+    if (ctx.cfg.role !== 'host') {
+      const players = ctx.lobby?.players;
+      const host = norm(ctx.cfg.hostName);
+      const hostHere =
+        !Array.isArray(players) || players.some((p) => p && p.connected !== false && norm(p.name) === host);
+      if (hostHere) delete ctx.memo.hostGoneSince;
+      else if (t - (ctx.memo.hostGoneSince ??= t) >= HOST_GONE_MS) {
+        return leave(ctx, t, `Host ${ctx.cfg.hostName} sudah keluar; ikut keluar, menunggu undangan room baru.`);
+      }
+      return false;
+    }
+    if (!ctx.cfg.autoStart) return false;
+    const again = findButton(AGAIN, document, { enabledOnly: false });
+    if (!again) {
+      // Kepemilikan room pindah ke akun lain (mis. host restart saat lobby): tak ada yang akan menekan Main lagi.
+      if (!ctx.dom.findLeaf(/^menunggu host memulai lagi/)) return false;
+      return leave(ctx, t, 'Bukan pemilik room ini; keluar untuk buat room baru dan undang ulang.');
+    }
     ctx.memo.againSince ??= t;
     const plan = (ctx.memo.rematchPlan ??= rematchPlan(ctx.cfg));
     if (plan.recreate) {
