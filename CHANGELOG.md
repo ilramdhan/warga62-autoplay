@@ -4,6 +4,14 @@ Semua perubahan penting pada proyek ini dicatat di berkas ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
+## [2.10.1](https://github.com/ilramdhan/warga62-autoplay/compare/v2.10.0...v2.10.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* **endgame:** host bukan pemilik keluar, guest ikut keluar saat host pergi ([#47](https://github.com/ilramdhan/warga62-autoplay/issues/47)) ([2aed434](https://github.com/ilramdhan/warga62-autoplay/commit/2aed4340b69aaa25fb96cdf891fa9608523d20dd))
+* **lobby:** jangan loop pulang-rejoin saat host bukan pemilik room ([#45](https://github.com/ilramdhan/warga62-autoplay/issues/45)) ([58a3d5e](https://github.com/ilramdhan/warga62-autoplay/commit/58a3d5edf55b51c758a7000f5e09474a52baf9fc))
+
 ## [2.10.0](https://github.com/ilramdhan/warga62-autoplay/compare/v2.9.0...v2.10.0) (2026-11-30)
 
 
