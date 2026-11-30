@@ -33,7 +33,7 @@ const EVENT_FIELDS = {
     'insight',
     'decisions',
   ],
-  game_over: ['round', 'ranking'],
+  game_over: ['round', 'ranking', 'standings', 'mode'],
   achievement: ['id', 'name', 'msg', 'progress', 'done'],
 };
 const MSG_FIELDS = new Set(['msg', 'message', 'stack']);
