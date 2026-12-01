@@ -60,7 +60,11 @@ Dua halaman: **Pantau** dan **Pengaturan** (tab di kanan atas).
 - **Klasemen:** urut kekayaan bersih, selisih ke pemimpin, kas, aset, utang, posisi, kartu simpanan, lencana giliran/Lapas/bangkrut/AFK/Auto/putus/bot dijeda/bukan akunmu. Baris akun pintar disorot.
 - **Papan:** 48 petak dengan warna provinsi, bingkai warna pemilik, kotak kecil = level bangunan, arsir = digadai, token pemain di posisinya (giliran sekarang disorot), dadu terakhir dan keputusan yang ditunggu di tengah.
 - **Kejadian & log:** log game (bila state game memuatnya) plus log bot semua akun, terbaru di atas; bisa disaring ke peringatan & error saja.
-- **Kartu per akun:** akun pintar paling depan. Mode/peran, masalah aktif, status bot, keputusan + alasan terakhir, insight, screenshot (klik untuk ukuran penuh; hanya diambil selama tab dashboard terbuka), log terakhir.
+- **Ringkasan sesi:** game selesai, kemenangan, naik level, level rata-rata & tertinggi.
+- **Kartu per akun:** akun pintar paling depan. Mode/peran, level & pangkat, masalah aktif, status bot, keputusan + alasan terakhir, insight, posisi kini, game/menang sesi ini, rata-rata peringkat, game terakhir, screenshot (klik untuk ukuran penuh; hanya diambil selama tab dashboard terbuka), log terakhir (bisa dilipat). Level dibaca dari teks kartu profil game (`Level N, <pangkat>`) saat akun di beranda/`/online`, tiap 20 dtk; tidak ada klik atau API.
+- **Riwayat:** dari semua rekaman `.runner-logs` (dimuat di latar saat start): game hari ini, menang, total, win rate, rata-rata peringkat, game/jam (median jeda antar game, jeda > 90 mnt diabaikan), perkiraan waktu ke level berikutnya (butuh ≥1 kenaikan level teramati), dan kisi menang/main per hari (7 hari terakhir). Rekaman lama tanpa `standings` dihitung sebagai game tanpa peringkat. Tombol **Unduh CSV** (per akun per hari).
+- **Peringatan:** judul tab menampilkan jumlah akun bermasalah. **Aktifkan notifikasi** = notifikasi browser sekali per masalah serius baru (error, browser mati, pemain asing, akun diam lama); pilihan disimpan di browser.
+- **Kejadian & log:** saring per akun dan/atau hanya peringatan & error.
 
 Data meja diambil dari snapshot ringkas yang dikirim bot (`status.table`, dari state game yang sudah dibersihkan dari seed/rng, paling sering tiap 1,5 dtk dan hanya bila berubah). Semua akun melihat meja yang sama; dashboard memakai snapshot terbaru.
 

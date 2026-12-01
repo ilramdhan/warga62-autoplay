@@ -57,8 +57,11 @@ export const COMPLETE_BUY_RESERVE = 0.35;
  * Sisa kas minimum (× cadangan) untuk membangun di kota yang provinsinya belum lengkap. Cadangan sudah memuat
  * pengali sewa/biaya tingkat, jadi syarat 100% cadangan membuat bot hampir tak pernah membangun di Inflasi/Krismon
  * dengan modal kecil. Bangunan bisa dijual lagi saat Gali Lubang; sim 1 smart vs normal: +3 poin di Inflasi/Krismon.
+ * Tuning 2026-12: 0,35 → 0,2 (bagian dari paket +0,6 poin, lihat docs/strategy.md).
  */
-export const BUILD_OTHER_RESERVE = 0.35;
+export const BUILD_OTHER_RESERVE = 0.2;
+/** Sisa kas minimal (× cadangan) setelah membeli kota di provinsi yang masih bisa kita lengkapi. */
+export const OPEN_BUY_RESERVE = 2;
 /** Target sisa kas (× cadangan) saat menyiapkan kas lewat gadai; sedikit di atas syarat beli karena cadangan
  *  dihitung ulang dari posisi baru setelah melangkah. */
 export const COMPLETE_PLAN_RESERVE = 0.5;
@@ -244,7 +247,7 @@ export function createSmartPolicy(cfg = {}) {
     if (!best) return 0;
     const prov = provinceOf(best.t);
     const cost = PROVINCES[prov].upgradeCost;
-    if (!view.ownsProvince(view.meId, prov)) return cost * 0.5;
+    if (!view.ownsProvince(view.meId, prov)) return cost;
     // Provinsi lengkap: cukup untuk satu putaran bangun di semua kotanya yang belum Elit.
     const open = PROVINCES[prov].tiles.filter((t) => view.properties[t].level < 3).length;
     return cost * Math.max(1, open);
@@ -456,7 +459,9 @@ export function createSmartPolicy(cfg = {}) {
     // kota lepas di preRoll, lihat completionMortgage).
     if (completes) needed = reserve * COMPLETE_BUY_RESERVE;
     else if (denial) needed = reserve * 0.7;
-    else if (open) needed = reserve + fund;
+    // Provinsi terbuka: tahan 2× cadangan. Kas sisa dipakai melengkapi provinsi & membangun (sim: +0,4 poin,
+    // terbesar di Krismon/Survival/modal 5 jt); tanah lepas yang dibeli dengan kas tipis sering digadai lagi.
+    else if (open) needed = reserve * OPEN_BUY_RESERVE + fund;
     else needed = reserve * 1.5 + fund; // kota "nyasar" di provinsi milik bersama: hanya kalau kas longgar
     if (after < needed) {
       return why(`lewati: sisa kas ${after} < cadangan ${Math.round(needed)}${fund ? ' (+dana bangun)' : ''}`, false);
@@ -509,8 +514,8 @@ export function createSmartPolicy(cfg = {}) {
     // Menggagalkan hanya bernilai kalau pemilik tinggal butuh satu kota kosong (kalau sisanya milik kita/lawan
     // lain, provinsi itu sudah gagal tanpa ambil alih).
     const denial = (st.others[owner] ?? 0) === st.size - 1 && st.unowned === 1;
-    // Premi ambil alih (harga − nilai kota) hilang permanen dari kekayaan. Hanya untuk langkah strategis.
-    if (!completes && !denial) return why('ambil alih tidak: tidak melengkapi/menggagalkan provinsi', false);
+    // Premi ambil alih (harga − nilai kota) hilang permanen dari kekayaan; kota biasa tetap boleh diambil bila
+    // sewanya menutup premi (dinilai di bawah). Sim 2026-12: membatasi ke melengkapi/menggagalkan saja −0,1 poin.
     // Mode Ronde: premi langsung mengurangi kekayaan bersih akhir, sewa tambahannya tak sempat kembali.
     if (view.gameMode === 'ronde' && view.roundsLeft <= 3) return why('ambil alih tidak: ronde hampir habis', false);
     // Setelah melengkapi provinsi, harus masih ada kas untuk membangun (di situlah sewa melonjak).
@@ -551,7 +556,8 @@ export function createSmartPolicy(cfg = {}) {
   policy.chooseUpgrades = (view, candidates = []) => {
     const p = me(view);
     if (!p || !Array.isArray(candidates) || !candidates.length) return why('tidak ada kandidat', []);
-    if (finalRound(view) && !flags.wantElit && !flags.maxBuild) return why('ronde terakhir: simpan kas', []);
+    // Ronde terakhir tetap bangun: biaya bangunan dihitung penuh di kekayaan bersih (Cara Main), jadi tidak
+    // mengurangi peringkat, dan sewa giliran terakhir lawan ikut naik (sim: +0,1 poin).
     const reserve = reserveFor(view);
     // Bangunan di provinsi lengkap = sumber sewa utama & bisa dijual lagi (refund) saat Gali Lubang,
     // jadi cadangannya sedikit lebih longgar dari pembelian tanah.
