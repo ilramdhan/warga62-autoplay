@@ -135,7 +135,7 @@ test('smart: menggagalkan provinsi tidak berlaku kalau kota ketiga sudah dimilik
   };
   const p = createPolicy(ARENA);
   assert.equal(p.shouldTakeover(buildView(g, 'me', ARENA), { tile: 5 }), false);
-  assert.match(p.lastReason, /tidak melengkapi\/menggagalkan/);
+  assert.match(p.lastReason, /manfaat \d+ vs premi/);
 });
 
 // ---------- 7. tukar tanah ----------
