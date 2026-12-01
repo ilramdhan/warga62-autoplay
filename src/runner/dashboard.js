@@ -10,6 +10,40 @@ export const ACCOUNT_COMMANDS = ['pause', 'resume', 'restart', 'reload'];
 export const RUNNER_COMMANDS = ['stop', 'stopAfterGame', 'cancelStop', 'applyConfig'];
 const MAX_BODY = 32 * 1024;
 
+/**
+ * Level & pangkat dari kartu profil beranda/online game (teks yang terlihat pemain: "Level 12, Pejuang UMR").
+ * @param {string[]|null} texts textContent tiap <span> di dalam link /profil
+ * @returns {{ level: number, job: string }|null}
+ */
+export function parseLevel(texts) {
+  for (const t of texts ?? []) {
+    const m = /^\s*Level\s+(\d+)\s*,\s*(.+?)\s*$/.exec(String(t));
+    if (m) return { level: Number(m[1]), job: m[2] };
+  }
+  return null;
+}
+
+/**
+ * Catat hasil satu game_over ke statistik sesi akun. Event ganda (halaman dimuat ulang di layar akhir) diabaikan.
+ * @param {{ played: number, wins: number, rankSum: number, last: object|null, seen?: string }} g
+ * @param {string} nick
+ * @param {{ round?: number, ranking?: Array<string|{id:string}>, standings?: Array<{id:string,name:string}> }} ev
+ */
+export function tallyGame(g, nick, ev) {
+  const ids = (ev.ranking ?? []).map((r) => (r && typeof r === 'object' ? r.id : r));
+  const seen = JSON.stringify([ev.round, ids]);
+  if (g.seen === seen) return g;
+  g.seen = seen;
+  const me = (ev.standings ?? []).find((p) => String(p.name).toLowerCase() === nick.toLowerCase());
+  const rank = me ? ids.indexOf(me.id) + 1 : 0;
+  g.played++;
+  if (rank === 1) g.wins++;
+  if (rank) g.rankSum += rank;
+  g.ranked = (g.ranked ?? 0) + (rank ? 1 : 0);
+  g.last = { rank: rank || null, of: ids.length, round: ev.round ?? null, worth: me?.netWorth ?? null, ts: Date.now() };
+  return g;
+}
+
 /** Token per-run cocok? (header kustom: form/CSRF lintas situs tidak bisa mengirimnya tanpa preflight CORS). */
 export function authorized(headers, token) {
   const got = Buffer.from(String(headers?.[TOKEN_HEADER] ?? ''));

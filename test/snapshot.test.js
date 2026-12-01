@@ -96,3 +96,20 @@ test('dashboard: route kontrol menerima perintah camelCase (stopAfterGame, cance
     server.close();
   }
 });
+
+test('dashboard: parseLevel membaca kartu profil, tallyGame menghitung game sesi', async () => {
+  const { parseLevel, tallyGame } = await import('../src/runner/dashboard.js');
+  assert.deepEqual(parseLevel(['JULE', 'Level 12, Pejuang UMR']), { level: 12, job: 'Pejuang UMR' });
+  assert.equal(parseLevel(['JULE']), null);
+  assert.equal(parseLevel(null), null);
+  const g = { played: 0, wins: 0, rankSum: 0, last: null };
+  const ev = { round: 10, ranking: ['p2', 'p1'], standings: [{ id: 'p1', name: 'jule', netWorth: 5 }] };
+  tallyGame(g, 'JULE', ev);
+  tallyGame(g, 'JULE', ev); // event ganda diabaikan
+  assert.equal(g.played, 1);
+  assert.equal(g.wins, 0);
+  assert.equal(g.last.rank, 2);
+  tallyGame(g, 'JULE', { round: 12, ranking: [{ id: 'p1' }], standings: [{ id: 'p1', name: 'JULE' }] });
+  assert.equal(g.wins, 1);
+  assert.equal(g.rankSum / g.ranked, 1.5);
+});

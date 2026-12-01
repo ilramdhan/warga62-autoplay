@@ -911,7 +911,15 @@
       }
       @media (max-width: 480px) {
         .acc-body {
+          grid-template-columns: minmax(0, 38%) minmax(0, 1fr);
+          gap: 10px;
+        }
+        .acc-body dl.facts {
           grid-template-columns: minmax(0, 1fr);
+          gap: 0;
+        }
+        .acc-body dl.facts dd + dt {
+          margin-top: 6px;
         }
       }
       .shot {
@@ -973,6 +981,123 @@
         overflow-wrap: anywhere;
         max-height: 9.5em;
         overflow: hidden;
+      }
+      .lv {
+        display: inline-flex;
+        align-items: baseline;
+        gap: 4px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: var(--signal-soft);
+        color: var(--ink);
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .lv b {
+        font-variant-numeric: tabular-nums;
+      }
+      .lv .up {
+        color: var(--ok);
+        font-weight: 700;
+      }
+      .kpis {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        margin: 0 16px 12px;
+        border: 1px solid var(--rule);
+        border-radius: 8px;
+      }
+      .kpis > div {
+        padding: 8px 10px;
+        min-width: 0;
+      }
+      .kpis > div + div {
+        border-left: 1px solid var(--rule);
+      }
+      .kpis dt {
+        font-size: 11px;
+        color: var(--muted);
+      }
+      .kpis dd {
+        margin: 2px 0 0;
+        font-size: 15px;
+        font-weight: 650;
+        font-variant-numeric: tabular-nums;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .kpis dd small {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--muted);
+      }
+      @media (max-width: 480px) {
+        .kpis {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .kpis > div:nth-child(3) {
+          border-left: 0;
+        }
+        .kpis > div:nth-child(n + 3) {
+          border-top: 1px solid var(--rule);
+        }
+      }
+      details.logbox {
+        margin: 0 16px 12px;
+      }
+      details.logbox summary {
+        cursor: pointer;
+        font-size: 12px;
+        color: var(--muted);
+        padding: 4px 0;
+      }
+      details.logbox .logs {
+        margin: 4px 0 0;
+      }
+      .summary {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+        gap: 12px;
+      }
+      .summary > div {
+        background: var(--surface);
+        border-radius: 12px;
+        box-shadow: var(--shadow);
+        padding: 12px 16px;
+        min-width: 0;
+      }
+      @media (max-width: 640px) {
+        .summary {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .summary > div:last-child:nth-child(odd) {
+          grid-column: 1 / -1;
+        }
+      }
+      .summary dt {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .summary dd {
+        margin: 4px 0 0;
+        font-size: 20px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+      .summary dd small {
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--muted);
+      }
+      .stn .lvl {
+        font-size: 11px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
       }
       .acc-ctl {
         display: flex;
@@ -1277,6 +1402,7 @@
     <!-- ================= PANTAU ================= -->
     <main class="wrap" id="view-pantau">
       <div id="banners" class="stack" aria-live="polite"></div>
+      <dl class="summary" id="summary" aria-label="Ringkasan sesi"></dl>
 
       <section class="panel" aria-labelledby="h-line">
         <div class="panel-head">
@@ -1343,7 +1469,9 @@
       <section aria-labelledby="h-acc" class="stack" style="gap: 12px">
         <div style="display: flex; align-items: baseline; gap: 12px">
           <h2 id="h-acc">Akun</h2>
-          <span class="muted" style="font-size: 13px">klik screenshot untuk ukuran penuh</span>
+          <span class="muted" style="font-size: 13px"
+            >level dibaca saat akun di beranda/online · klik screenshot untuk ukuran penuh</span
+          >
         </div>
         <div class="cards" id="g"></div>
       </section>
@@ -1745,6 +1873,7 @@
                 { href: '#akun-' + a.nick, title: list.map((x) => x[1]).join(' · ') || what },
                 el('span', { className: 'mark', 'aria-hidden': 'true' }),
                 el('span', { className: 'nm', textContent: a.nick }),
+                a.profile ? el('span', { className: 'lvl', textContent: 'Lv ' + a.profile.level }) : null,
                 el('span', {
                   className: 'md',
                   textContent: (ACC_MODE[a.mode] || a.mode || '–') + (a.role === 'host' ? ' · host' : ''),
@@ -1850,9 +1979,7 @@
             cols.map(([h, c]) => el('th', { className: c, scope: 'col', textContent: h })),
           ),
         );
-        const sorted = [...tb.players].sort(
-          (a, b) => Number(a.bankrupt) - Number(b.bankrupt) || (b.netWorth ?? 0) - (a.netWorth ?? 0),
-        );
+        const sorted = rankNow(tb);
         const top = Math.max(1, ...sorted.map((p) => p.netWorth || 0));
         const rows = sorted.map((p, rank) => {
           const acc = st.accounts.find((a) => key(a.nick) === key(p.name));
@@ -1880,7 +2007,13 @@
                 { className: 'pname' },
                 el('i', { className: 'pdot', style: { '--oc': colorOf(p.name) } }),
                 p.name,
-                el('span', { className: 'tags' }, smart ? chip('pintar', 'smart') : null, tags),
+                el(
+                  'span',
+                  { className: 'tags' },
+                  acc?.profile ? chip('Lv ' + acc.profile.level) : null,
+                  smart ? chip('pintar', 'smart') : null,
+                  tags,
+                ),
               ),
             ),
             el(
@@ -1965,6 +2098,53 @@
       }
       $('#onlyproblems').addEventListener('change', () => lastState && renderFeed(lastState, lastTb));
 
+      const rankNow = (tb) =>
+        [...tb.players].sort(
+          (a, b) => Number(a.bankrupt) - Number(b.bankrupt) || (b.netWorth ?? 0) - (a.netWorth ?? 0),
+        );
+      function lvBadge(a) {
+        if (!a.profile) return chip('level belum terbaca');
+        const up = a.profile.level - (a.levelStart ?? a.profile.level);
+        return el(
+          'span',
+          { className: 'lv', title: `Dibaca ${ago(Date.now() - a.profile.at)}` },
+          'Lv ',
+          el('b', { textContent: String(a.profile.level) }),
+          ' · ' + a.profile.job,
+          up > 0 ? el('span', { className: 'up', textContent: ` +${up}` }) : null,
+        );
+      }
+
+      function renderSummary(st) {
+        const acc = st.accounts;
+        const sum = (f) => acc.reduce((n, a) => n + (f(a) || 0), 0);
+        const played = Math.max(0, ...acc.map((a) => a.games?.played || 0));
+        const wins = sum((a) => a.games?.wins);
+        const known = acc.filter((a) => a.profile);
+        const ups = sum((a) => a.profile && a.profile.level - (a.levelStart ?? a.profile.level));
+        const avg = known.length ? known.reduce((n, a) => n + a.profile.level, 0) / known.length : 0;
+        const top = known.reduce((b, a) => (!b || a.profile.level > b.profile.level ? a : b), null);
+        const box = (k, v, sub) =>
+          el(
+            'div',
+            {},
+            el('dt', { textContent: k }),
+            el('dd', {}, v, sub ? el('small', { textContent: ' ' + sub }) : null),
+          );
+        fill(
+          $('#summary'),
+          box('Game selesai', String(played), 'sesi ini'),
+          box('Kemenangan', String(wins), 'semua akun'),
+          box('Naik level', ups > 0 ? '+' + ups : '0', 'sesi ini'),
+          box(
+            'Level rata²',
+            known.length ? avg.toFixed(1).replace('.', ',') : '–',
+            known.length < acc.length ? `${known.length}/${acc.length} terbaca` : '',
+          ),
+          box('Level tertinggi', top ? String(top.profile.level) : '–', top ? top.nick : ''),
+        );
+      }
+
       function renderCards(st, issues) {
         const t = Date.now();
         const g = $('#g');
@@ -2005,7 +2185,13 @@
                 el('div', {}, shot, el('div', { className: 'noshot', textContent: 'Screenshot pertama belum ada.' })),
                 el('dl', { className: 'facts' }),
               ),
-              el('pre', { className: 'logs' }),
+              el('dl', { className: 'kpis' }),
+              el(
+                'details',
+                { className: 'logbox' },
+                el('summary', { textContent: 'Log terakhir' }),
+                el('pre', { className: 'logs' }),
+              ),
               ctl,
             );
           }
@@ -2020,6 +2206,7 @@
             el('h3', { textContent: a.nick }),
             a.mode === 'arena' ? chip('Arena (pintar)', 'smart') : chip(ACC_MODE[a.mode] || a.mode || '–'),
             a.role === 'host' ? chip('host') : null,
+            lvBadge(a),
             el(
               'span',
               { className: 'state' },
@@ -2042,13 +2229,37 @@
             row('Aksi', s.lastAction?.msg),
             row('Halaman', a.path),
           );
+          const gm = a.games || {};
+          const seat = lastTb?.players.find((p) => key(p.name) === key(a.nick));
+          const sorted = lastTb ? rankNow(lastTb) : [];
+          const pos = seat && !seat.bankrupt ? sorted.indexOf(seat) + 1 : 0;
+          const kpi = (k, v, sub) =>
+            el(
+              'div',
+              {},
+              el('dt', { textContent: k }),
+              el('dd', {}, v, sub ? el('small', { textContent: ' ' + sub }) : null),
+            );
+          fill(
+            c.querySelector('.kpis'),
+            kpi('Posisi kini', seat ? (seat.bankrupt ? 'bangkrut' : `#${pos}`) : '–', seat ? rp(seat.netWorth) : ''),
+            kpi('Game sesi', String(gm.played || 0), gm.wins ? `${gm.wins} menang` : ''),
+            kpi('Rata² peringkat', gm.ranked ? (gm.rankSum / gm.ranked).toFixed(1).replace('.', ',') : '–'),
+            kpi(
+              'Game terakhir',
+              gm.last?.rank ? `#${gm.last.rank}/${gm.last.of}` : '–',
+              gm.last ? ago(st.now - gm.last.ts) : '',
+            ),
+          );
           c.querySelector('.pause').hidden = a.paused;
           c.querySelector('.resume').hidden = !a.paused;
           const img = c.querySelector('img');
           c.querySelector('.shot').hidden = !a.hasShot; // screenshot pertama belum ada: jangan tampilkan gambar rusak
           c.querySelector('.noshot').hidden = a.hasShot;
           if (a.hasShot) img.src = '/shot/' + encodeURIComponent(a.nick) + '.jpg?t=' + t;
-          c.querySelector('.logs').textContent = a.logs.slice(-6).join('\n') || 'Belum ada log.';
+          c.querySelector('.logs').textContent = a.logs.slice(-8).join('\n') || 'Belum ada log.';
+          c.querySelector('.logbox summary').textContent =
+            'Log terakhir' + (a.logs.length ? ` (${a.logs.at(-1).slice(0, 8)})` : '');
         }
       }
 
@@ -2330,6 +2541,7 @@
           renderBoard(tb);
           renderPlayers(tb, st);
           renderFeed(st, tb);
+          renderSummary(st);
           renderCards(st, issues);
           const stale = st.accounts.filter((a) => a.stale).length;
           $('#cfgapply').hidden = !stale || !!st.applyPending;

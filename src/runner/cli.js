@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { accountConfig, editConfig, planRun } from './accounts.js';
-import { startDashboard } from './dashboard.js';
+import { parseLevel, startDashboard, tallyGame } from './dashboard.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SITE = 'https://mainwarga62.id';
@@ -170,8 +170,9 @@ function dashState() {
     try {
       path = d.page && !d.page.isClosed() ? new URL(d.page.url()).pathname : null;
     } catch {}
-    const { mode, role, state, paused, stale, logs, status } = d;
-    return { nick, mode, role, state, paused, stale, path, logs, status, hasShot: Boolean(d.shot) };
+    const { mode, role, state, paused, stale, logs, status, profile, levelStart, games } = d;
+    const hasShot = Boolean(d.shot);
+    return { nick, mode, role, state, paused, stale, path, logs, status, profile, levelStart, games, hasShot };
   });
   return { now: Date.now(), startedAt: STARTED_AT, stopPending, applyPending, accounts, table, feed: feed.slice(-80) };
 }
@@ -257,6 +258,7 @@ function printEvent(idx, nick, ev) {
     console.log('Game selesai; berhenti sesuai permintaan.');
     shutdown();
   } else if (ev.type === 'game_over' && applyPending) applyStaleConfig(true);
+  if (ev.type === 'game_over' && dash.has(nick)) tallyGame(dash.get(nick).games, nick, ev);
   const tag = paint(idx, `[${nick}]`);
   const t = new Date(ev.ts || Date.now()).toLocaleTimeString('id-ID', { hour12: false });
   if (ev.type === 'status') {
@@ -296,7 +298,8 @@ function saveConfig(patch) {
 async function superviseAccount(pw, account, idx, headless, botSource) {
   const dir = join(PROFILES, safeDir(account));
   const d = { mode: '', role: '', state: 'memulai', paused: false, stale: false, logs: [], status: null };
-  Object.assign(d, { table: null, shot: null, page: null, restart: null });
+  Object.assign(d, { table: null, shot: null, page: null, restart: null, profile: null, levelStart: null });
+  d.games = { played: 0, wins: 0, rankSum: 0, ranked: 0, last: null };
   dash.set(account, d);
   const tag = (m) => {
     console.log(`${paint(idx, `[${account}]`)} ${m}`);
@@ -380,6 +383,17 @@ async function superviseAccount(pw, account, idx, headless, botSource) {
         d.shot = await page.screenshot({ type: 'jpeg', quality: 50 }).catch(() => d.shot);
         shooting = false;
       }, SHOT_MS);
+      // Level & pangkat: teks kartu profil di / dan /online (sama dengan yang dilihat pemain). Hanya membaca.
+      const levelTimer = setInterval(async () => {
+        if (page.isClosed()) return;
+        const p = parseLevel(
+          await page.$$eval('a[href="/profil"] span', (s) => s.map((x) => x.textContent)).catch(() => null),
+        );
+        if (!p) return;
+        d.levelStart ??= p.level;
+        if (d.profile && p.level > d.profile.level) tag(`Naik ke level ${p.level} (${p.job}).`);
+        d.profile = { ...p, at: Date.now() };
+      }, 20000);
       const watchdogMs = cfg.timing.watchdogMs;
       const timer = setInterval(() => {
         // Bot dijeda = sengaja diam, bukan macet.
@@ -400,6 +414,7 @@ async function superviseAccount(pw, account, idx, headless, botSource) {
       const reason = await needRestart;
       clearInterval(timer);
       clearInterval(shotTimer);
+      clearInterval(levelTimer);
       if (userClosed) tag(`Jendela ditutup pengguna (${reason}); akun ini berhenti.`);
       else if (!shuttingDown) tag(`Restart: ${reason}.`);
     } catch (e) {
