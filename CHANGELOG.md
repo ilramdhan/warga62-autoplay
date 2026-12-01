@@ -4,6 +4,13 @@ Semua perubahan penting pada proyek ini dicatat di berkas ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
+## [2.10.2](https://github.com/ilramdhan/warga62-autoplay/compare/v2.10.1...v2.10.2) (2026-12-01)
+
+
+### Bug Fixes
+
+* **lobby:** undang ulang cepat setelah room dibuat ulang, host utama keluar bila room pindah pemilik ([#48](https://github.com/ilramdhan/warga62-autoplay/issues/48)) ([e777c9f](https://github.com/ilramdhan/warga62-autoplay/commit/e777c9fb78bb3072457af3679240e1d28db9e476))
+
 ## [2.10.1](https://github.com/ilramdhan/warga62-autoplay/compare/v2.10.0...v2.10.1) (2026-11-30)
 
 
