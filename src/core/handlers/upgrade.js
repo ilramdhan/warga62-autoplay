@@ -24,9 +24,10 @@ export default {
     return ctx.dom.findButton('tidak bangun', document, { enabledOnly: false });
   },
   async run(ctx, no) {
-    const { findButton, boxOf, isChecked, isDisabled } = ctx.dom;
+    const { findButton, climb, isChecked, isDisabled } = ctx.dom;
     if (!throttle(ctx, 'upgrade', 2000)) return false;
-    const box = boxOf(no, 2);
+    // Tombol ada di baris sendiri (div berisi 2 tombol) yang tidak memuat checkbox; naik sampai ketemu checkbox.
+    const box = climb(no, (p) => p.querySelector?.(CHECKBOX)) ?? document;
     const cbs = [...box.querySelectorAll(CHECKBOX)].filter((c) => !isDisabled(c));
     const items = cbs
       .map((cb) => ({ cb, tile: tileIndexFromText(labelTextOf(ctx, cb)) }))
