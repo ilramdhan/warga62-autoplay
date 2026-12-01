@@ -232,11 +232,11 @@ test('smart: kartu simpanan & permintaan uang', () => {
   );
 });
 
-test('smart: ronde terakhir tidak bangun', () => {
+test('smart: ronde terakhir tetap bangun (biaya bangunan dihitung penuh di kekayaan bersih)', () => {
   const p = createPolicy(ARENA);
   const g = arenaGame(20_000_000, { settings: { mode: 'ronde', maxRounds: 10 }, round: 10 });
   g.properties[1] = { owner: 'me' };
-  assert.deepEqual(p.chooseUpgrades(buildView(g, 'me', ARENA), [1]), []);
+  assert.deepEqual(p.chooseUpgrades(buildView(g, 'me', ARENA), [1]), [1]);
 });
 
 test('createPolicy tidak pernah melempar (view null)', () => {
@@ -266,13 +266,13 @@ function arena3(diff, myCash, props = {}, over = {}) {
   };
 }
 
-test('smart: ambil alih hanya untuk melengkapi/menggagalkan provinsi (semua tingkat)', () => {
+test('smart: ambil alih kota "nyasar" hanya kalau sewa menutup premi (semua tingkat)', () => {
   const p = createPolicy(ARENA);
   for (const diff of DIFFS) {
-    // kota "nyasar": tidak melengkapi apa pun -> tolak walau kas melimpah
+    // kota "nyasar": tidak melengkapi apa pun -> sewa tanah tidak menutup premi walau kas melimpah
     const stray = buildView(arena3(diff, 30_000_000, { 25: { owner: 'b' }, 26: { owner: 'h' } }), 'me', ARENA);
     assert.equal(p.shouldTakeover(stray, { tile: 26, price: stray.takeoverPrice(26) }), false, diff);
-    assert.match(p.lastReason, /tidak melengkapi/);
+    assert.match(p.lastReason, /manfaat \d+ vs premi/);
     // melengkapi provinsi tapi kas mepet -> tolak (cadangan + dana bangun)
     const props = { 25: { owner: 'me' }, 27: { owner: 'me' }, 26: { owner: 'h' } };
     const tight = buildView(arena3(diff, 2_500_000, props), 'me', ARENA);
@@ -331,7 +331,7 @@ test('smart: bangun provinsi lengkap lebih dulu dan dengan cadangan lebih longga
   }
 });
 
-test('smart: ronde terakhir tidak bangun & tidak tebus (semua tingkat, Ronde 10/15/20)', () => {
+test('smart: ronde terakhir tetap bangun tapi tidak tebus (semua tingkat, Ronde 10/15/20)', () => {
   const p = createPolicy(ARENA);
   for (const diff of DIFFS) {
     for (const rounds of [10, 15, 20]) {
@@ -345,7 +345,7 @@ test('smart: ronde terakhir tidak bangun & tidak tebus (semua tingkat, Ronde 10/
         },
       );
       const v = buildView(g, 'me', ARENA);
-      assert.deepEqual(p.chooseUpgrades(v, [1, 2, 3]), [], `${diff}/${rounds}`);
+      assert.ok(p.chooseUpgrades(v, [1, 2, 3]).length > 0, `${diff}/${rounds}: ${p.lastReason}`);
       assert.ok(!p.preRoll(v).some((a) => a.type === 'redeem'), `${diff}/${rounds}`);
     }
   }
@@ -466,13 +466,12 @@ test('smart: cadangan dibatasi kekayaan sehingga tetap membangun di akhir game (
   assert.ok(p.chooseUpgrades(v, [1, 2, 3]).length > 0, p.lastReason);
 });
 
-test('smart: ronde terakhir tidak menahan kas untuk dana bangun', () => {
+test('smart: ronde terakhir tidak menahan kas untuk dana bangun saat membeli', () => {
   const p = createPolicy(ARENA);
   const props = { 1: { owner: 'me' }, 2: { owner: 'me' }, 3: { owner: 'me' } };
   const g = arena3('normal', 2_400_000, props, { round: 15 });
   g.settings = { difficulty: 'normal', mode: 'ronde', maxRounds: 15 };
   const v = buildView(g, 'me', ARENA);
-  assert.equal(p.chooseUpgrades(v, [1, 2, 3]).length, 0, 'tidak bangun di ronde terakhir');
   assert.doesNotMatch(p.shouldBuy(v, { tile: 45, price: 1_800_000 }) ? '' : p.lastReason, /dana bangun/);
 });
 
@@ -486,7 +485,7 @@ test('arena: cadangan dinamis — meja ramai & modal kecil lebih berani, lawan k
       ]),
     );
   const properties = { 13: { owner: 'p1', level: 2 }, 14: { owner: 'p1', level: 2 }, 25: { owner: 'p1', level: 3 } };
-  const mk = (n, startingCash, cash = 1_200_000, rich) => ({
+  const mk = (n, startingCash, cash = 2_000_000, rich) => ({
     round: 2,
     settings: { difficulty: 'medium', startingCash },
     players: players(n, cash, rich),
@@ -578,15 +577,15 @@ test('grind feeder: kocok ke arah kota pemenang', () => {
   assert.equal(createPolicy(cfg).rollTarget(buildView(g, 'f1', cfg)), 'perfect', 'kembar → petak 2 & 12');
 });
 
-test('smart: kota di provinsi belum lengkap dibangun bila sisa kas ≥ 35% cadangan (semua tingkat)', () => {
+test('smart: kota di provinsi belum lengkap dibangun bila sisa kas ≥ 20% cadangan (semua tingkat)', () => {
   const p = createPolicy(ARENA);
   const props = { 25: { owner: 'me' }, 26: { owner: 'b' } };
   const cost = PROVINCES[provinceOf(25)].upgradeCost;
   for (const diff of DIFFS) {
     const at = (cash) => buildView(arena3(diff, cash, props), 'me', ARENA);
     const reserve = policyReserve(at(1e6), { riskTolerance: 0.5, target: 'perfect' });
-    // Di antara 35% dan 100% cadangan: dulu ditolak, sekarang dibangun (cadangan sudah memuat pengali tingkat).
-    assert.deepEqual(p.chooseUpgrades(at(cost + reserve * 0.6), [25]), [25], `${diff}: ${p.lastReason}`);
-    assert.deepEqual(p.chooseUpgrades(at(cost + reserve * 0.2), [25]), [], diff);
+    // Di antara 20% dan 100% cadangan: dibangun (cadangan sudah memuat pengali tingkat).
+    assert.deepEqual(p.chooseUpgrades(at(cost + reserve * 0.3), [25]), [25], `${diff}: ${p.lastReason}`);
+    assert.deepEqual(p.chooseUpgrades(at(cost + reserve * 0.1), [25]), [], diff);
   }
 });

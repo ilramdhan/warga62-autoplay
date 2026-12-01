@@ -262,6 +262,32 @@ ambang nilai beli lebih longgar, cadangan bangun provinsi lengkap lebih tipis, d
 (−0,8 poin, Krismon −1,7). Jadi "lewati: sisa kas < cadangan" dan "ambil alih tidak: tidak melengkapi" di log
 nyata sudah keputusan yang benar menurut sim.
 
+### Tuning 2026-12: log sesi nyata + sweep segala medan
+
+Log runner (`.runner-logs/`, 898 game, 29 Nov–1 Des) menunjukkan **bot tidak pernah membangun**: handler Bangun tidak
+menemukan checkbox kota (lihat `docs/ui-labels.md`), jadi `chooseUpgrades` tidak pernah dipanggil dan 99,25% kota di
+meja tanpa bangunan. Diperbaiki di handler. Di meja campuran nyata, smart tetap juara 30,5% (n=59) vs normal 11,6%
+(n=352), tapi seluruh data itu tanpa bangunan sehingga tidak dipakai untuk menyetel angka.
+
+Tuning memakai sim: smart vs lawan `normal`/`campur`/`agresif`/`hemat`, 4 tingkat × modal 5/10/15 jt × Survival/Ronde
+10/15/20 × 2/4/6/8 pemain (768 setelan × 150 game, perbandingan berpasangan seed sama), divalidasi di dua set seed
+lain yang tidak dipakai memilih parameter: **+0,59 / +0,60 / +0,68 poin Juara 1** (z ≈ 7–8). Naik di semua tingkat
+(Krismon +1,3, Inflasi +0,7, Normal +0,4, Santai datar), semua modal, semua mode (Survival +1,1, Ronde 20 +0,7), semua
+jumlah pemain, dan semua jenis lawan. `sim/run.js --normal`: 38,5% → 39,1%, Krismon 34,4% → 36,1%, Krismon 8 pemain
+27,9% → 31,0%.
+
+| Tuas                                               | Sebelum                   | Sesudah                               |
+| -------------------------------------------------- | ------------------------- | ------------------------------------- |
+| Sisa kas beli kota di provinsi terbuka             | 1× cadangan + dana bangun | **2×** cadangan + dana bangun         |
+| Dana bangun saat provinsi belum lengkap            | 0,5× biaya bangun         | **1×** biaya bangun                   |
+| Bangun di provinsi belum lengkap                   | sisa ≥ 35% cadangan       | sisa ≥ **20%** cadangan               |
+| Ronde terakhir                                     | tidak bangun              | **tetap bangun** (dihitung penuh)     |
+| Ambil alih kota yang tidak melengkapi/menggagalkan | selalu tolak              | dinilai sewa vs premi (umumnya tolak) |
+
+Diuji dan **tidak** dipakai: `riskTolerance` bawaan 0,3/0,4/0,6 (efek ≤ 0,1 poin, tumpang-tindih dengan tuas di atas),
+cadangan beli 2,5–3× (lebih baik di Survival tapi Ronde 10 turun), ambang kota "nyasar" 2,5×, dana bangun 0, sisa kas
+bangun provinsi lengkap lebih tipis, bobot investasi Ronde /4 dan /8, beli di ronde terakhir.
+
 Catatan: sim di setelan nyata pengguna (Inflasi, 5 jt, Ronde 20, 8 pemain) memberi 46% → 52%, jauh di atas
 hasil nyata 2/9 (sampel kecil; selain itu perilaku game asli bisa berbeda dari port sim). Perlu uji langsung.
 
