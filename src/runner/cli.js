@@ -1,11 +1,21 @@
 #!/usr/bin/env node
 // Playwright runner: menjalankan bot untuk beberapa akun (milik sendiri) di profil Chromium terpisah.
-import { appendFile, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
+import {
+  appendFile,
+  createReadStream,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  renameSync,
+  writeFileSync,
+} from 'node:fs';
 import { createRequire } from 'node:module';
+import { createInterface } from 'node:readline';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { accountConfig, editConfig, planRun } from './accounts.js';
-import { parseLevel, startDashboard, tallyGame } from './dashboard.js';
+import { parseLevel, startDashboard, summarizeHistory, tallyGame } from './dashboard.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SITE = 'https://mainwarga62.id';
@@ -153,6 +163,43 @@ let dashPolledAt = 0;
 const SHOT_MS = 2500;
 const STARTED_AT = Date.now();
 
+// ---- riwayat lintas sesi (dari .runner-logs) ---------------------------------
+/** Event game_over & level semua sesi (ringkas), urut waktu. Sesi lama dimuat di latar saat start. */
+const history = [];
+let historyLoading = true;
+let historyCache = null;
+const historyRow = (nick, ev) =>
+  ev.type === 'level'
+    ? { nick, ts: ev.ts, type: 'level', level: ev.level }
+    : { nick, ts: ev.ts, type: 'game_over', round: ev.round, ranking: ev.ranking, standings: ev.standings };
+async function loadHistory() {
+  const files = readdirSync(LOGS)
+    .filter((f) => /^sesi-.*\.jsonl$/.test(f) && join(LOGS, f) !== logFile)
+    .sort();
+  const old = [];
+  for (const f of files) {
+    const lines = createInterface({ input: createReadStream(join(LOGS, f)), crlfDelay: Infinity });
+    for await (const line of lines) {
+      // Saring murah dulu: file bisa puluhan MB (status), yang dibutuhkan hanya game_over & level.
+      if (!line.includes('"type":"game_over"') && !line.includes('"type":"level"')) continue;
+      try {
+        const ev = JSON.parse(line);
+        if (ev.nick && typeof ev.ts === 'number') old.push(historyRow(ev.nick, ev));
+      } catch {}
+    }
+  }
+  history.unshift(...old.sort((a, b) => a.ts - b.ts));
+  historyLoading = false;
+  historyCache = null;
+}
+function getHistory() {
+  // ponytail: dihitung ulang paling sering tiap 15 dtk; ~ribuan baris, cukup cepat tanpa indeks.
+  if (!historyCache || Date.now() - historyCache.now > 15000) {
+    historyCache = { ...summarizeHistory(history), loading: historyLoading };
+  }
+  return historyCache;
+}
+
 function remember(nick, line, kind = 'info') {
   const d = dash.get(nick);
   if (!d) return;
@@ -258,7 +305,11 @@ function printEvent(idx, nick, ev) {
     console.log('Game selesai; berhenti sesuai permintaan.');
     shutdown();
   } else if (ev.type === 'game_over' && applyPending) applyStaleConfig(true);
-  if (ev.type === 'game_over' && dash.has(nick)) tallyGame(dash.get(nick).games, nick, ev);
+  if (ev.type === 'game_over' && dash.has(nick)) {
+    tallyGame(dash.get(nick).games, nick, ev);
+    history.push(historyRow(nick, { ...ev, ts: ev.ts || Date.now() }));
+    historyCache = null;
+  }
   const tag = paint(idx, `[${nick}]`);
   const t = new Date(ev.ts || Date.now()).toLocaleTimeString('id-ID', { hour12: false });
   if (ev.type === 'status') {
@@ -392,6 +443,12 @@ async function superviseAccount(pw, account, idx, headless, botSource) {
         if (!p) return;
         d.levelStart ??= p.level;
         if (d.profile && p.level > d.profile.level) tag(`Naik ke level ${p.level} (${p.job}).`);
+        if (d.profile?.level !== p.level) {
+          const ev = { type: 'level', ts: Date.now(), level: p.level, job: p.job };
+          record(account, ev);
+          history.push(historyRow(account, ev));
+          historyCache = null;
+        }
         d.profile = { ...p, at: Date.now() };
       }, 20000);
       const watchdogMs = cfg.timing.watchdogMs;
@@ -472,9 +529,14 @@ async function cmdRun(args) {
       getConfig: () => current.raw,
       saveConfig,
       onPoll: () => (dashPolledAt = Date.now()),
+      getHistory,
       onClose: onShutdown,
     });
   }
+  loadHistory().catch((e) => {
+    historyLoading = false;
+    console.error(`Gagal membaca riwayat sesi: ${e.message}`);
+  });
   const tasks = [];
   for (const acc of ordered) {
     if (shuttingDown) break;

@@ -113,3 +113,34 @@ test('dashboard: parseLevel membaca kartu profil, tallyGame menghitung game sesi
   assert.equal(g.wins, 1);
   assert.equal(g.rankSum / g.ranked, 1.5);
 });
+
+test('dashboard: summarizeHistory menghitung total, per hari, laju game, dan laju level', async () => {
+  const { summarizeHistory } = await import('../src/runner/dashboard.js');
+  const T = new Date(2026, 11, 1, 10).getTime();
+  const MIN = 60_000;
+  const go = (ts, round, first) => ({
+    nick: 'JULE',
+    ts,
+    type: 'game_over',
+    round,
+    ranking: first ? ['a', 'b'] : ['b', 'a'],
+    standings: [{ id: 'a', name: 'JULE' }],
+  });
+  const rows = [
+    { nick: 'JULE', ts: T, type: 'level', level: 10 },
+    go(T + 20 * MIN, 10, true),
+    go(T + 20 * MIN, 10, true), // ganda
+    go(T + 40 * MIN, 11, false),
+    { nick: 'JULE', ts: T + 60 * MIN, type: 'level', level: 11 },
+    go(T + 300 * MIN, 12, true), // jeda > 90 mnt: bukan siklus
+  ];
+  const h = summarizeHistory(rows, T + 301 * MIN);
+  const a = h.byNick.JULE;
+  assert.equal(a.played, 3);
+  assert.equal(a.wins, 2);
+  assert.equal(a.cycleMs, 20 * MIN);
+  assert.equal(a.msPerLevel, 60 * MIN);
+  assert.equal(a.level, 11);
+  assert.equal(a.days[h.today].played, 3);
+  assert.equal(summarizeHistory([], 0).since, null);
+});

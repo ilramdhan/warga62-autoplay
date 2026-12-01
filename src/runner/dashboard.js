@@ -28,8 +28,9 @@ export function parseLevel(texts) {
  * @param {{ played: number, wins: number, rankSum: number, last: object|null, seen?: string }} g
  * @param {string} nick
  * @param {{ round?: number, ranking?: Array<string|{id:string}>, standings?: Array<{id:string,name:string}> }} ev
+ * @param {number} [ts] waktu game selesai
  */
-export function tallyGame(g, nick, ev) {
+export function tallyGame(g, nick, ev, ts = Date.now()) {
   const ids = (ev.ranking ?? []).map((r) => (r && typeof r === 'object' ? r.id : r));
   const seen = JSON.stringify([ev.round, ids]);
   if (g.seen === seen) return g;
@@ -40,8 +41,54 @@ export function tallyGame(g, nick, ev) {
   if (rank === 1) g.wins++;
   if (rank) g.rankSum += rank;
   g.ranked = (g.ranked ?? 0) + (rank ? 1 : 0);
-  g.last = { rank: rank || null, of: ids.length, round: ev.round ?? null, worth: me?.netWorth ?? null, ts: Date.now() };
+  g.last = { rank: rank || null, of: ids.length, round: ev.round ?? null, worth: me?.netWorth ?? null, ts };
   return g;
+}
+
+const day = (ts) => new Date(ts).toLocaleDateString('sv'); // YYYY-MM-DD waktu lokal
+const median = (xs) => (xs.length ? [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] : null);
+/** Jeda antar game_over lebih dari ini = runner sempat mati/berhenti, bukan durasi satu siklus. */
+const MAX_CYCLE_MS = 90 * 60 * 1000;
+
+/**
+ * Ringkas rekaman sesi (.runner-logs) per akun: total, per hari, laju game, dan laju naik level. Murni.
+ * @param {Array<{nick:string, ts:number, type:string, level?:number}>} rows event game_over & level, urut waktu
+ * @param {number} now
+ */
+export function summarizeHistory(rows, now = Date.now()) {
+  const byNick = {};
+  const of = (nick) =>
+    (byNick[nick] ??= { played: 0, wins: 0, rankSum: 0, ranked: 0, last: null, days: {}, gaps: [], levels: [] });
+  for (const r of rows) {
+    if (!r?.nick || typeof r.ts !== 'number') continue;
+    const a = of(r.nick);
+    if (r.type === 'level') {
+      if (Number.isFinite(r.level) && a.levels.at(-1)?.[1] !== r.level) a.levels.push([r.ts, r.level]);
+      continue;
+    }
+    const before = a.played;
+    const prevTs = a.last?.ts;
+    tallyGame(a, r.nick, r, r.ts);
+    if (a.played === before) continue;
+    if (prevTs && r.ts - prevTs < MAX_CYCLE_MS) a.gaps.push(r.ts - prevTs);
+    const d = (a.days[day(r.ts)] ??= { played: 0, wins: 0, rankSum: 0, ranked: 0 });
+    d.played++;
+    if (a.last.rank === 1) d.wins++;
+    if (a.last.rank) ((d.rankSum += a.last.rank), d.ranked++);
+  }
+  for (const a of Object.values(byNick)) {
+    a.cycleMs = median(a.gaps);
+    // Laju level: dari kenaikan yang teramati (level pertama yang terbaca hanya titik awal).
+    const first = a.levels[0];
+    const lastUp = a.levels.findLast((x, i) => i > 0 && x[1] > a.levels[i - 1][1]);
+    a.msPerLevel = first && lastUp && lastUp[1] > first[1] ? (lastUp[0] - first[0]) / (lastUp[1] - first[1]) : null;
+    a.level = a.levels.at(-1)?.[1] ?? null;
+    a.lastLevelAt = lastUp?.[0] ?? first?.[0] ?? null;
+    delete a.gaps;
+    delete a.seen;
+  }
+  const since = rows.find((r) => typeof r?.ts === 'number')?.ts ?? null;
+  return { now, since, today: day(now), byNick };
 }
 
 /** Token per-run cocok? (header kustom: form/CSRF lintas situs tidak bisa mengirimnya tanpa preflight CORS). */
@@ -68,7 +115,7 @@ export function resolveControl(target, cmd, nicks) {
  * @param {{ port: number, getState: () => object, getShot: (nick: string) => Buffer|null,
  *   nicks: () => string[], onControl: (nick: string|null, cmd: string) => void, onPoll?: () => void,
  *   getConfig?: () => object, saveConfig?: (patch: object) => { errors: string[] },
- *   onClose?: (fn: () => void) => void, token?: string }} opts
+ *   onClose?: (fn: () => void) => void, token?: string, getHistory?: () => object }} opts
  */
 export function startDashboard(opts) {
   const token = opts.token ?? randomBytes(24).toString('hex');
@@ -121,6 +168,8 @@ export function startDashboard(opts) {
     if (url.pathname === '/') send(200, 'text/html; charset=utf-8', html, { 'x-frame-options': 'DENY' });
     else if (url.pathname === '/api/config' && opts.getConfig) {
       send(200, 'application/json', JSON.stringify(opts.getConfig()));
+    } else if (url.pathname === '/api/history' && opts.getHistory) {
+      send(200, 'application/json', JSON.stringify(opts.getHistory()));
     } else if (url.pathname === '/api/state') send(200, 'application/json', JSON.stringify(opts.getState()));
     else if (shot && opts.getShot(decodeURIComponent(shot[1]))) {
       send(200, 'image/jpeg', opts.getShot(decodeURIComponent(shot[1])));

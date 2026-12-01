@@ -1099,6 +1099,77 @@
         font-weight: 600;
         font-variant-numeric: tabular-nums;
       }
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+      }
+      .feedtools select {
+        font: inherit;
+        font-size: 13px;
+        padding: 4px 8px;
+        border-radius: 8px;
+        border: 1px solid var(--rule-strong);
+        background: var(--surface);
+        color: var(--ink);
+        max-width: 160px;
+      }
+      .feedtools label {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      #hist td.dim {
+        color: var(--muted);
+      }
+      .days {
+        display: grid;
+        grid-template-columns: auto repeat(var(--d, 7), minmax(0, 1fr));
+        gap: 3px;
+        font-size: 11px;
+        align-items: center;
+      }
+      .days .h {
+        color: var(--muted);
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+      }
+      .days .n {
+        padding-right: 8px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-weight: 600;
+        max-width: 120px;
+      }
+      .days .c {
+        height: 26px;
+        border-radius: 4px;
+        display: grid;
+        place-items: center;
+        font-variant-numeric: tabular-nums;
+        background: color-mix(in srgb, var(--ok) calc(var(--w, 0) * 100%), var(--tile));
+        color: var(--ink);
+      }
+      .days .c.hot {
+        color: #fff;
+      }
+      .days .c.unk {
+        background: var(--tile);
+        color: var(--muted);
+      }
+      .days .c.none {
+        background: transparent;
+        color: var(--rule-strong);
+      }
+      .days-legend {
+        margin-top: 8px;
+        font-size: 12px;
+        color: var(--muted);
+      }
       .acc-ctl {
         display: flex;
         flex-wrap: wrap;
@@ -1430,7 +1501,13 @@
           <section class="panel" aria-labelledby="h-feed">
             <div class="panel-head">
               <h2 id="h-feed">Kejadian &amp; log</h2>
-              <label class="feedtools"><input type="checkbox" id="onlyproblems" /> Hanya peringatan &amp; error</label>
+              <div class="feedtools">
+                <label class="sr-only" for="feednick">Saring akun</label>
+                <select id="feednick">
+                  <option value="">Semua akun</option>
+                </select>
+                <label><input type="checkbox" id="onlyproblems" /> Hanya peringatan &amp; error</label>
+              </div>
             </div>
             <ol id="feed"></ol>
             <div id="feed-empty" class="empty" hidden>
@@ -1464,6 +1541,19 @@
             <button class="danger solid" data-t="semua" data-c="stop">Paksa berhenti sekarang</button>
           </div>
         </div>
+      </section>
+
+      <section class="panel" aria-labelledby="h-hist">
+        <div class="panel-head">
+          <h2 id="h-hist">Riwayat</h2>
+          <span class="muted" id="hist-sum">Memuat rekaman sesi…</span>
+          <div class="feedtools">
+            <button type="button" id="notifbtn">Aktifkan notifikasi</button>
+            <button type="button" id="csvbtn">Unduh CSV</button>
+          </div>
+        </div>
+        <div class="tablewrap"><table id="hist"></table></div>
+        <div class="panel-body" id="hist-days"></div>
       </section>
 
       <section aria-labelledby="h-acc" class="stack" style="gap: 12px">
@@ -2045,11 +2135,19 @@
       let lastFeed = '';
       function renderFeed(st, tb) {
         const only = $('#onlyproblems').checked;
-        const sig = JSON.stringify([tb?.events, st.feed.at(-1)?.ts, st.feed.length, only]);
+        const nick = $('#feednick').value;
+        const sel = $('#feednick');
+        if (sel.options.length !== st.accounts.length + 1)
+          fill(
+            sel,
+            el('option', { value: '', textContent: 'Semua akun' }),
+            st.accounts.map((a) => el('option', { value: a.nick, textContent: a.nick, selected: a.nick === nick })),
+          );
+        const sig = JSON.stringify([tb?.events, st.feed.at(-1)?.ts, st.feed.length, only, nick]);
         if (sig === lastFeed) return;
         lastFeed = sig;
         const rows = [];
-        if (!only)
+        if (!only && !nick)
           for (const e of (tb?.events || []).slice().reverse())
             rows.push(
               el(
@@ -2062,6 +2160,7 @@
             );
         for (const f of st.feed.slice().reverse()) {
           if (only && f.kind !== 'warn' && f.kind !== 'error') continue;
+          if (nick && f.nick !== nick) continue;
           rows.push(
             el(
               'li',
@@ -2097,6 +2196,223 @@
         }
       }
       $('#onlyproblems').addEventListener('change', () => lastState && renderFeed(lastState, lastTb));
+      $('#feednick').addEventListener('change', () => lastState && renderFeed(lastState, lastTb));
+
+      // ---- riwayat lintas sesi (GET /api/history, dari .runner-logs) ----
+      let hist = null;
+      const pct = (a, b) => (b ? Math.round((a / b) * 100) + '%' : '–');
+      const mins = (ms) =>
+        ms == null
+          ? '–'
+          : ms < 3600e3
+            ? Math.round(ms / 60e3) + ' mnt'
+            : (ms / 3600e3).toFixed(1).replace('.', ',') + ' jam';
+      const avgRank = (g) => (g.ranked ? (g.rankSum / g.ranked).toFixed(1).replace('.', ',') : '–');
+      /** Perkiraan waktu ke level berikutnya: laju naik level teramati, dikurangi waktu sejak naik terakhir. */
+      const etaNext = (h) =>
+        h?.msPerLevel && h.lastLevelAt ? Math.max(0, h.msPerLevel - (Date.now() - h.lastLevelAt)) : null;
+      async function loadHist() {
+        try {
+          hist = await (await fetch('/api/history', { cache: 'no-store' })).json();
+        } catch {
+          return;
+        }
+        if (lastState) renderHist(lastState);
+        if (hist.loading) setTimeout(loadHist, 3000);
+      }
+      function histRows(st) {
+        const today = hist.today;
+        return st.accounts.map((a) => {
+          const h = hist.byNick[a.nick] || { played: 0, wins: 0, rankSum: 0, ranked: 0, days: {} };
+          const d = h.days[today] || { played: 0, wins: 0, rankSum: 0, ranked: 0 };
+          return { a, h, d };
+        });
+      }
+      function renderHist(st) {
+        if (!hist) return;
+        const days = Object.keys(Object.assign({}, ...Object.values(hist.byNick).map((h) => h.days)))
+          .sort()
+          .slice(-7);
+        const total = Object.values(hist.byNick).reduce((n, h) => n + h.played, 0);
+        $('#hist-sum').textContent = hist.loading
+          ? 'Memuat rekaman sesi…'
+          : hist.since
+            ? `${total} hasil game sejak ${new Date(hist.since).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}`
+            : 'Belum ada rekaman game.';
+        const cols = [
+          ['Akun', ''],
+          ['Hari ini', 'num'],
+          ['Menang', 'num'],
+          ['Total', 'num opt'],
+          ['Win rate', 'num'],
+          ['Rata² peringkat', 'num opt'],
+          ['Game/jam', 'num opt'],
+          ['Level berikutnya', 'num opt'],
+        ];
+        const rows = histRows(st).map(({ a, h, d }) => {
+          const eta = etaNext(h);
+          return el(
+            'tr',
+            { className: a.mode === 'arena' ? 'me' : '' },
+            el(
+              'td',
+              {},
+              el(
+                'span',
+                { className: 'pname' },
+                el('i', { className: 'pdot', style: { '--oc': colorOf(a.nick) } }),
+                a.nick,
+              ),
+            ),
+            el('td', { className: 'num', textContent: String(d.played) }),
+            el('td', { className: 'num', textContent: d.ranked ? `${d.wins} (${pct(d.wins, d.ranked)})` : '–' }),
+            el('td', { className: 'num dim opt', textContent: String(h.played) }),
+            el('td', {
+              className: 'num',
+              textContent: pct(h.wins, h.ranked),
+              title: h.ranked < h.played ? `dari ${h.ranked} game yang peringkatnya tercatat` : '',
+            }),
+            el('td', { className: 'num opt', textContent: avgRank(h) }),
+            el('td', {
+              className: 'num opt',
+              textContent: h.cycleMs ? (3600e3 / h.cycleMs).toFixed(1).replace('.', ',') : '–',
+              title: h.cycleMs ? `median ${mins(h.cycleMs)} per game` : '',
+            }),
+            el('td', {
+              className: 'num opt',
+              textContent: eta == null ? '–' : eta === 0 ? 'segera' : '± ' + mins(eta),
+              title: h.msPerLevel ? `rata² ${mins(h.msPerLevel)} per level` : 'butuh ≥1 kenaikan level teramati',
+            }),
+          );
+        });
+        $('#hist').replaceChildren(
+          el(
+            'thead',
+            {},
+            el(
+              'tr',
+              {},
+              cols.map(([t, c]) => el('th', { className: c, scope: 'col', textContent: t })),
+            ),
+          ),
+          el('tbody', {}, rows),
+        );
+        // Kemenangan per hari (7 hari terakhir yang punya data): warna = win rate, angka = menang/main.
+        const box = $('#hist-days');
+        if (!days.length) return fill(box);
+        const grid = el('div', {
+          className: 'days',
+          style: { '--d': days.length },
+          role: 'table',
+          'aria-label': 'Menang per hari',
+        });
+        grid.append(
+          el('span'),
+          ...days.map((k) => el('span', { className: 'h', textContent: k.slice(8) + '/' + k.slice(5, 7) })),
+        );
+        for (const { a, h } of histRows(st)) {
+          grid.append(el('span', { className: 'n', textContent: a.nick }));
+          for (const k of days) {
+            const d = h.days[k];
+            const w = d?.ranked ? d.wins / d.ranked : 0;
+            grid.append(
+              el('span', {
+                className: 'c' + (!d?.played ? ' none' : !d.ranked ? ' unk' : w >= 0.35 ? ' hot' : ''),
+                style: { '--w': Math.min(1, w * 2).toFixed(2) },
+                textContent: !d?.played ? '·' : d.ranked ? `${d.wins}/${d.ranked}` : `${d.played} game`,
+                title: !d?.played
+                  ? `${a.nick} ${k}: tidak main`
+                  : d.ranked
+                    ? `${a.nick} ${k}: menang ${d.wins} dari ${d.ranked} game, rata² peringkat ${avgRank(d)}`
+                    : `${a.nick} ${k}: ${d.played} game, peringkat tidak tercatat (rekaman versi lama)`,
+              }),
+            );
+          }
+        }
+        fill(
+          box,
+          grid,
+          el('div', {
+            className: 'days-legend',
+            textContent: 'Menang/main per hari. Makin hijau = win rate makin tinggi.',
+          }),
+        );
+      }
+      setInterval(loadHist, 30000);
+
+      // ---- ekspor CSV (dibuat di browser dari data yang sudah ada) ----
+      $('#csvbtn').addEventListener('click', () => {
+        if (!hist || !lastState) return toast('Riwayat belum termuat.');
+        const q = (v) => (/[",\n;]/.test(String(v)) ? '"' + String(v).replaceAll('"', '""') + '"' : String(v));
+        const lines = [['akun', 'mode', 'level', 'pangkat', 'tanggal', 'main', 'menang', 'rata_peringkat'].join(',')];
+        for (const { a, h } of histRows(lastState))
+          for (const [k, d] of Object.entries(h.days).sort())
+            lines.push(
+              [
+                a.nick,
+                a.mode,
+                a.profile?.level ?? '',
+                a.profile?.job ?? '',
+                k,
+                d.played,
+                d.wins,
+                d.ranked ? (d.rankSum / d.ranked).toFixed(2) : '',
+              ]
+                .map(q)
+                .join(','),
+            );
+        const url = URL.createObjectURL(new Blob([lines.join('\n') + '\n'], { type: 'text/csv' }));
+        el('a', { href: url, download: `warga62-riwayat-${hist.today}.csv` }).click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      });
+
+      // ---- peringatan: judul tab + notifikasi browser (opsional) ----
+      const BASE_TITLE = document.title;
+      const notified = new Map();
+      const NOTIF_KEY = 'w62:notif';
+      const notifOn = () => {
+        try {
+          return localStorage.getItem(NOTIF_KEY) === '1' && Notification.permission === 'granted';
+        } catch {
+          return false;
+        }
+      };
+      function syncNotifBtn() {
+        const b = $('#notifbtn');
+        if (!('Notification' in window)) return (b.hidden = true);
+        b.textContent = notifOn() ? 'Notifikasi aktif' : 'Aktifkan notifikasi';
+        b.setAttribute('aria-pressed', String(notifOn()));
+      }
+      $('#notifbtn').addEventListener('click', async () => {
+        if (notifOn()) {
+          try {
+            localStorage.setItem(NOTIF_KEY, '0');
+          } catch {}
+        } else if ((await Notification.requestPermission()) === 'granted') {
+          try {
+            localStorage.setItem(NOTIF_KEY, '1');
+          } catch {}
+        } else toast('Izin notifikasi ditolak browser.');
+        syncNotifBtn();
+      });
+      syncNotifBtn();
+      /** Judul tab menunjukkan jumlah akun bermasalah; notifikasi sekali per masalah baru (bukan tiap tick). */
+      function alertIssues(st, issues) {
+        const bad = st.accounts.filter((a) => worst(issues.get(a.nick)) === 'bad');
+        document.title = bad.length ? `(${bad.length}) ⚠ ${BASE_TITLE}` : BASE_TITLE;
+        const live = new Set();
+        for (const a of st.accounts)
+          for (const [lvl, text] of issues.get(a.nick)) {
+            // Notifikasi hanya untuk masalah serius dan diam lama; jeda/restart pengaturan tidak perlu.
+            if (lvl !== 'bad' && !text.startsWith('diam')) continue;
+            const k = a.nick + '|' + text.replace(/\d+/g, '#');
+            live.add(k);
+            if (notified.has(k)) continue;
+            notified.set(k, Date.now());
+            if (notifOn()) new Notification(`Warga62: ${a.nick}`, { body: text, tag: k });
+          }
+        for (const k of notified.keys()) if (!live.has(k)) notified.delete(k);
+      }
 
       const rankNow = (tb) =>
         [...tb.players].sort(
@@ -2542,6 +2858,8 @@
           renderPlayers(tb, st);
           renderFeed(st, tb);
           renderSummary(st);
+          renderHist(st);
+          alertIssues(st, issues);
           renderCards(st, issues);
           const stale = st.accounts.filter((a) => a.stale).length;
           $('#cfgapply').hidden = !stale || !!st.applyPending;
@@ -2558,6 +2876,7 @@
       }
       route();
       tick();
+      loadHist();
       setInterval(tick, 2000);
     </script>
   </body>
