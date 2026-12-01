@@ -92,7 +92,10 @@ export default {
     const again = findButton(AGAIN, document, { enabledOnly: false });
     if (!again) {
       // Kepemilikan room pindah ke akun lain (mis. host restart saat lobby): tak ada yang akan menekan Main lagi.
-      if (!ctx.dom.findLeaf(/^menunggu host memulai lagi/)) return false;
+      // Cadangan bila teks tak terbaca: pemilik room (lobby.hostId) akun lain.
+      const owner = ctx.lobby?.players?.find((p) => p && p.id != null && p.id === ctx.lobby.hostId);
+      const otherOwns = !!owner && norm(owner.name) !== norm(ctx.cfg.myName);
+      if (!ctx.dom.findLeaf(/^menunggu host memulai lagi/) && !otherOwns) return false;
       return leave(ctx, t, 'Bukan pemilik room ini; keluar untuk buat room baru dan undang ulang.');
     }
     ctx.memo.againSince ??= t;
