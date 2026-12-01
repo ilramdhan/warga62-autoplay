@@ -16,6 +16,18 @@ const TERUNDANG = /^terundang$/;
 const inviteBox = inviteModalBox;
 
 const CLOSE_TRIES = 3;
+/** Undang ulang cepat: akun belum online (mis. masih keluar dari room lama setelah host bubarkan room). */
+const FAST_RETRY_MS = 5000;
+/** Batas undang ulang cepat sejak undangan pertama; setelahnya kembali ke inviteRetryMs (akun memang offline). */
+const FAST_WINDOW_MS = 60000;
+
+/**
+ * Jeda sampai undangan berikutnya (murni). Ada akun yang belum bisa diundang dan masih di awal room: coba lagi cepat,
+ * selain itu inviteRetryMs.
+ */
+export function inviteRetryDelay({ offline, sinceFirst, retryMs }) {
+  return offline > 0 && sinceFirst < FAST_WINDOW_MS ? Math.min(FAST_RETRY_MS, retryMs) : retryMs;
+}
 
 /** Tutup modal: "Tutup" DI DALAM modal saja, lalu Escape bila gagal. true bila modal benar-benar hilang. */
 function closeBox(ctx, box) {
@@ -34,7 +46,7 @@ function closeBox(ctx, box) {
  * Ruang tunggu (host): buka "Undang teman", TUNGGU daftar teman termuat (muncul async setelah modal
  * dibuka), lalu klik "Undang" hanya untuk akun cfg.roster (akun yang ikut main) yang BELUM hadir, verifikasi jadi
  * "Terundang". Jumlah tamu tidak pernah melebihi Maks. pemain − 1 (lihat selectInvitees).
- * Diulang tiap inviteRetryMs selama masih ada akun yang belum masuk. Modal yang tertinggal terbuka ditutup.
+ * Diulang tiap inviteRetryMs (lebih cepat di awal room bila ada akun belum online, lihat inviteRetryDelay) selama masih ada akun yang belum masuk. Modal yang tertinggal terbuka ditutup.
  */
 export default {
   id: 'lobby-invite',
@@ -47,8 +59,7 @@ export default {
     ctx.memo.inviteCloseFails = 0;
     const { missing, count } = lobbyPresence(ctx);
     if (!missing.length || count >= roomMaxPlayers(ctx.cfg)) return null;
-    const last = ctx.memo.lastInviteAt ?? 0;
-    return !last || nowMs(ctx) - last >= ctx.cfg.timing.inviteRetryMs ? { missing, count } : null;
+    return nowMs(ctx) >= (ctx.memo.nextInviteAt ?? 0) ? { missing, count } : null;
   },
   async run(ctx, detected) {
     if (detected.closeOnly) {
@@ -68,8 +79,9 @@ export default {
     if (!open) return false;
 
     // Catat waktu di awal: kegagalan apa pun tetap menunggu inviteRetryMs, tidak mencoba tiap tick.
-    ctx.memo.firstInviteAt ??= nowMs(ctx);
-    ctx.memo.lastInviteAt = nowMs(ctx);
+    const t = nowMs(ctx);
+    ctx.memo.firstInviteAt ??= t;
+    ctx.memo.nextInviteAt = t + ctx.cfg.timing.inviteRetryMs;
     {
       ctx.act.click(open);
       // Daftar teman dimuat async (~300 ms); tunggu tombol Undang/Terundang muncul, bukan sekadar judul modal.
@@ -127,6 +139,9 @@ export default {
       if (invited.length) ctx.log.info(`Mengundang: ${invited.join(', ')}.`);
       if (already.length) ctx.log.info(`Sudah diundang, menunggu: ${already.join(', ')}.`);
       if (offline.length) {
+        const retryMs = ctx.cfg.timing.inviteRetryMs;
+        ctx.memo.nextInviteAt =
+          t + inviteRetryDelay({ offline: offline.length, sinceFirst: t - ctx.memo.firstInviteAt, retryMs });
         const why = rowsIn(box) ? 'tidak ada di daftar teman online' : 'belum ada teman online';
         ctx.log.info(
           `Belum bisa diundang (${why}): ${offline.map(norm).join(', ')}. Akun harus online & berteman dengan host.`,

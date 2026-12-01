@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import endgame, { rematchPlan } from '../src/core/handlers/endgame.js';
 import lobbyStart from '../src/core/handlers/lobby-start.js';
+import { inviteRetryDelay } from '../src/core/handlers/lobby-invite.js';
 import { findLobbyFiber, sanitizeGame } from '../src/core/state/reader.js';
 import { matchLabel, norm } from '../src/core/dom/query.js';
 import { normalizeConfig } from '../src/core/config.js';
@@ -224,4 +225,26 @@ test('endgame guest: host masih di room / daftar tak terbaca -> tetap menunggu',
     assert.equal(await endgame.run(ctx), false);
     assert.equal(ctx.out.clicks, 0);
   }
+});
+
+test('inviteRetryDelay: akun belum online di awal room diundang ulang cepat, lalu kembali normal', () => {
+  assert.equal(inviteRetryDelay({ offline: 7, sinceFirst: 0, retryMs: 45000 }), 5000);
+  assert.equal(inviteRetryDelay({ offline: 7, sinceFirst: 60000, retryMs: 45000 }), 45000, 'akun memang offline');
+  assert.equal(inviteRetryDelay({ offline: 0, sinceFirst: 0, retryMs: 45000 }), 45000);
+  assert.equal(inviteRetryDelay({ offline: 1, sinceFirst: 0, retryMs: 3000 }), 3000);
+});
+
+test('endgame: kepemilikan room pindah ke guest -> host utama Keluar (via lobby.hostId), guest pemilik tak Main lagi', async () => {
+  const lobby = { hostId: 2, players: ROSTER.map((name, i) => ({ id: i + 1, name, connected: true })) };
+  const host = endCtx();
+  host.dom = dom([host.out]);
+  host.lobby = lobby;
+  assert.equal(await endgame.run(host), true);
+  assert.equal(host.out.clicks, 1);
+
+  const guest = endCtx({ role: 'guest' });
+  guest.cfg.myName = 'B';
+  guest.lobby = lobby;
+  for (let i = 0; i < 3; i++, guest.now += 60000) await endgame.run(guest);
+  assert.equal(guest.again.clicks, 0, 'guest pemilik menunggu host utama, tidak Main lagi');
 });
