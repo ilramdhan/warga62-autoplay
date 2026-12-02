@@ -54,20 +54,42 @@ export function accountConfig(base, account, mode = base.mode) {
 }
 
 /**
+ * Ganti label profil (nama di config) dengan nick asli yang dibaca dari kartu profil, supaya nick boleh berganti
+ * (termasuk huruf mirip/karakter tak terlihat) tanpa mengubah config. Label tanpa nick terbaca dipakai apa adanya.
+ * @param {object} cfg config satu akun (hasil accountConfig)
+ * @param {Map<string, string>} nicks label -> nick
+ */
+export function withNicks(cfg, nicks) {
+  const nick = (n) => nicks.get(n) || n;
+  return {
+    ...cfg,
+    myName: nick(cfg.myName),
+    hostName: nick(cfg.hostName),
+    winnerName: cfg.winnerName && nick(cfg.winnerName),
+    accounts: (cfg.accounts ?? []).map(nick),
+    roster: cfg.roster && cfg.roster.map(nick),
+  };
+}
+
+/**
  * Validasi runner.config persis seperti startup. Melempar Error (Bahasa Indonesia, satu masalah per baris).
  * @param {object} raw runner.config
  * @returns {{ accounts: string[], shared: object, modes: Record<string, string> }}
  */
 export function planRun(raw) {
-  const accounts = Array.isArray(raw.accounts) ? raw.accounts : [];
-  if (accounts.length < 2 || accounts.length > 8) throw new Error('config.accounts harus berisi 2 sampai 8 nick.');
+  const all = Array.isArray(raw.accounts) ? raw.accounts : [];
+  // `roster` (opsional) = akun yang dijalankan & diundang; sisanya di `accounts` hanya dikenal (boleh ada di room).
+  const accounts = Array.isArray(raw.roster) ? raw.roster : all;
+  const outside = accounts.filter((a) => !all.includes(a));
+  if (outside.length) throw new Error(`config.roster berisi akun di luar accounts: ${outside.join(', ')}.`);
+  if (accounts.length < 2 || accounts.length > 8) throw new Error('Akun yang ikut main harus 2 sampai 8.');
   if (!raw.hostName || !accounts.includes(raw.hostName)) {
-    throw new Error('config.hostName harus salah satu dari accounts.');
+    throw new Error('Host harus salah satu akun yang ikut main.');
   }
   const base = normalizeConfig({ ...raw, myName: raw.hostName });
   // `accounts` = roster (akun yang dijalankan). `knownAccounts` (opsional) = akun milikmu lain yang boleh ada di room.
   const known = Array.isArray(raw.knownAccounts) ? raw.knownAccounts : [];
-  const shared = { ...base, accounts: [...accounts, ...known], roster: accounts, hostName: raw.hostName };
+  const shared = { ...base, accounts: [...new Set([...all, ...known])], roster: accounts, hostName: raw.hostName };
   const modes = accountModes(raw, base.mode);
   const problems = accounts.flatMap((acc) =>
     validateConfig(accountConfig(shared, acc, modes[acc])).map((e) => `[${acc}] ${e}`),
@@ -94,7 +116,7 @@ const ROOM_FIELDS = {
  * Mode per akun ditulis ke `accountModes`; `mode` = mode terbanyak, `smartAccounts` = akun arena (kompatibel lama).
  * @param {object} raw runner.config saat ini
  * @param {{ room?: object, modes?: Record<string, string>, hostName?: string, winnerName?: string,
- *   timing?: { minStartPlayers?: number } }} patch
+ *   timing?: { minStartPlayers?: number }, roster?: string[] }} patch
  * @returns {{ config?: object, errors: string[] }}
  */
 export function editConfig(raw, patch) {
@@ -111,6 +133,10 @@ export function editConfig(raw, patch) {
   if (!ROOM_FIELDS.access.includes(room.access ?? 'privat')) errors.push('Akses room harus Privat atau Teman.');
   const modes = isObj(patch.modes) ? patch.modes : {};
   if (accounts.some((a) => !MODES.includes(modes[a]))) errors.push('Pilih mode untuk setiap akun.');
+  const roster = patch.roster;
+  if (roster !== undefined && !(Array.isArray(roster) && roster.every((a) => accounts.includes(a)))) {
+    errors.push('Daftar akun yang ikut main tidak valid.');
+  }
   const min = patch.timing?.minStartPlayers;
   if (min !== undefined && !(Number.isInteger(min) && min >= 2 && min <= 8)) {
     errors.push('Minimal pemain untuk mulai harus 2 sampai 8.');
@@ -125,6 +151,7 @@ export function editConfig(raw, patch) {
     mode,
     smartAccounts: accounts.filter((a) => modes[a] === 'arena' && mode !== 'arena'),
     accountModes: Object.fromEntries(accounts.map((a) => [a, modes[a]])),
+    ...(roster !== undefined ? { roster: accounts.filter((a) => roster.includes(a)) } : {}),
     room,
     timing: { ...raw.timing, ...(min !== undefined ? { minStartPlayers: min } : {}) },
   };

@@ -24,6 +24,18 @@ export function parseLevel(texts) {
 }
 
 /**
+ * Nick dari kartu profil: span tepat sebelum span "Level N, …" (span sebelumnya lagi = gabungan nick+level).
+ * Hanya spasi tepi dibuang, jadi huruf Cyrillic/Yunani dan karakter pengisi tak terlihat (U+3164) tetap utuh.
+ * @param {string[]|null} texts textContent tiap <span> di dalam link /profil
+ * @returns {string|null}
+ */
+export function parseNick(texts) {
+  const list = (texts ?? []).map((t) => String(t).trim());
+  const i = list.findIndex((t) => /^Level\s+\d+\s*,/.test(t));
+  return (i > 0 && list[i - 1]) || null;
+}
+
+/**
  * Catat hasil satu game_over ke statistik sesi akun. Event ganda (halaman dimuat ulang di layar akhir) diabaikan.
  * @param {{ played: number, wins: number, rankSum: number, last: object|null, seen?: string }} g
  * @param {string} nick

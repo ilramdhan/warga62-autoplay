@@ -14,8 +14,8 @@ import { createRequire } from 'node:module';
 import { createInterface } from 'node:readline';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { accountConfig, editConfig, planRun } from './accounts.js';
-import { parseLevel, startDashboard, summarizeHistory, tallyGame } from './dashboard.js';
+import { accountConfig, editConfig, planRun, withNicks } from './accounts.js';
+import { parseLevel, parseNick, startDashboard, summarizeHistory, tallyGame } from './dashboard.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SITE = 'https://mainwarga62.id';
@@ -150,6 +150,40 @@ async function cmdLogin(args) {
   console.log('Profil tersimpan.');
 }
 
+// ---- nick asli ---------------------------------------------------------------
+// Nama akun di config = label profil (tetap). Nick di game boleh berganti kapan saja: dibaca dari kartu profil
+// (yang juga terlihat pemain), disimpan di folder profil, lalu config semua akun diperbarui tanpa restart.
+/** label -> nick asli */
+const nicks = new Map();
+const NICK_FILE = 'w62-nick.txt';
+function loadNicks(accounts) {
+  for (const a of accounts) {
+    try {
+      const n = readFileSync(join(PROFILES, safeDir(a), NICK_FILE), 'utf8');
+      if (n) nicks.set(a, n);
+    } catch {}
+  }
+}
+/** Config akun dengan nick asli semua akun yang sudah diketahui. */
+const liveConfig = (cfg) => withNicks(cfg, nicks);
+function learnNick(label, nick) {
+  if (!nick || nicks.get(label) === nick) return;
+  const old = nicks.get(label);
+  nicks.set(label, nick);
+  try {
+    writeFileSync(join(PROFILES, safeDir(label), NICK_FILE), nick);
+  } catch {}
+  const shown = JSON.stringify(nick);
+  remember(label, old ? `Nick berubah: ${JSON.stringify(old)} → ${shown}.` : `Nick terbaca: ${shown}.`);
+  console.log(`[${label}] nick ${shown}`);
+  // Kirim config baru ke semua halaman (undangan host & pengaman pemain asing memakai nick terbaru).
+  for (const d of dash.values()) {
+    if (d.page && !d.page.isClosed() && d.cfg) {
+      d.page.evaluate((c) => window.__w62Control?.('config', c), liveConfig(d.cfg)).catch(() => {});
+    }
+  }
+}
+
 // ---- run -------------------------------------------------------------------
 /** Config run aktif: { file, raw, shared, modes }. Diganti saat disimpan dari dashboard; dipakai saat browser (re)start. */
 let current = null;
@@ -219,7 +253,22 @@ function dashState() {
     } catch {}
     const { mode, role, state, paused, stale, logs, status, profile, levelStart, games } = d;
     const hasShot = Boolean(d.shot);
-    return { nick, mode, role, state, paused, stale, path, logs, status, profile, levelStart, games, hasShot };
+    return {
+      nick,
+      name: nicks.get(nick) || nick,
+      mode,
+      role,
+      state,
+      paused,
+      stale,
+      path,
+      logs,
+      status,
+      profile,
+      levelStart,
+      games,
+      hasShot,
+    };
   });
   return { now: Date.now(), startedAt: STARTED_AT, stopPending, applyPending, accounts, table, feed: feed.slice(-80) };
 }
@@ -306,7 +355,7 @@ function printEvent(idx, nick, ev) {
     shutdown();
   } else if (ev.type === 'game_over' && applyPending) applyStaleConfig(true);
   if (ev.type === 'game_over' && dash.has(nick)) {
-    tallyGame(dash.get(nick).games, nick, ev);
+    tallyGame(dash.get(nick).games, nicks.get(nick) || nick, ev);
     history.push(historyRow(nick, { ...ev, ts: ev.ts || Date.now() }));
     historyCache = null;
   }
@@ -336,14 +385,37 @@ function saveConfig(patch) {
   const tmp = `${current.file}.tmp`;
   writeFileSync(tmp, `${JSON.stringify(config, null, 2)}\n`);
   renameSync(tmp, current.file);
-  const { shared, modes } = planRun(config);
-  current = { ...current, raw: config, shared, modes };
+  const { accounts, shared, modes } = planRun(config);
+  current = { ...current, raw: config, accounts, shared, modes };
   for (const [nick, d] of dash) {
+    if (!current.accounts.includes(nick)) {
+      d.stale = d.state !== 'berhenti';
+      if (d.stale) remember(nick, 'Tidak ikut main lagi; berhenti setelah pengaturan diterapkan.');
+      continue;
+    }
     const cfg = accountConfig(shared, nick, modes[nick]);
     d.stale = JSON.stringify(cfg) !== d.running;
     if (d.stale) remember(nick, 'Pengaturan disimpan; berlaku setelah restart akun ini.');
   }
+  // Akun yang baru dicentang langsung dijalankan: ia hanya menunggu di beranda sampai host (setelah restart) mengundang.
+  startMissing();
   return { errors: [] };
+}
+
+/** Peluncur akun (diisi cmdRun) supaya akun yang dicentang "ikut main" dari dashboard bisa dijalankan. */
+let launch = null;
+const tasks = [];
+const notRunning = (acc) => !dash.has(acc) || dash.get(acc).state === 'berhenti';
+function startAccount(acc) {
+  const i = launch.all.indexOf(acc);
+  tasks.push(superviseAccount(launch.pw, acc, i < 0 ? 0 : i, launch.headless, launch.botSource));
+}
+function startMissing() {
+  if (!launch || shuttingDown) return;
+  for (const acc of current.accounts.filter(notRunning)) {
+    console.log(`Menjalankan akun ${acc} (ikut main).`);
+    startAccount(acc);
+  }
 }
 
 async function superviseAccount(pw, account, idx, headless, botSource) {
@@ -361,12 +433,12 @@ async function superviseAccount(pw, account, idx, headless, botSource) {
   let userClosed = false;
   let cfg = null;
 
-  while (!shuttingDown && !userClosed) {
+  while (!shuttingDown && !userClosed && current.accounts.includes(account)) {
     // Config dari dashboard hanya dipakai saat restart yang diminta pengguna; pemulihan crash memakai config lama
     // supaya perubahan tidak pernah berlaku otomatis di tengah game.
     if (!cfg || d.wantNew) {
       cfg = accountConfig(current.shared, account, current.modes[account]);
-      Object.assign(d, { mode: cfg.mode, role: cfg.role, stale: false, running: JSON.stringify(cfg) });
+      Object.assign(d, { mode: cfg.mode, role: cfg.role, stale: false, running: JSON.stringify(cfg), cfg });
     }
     d.wantNew = false;
     let ctx;
@@ -394,11 +466,13 @@ async function superviseAccount(pw, account, idx, headless, botSource) {
       });
       // Status jeda dari dashboard dibaca bot saat halaman dimuat (bertahan lintas reload/restart).
       await ctx.exposeBinding('__w62Paused', () => d.paused);
+      // Config dengan nick terbaru dibaca bot tiap halaman dimuat (init script di bawah hanya berisi nick saat launch).
+      await ctx.exposeBinding('__w62LiveConfig', () => liveConfig(cfg));
       // Hemat CPU/GPU (tidak ada yang menonton layar headless): pakai setelan grafis "Ringan" milik game sendiri
       // (Pengaturan > Grafis: tanpa bayangan/antialias, resolusi 1x, lingkungan diam). Sama dengan pemain yang
       // memilihnya di menu; tidak menyentuh aturan atau aksi game. Matikan dengan "lowGraphics": false.
       if (current.raw.lowGraphics !== false) await ctx.addInitScript({ content: guard(LOW_GRAPHICS) });
-      await ctx.addInitScript({ content: guard(`window.__W62_CONFIG__ = ${JSON.stringify(cfg)};`) });
+      await ctx.addInitScript({ content: guard(`window.__W62_CONFIG__ = ${JSON.stringify(liveConfig(cfg))};`) });
       await ctx.addInitScript({ content: guard(botSource) });
       // Headful: jendela/halaman yang ditutup pengguna berarti "hentikan akun ini", bukan crash.
       // Headless tidak punya jendela, jadi penutupan di sana tetap dianggap gangguan dan di-restart.
@@ -435,11 +509,11 @@ async function superviseAccount(pw, account, idx, headless, botSource) {
         shooting = false;
       }, SHOT_MS);
       // Level & pangkat: teks kartu profil di / dan /online (sama dengan yang dilihat pemain). Hanya membaca.
-      const levelTimer = setInterval(async () => {
+      const readProfile = async () => {
         if (page.isClosed()) return;
-        const p = parseLevel(
-          await page.$$eval('a[href="/profil"] span', (s) => s.map((x) => x.textContent)).catch(() => null),
-        );
+        const spans = await page.$$eval('a[href="/profil"] span', (s) => s.map((x) => x.textContent)).catch(() => null);
+        learnNick(account, parseNick(spans));
+        const p = parseLevel(spans);
         if (!p) return;
         d.levelStart ??= p.level;
         if (d.profile && p.level > d.profile.level) tag(`Naik ke level ${p.level} (${p.job}).`);
@@ -450,7 +524,9 @@ async function superviseAccount(pw, account, idx, headless, botSource) {
           historyCache = null;
         }
         d.profile = { ...p, at: Date.now() };
-      }, 20000);
+      };
+      const levelTimer = setInterval(readProfile, 20000);
+      page.waitForSelector('a[href="/profil"] span', { timeout: 30000 }).then(readProfile, () => {});
       const watchdogMs = cfg.timing.watchdogMs;
       const timer = setInterval(() => {
         // Bot dijeda = sengaja diam, bukan macet.
@@ -483,12 +559,13 @@ async function superviseAccount(pw, account, idx, headless, botSource) {
       closing = true;
       if (ctx) await ctx.close().catch(() => {});
     }
-    if (shuttingDown || userClosed) break;
+    if (shuttingDown || userClosed || !current.accounts.includes(account)) break;
     attempt++;
     await sleep(Math.min(60000, 2000 * 2 ** Math.min(attempt, 5)));
   }
   d.state = 'berhenti';
-  tag('Berhenti.');
+  d.stale = false;
+  tag(current.accounts.includes(account) ? 'Berhenti.' : 'Berhenti (tidak ikut main).');
 }
 
 async function cmdRun(args) {
@@ -508,6 +585,7 @@ async function cmdRun(args) {
     throw new Error(`Config tidak valid (${file}):\n  ${e.message.split('\n').join('\n  ')}`);
   }
   const { accounts, modes } = current;
+  loadNicks(raw.accounts);
   const botSource = readFileSync(BOT_JS, 'utf8');
   const pw = await loadPlaywright();
 
@@ -517,7 +595,8 @@ async function cmdRun(args) {
     `Menjalankan ${ordered.length} akun (${headless ? 'headless' : 'headful'}). Tekan Ctrl+C untuk berhenti.\nRekaman sesi: ${logFile}`,
   );
   for (const acc of accounts) {
-    console.log(`  ${paint(accounts.indexOf(acc), acc)}: ${modes[acc]}${acc === raw.hostName ? ', host' : ''}`);
+    const nick = nicks.has(acc) ? ` (nick ${JSON.stringify(nicks.get(acc))})` : ' (nick belum terbaca)';
+    console.log(`  ${paint(accounts.indexOf(acc), acc)}${nick}: ${modes[acc]}${acc === raw.hostName ? ', host' : ''}`);
   }
   if (args.dashboard) {
     startDashboard({
@@ -526,7 +605,7 @@ async function cmdRun(args) {
       getShot: (nick) => dash.get(nick)?.shot ?? null,
       nicks: () => [...dash.keys()],
       onControl: control,
-      getConfig: () => current.raw,
+      getConfig: () => ({ ...current.raw, nicks: Object.fromEntries(nicks) }),
       saveConfig,
       onPoll: () => (dashPolledAt = Date.now()),
       getHistory,
@@ -537,13 +616,14 @@ async function cmdRun(args) {
     historyLoading = false;
     console.error(`Gagal membaca riwayat sesi: ${e.message}`);
   });
-  const tasks = [];
+  launch = { pw, headless, botSource, all: raw.accounts };
   for (const acc of ordered) {
     if (shuttingDown) break;
-    const idx = accounts.indexOf(acc);
-    tasks.push(superviseAccount(pw, acc, idx, headless, botSource));
+    startAccount(acc);
     await sleep(2000);
   }
+  // Tetap hidup selama ada akun berjalan (akun bisa ditambah dari dashboard).
+  while (!shuttingDown && [...dash.values()].some((d) => d.state !== 'berhenti')) await sleep(1000);
   await Promise.all(tasks);
 }
 

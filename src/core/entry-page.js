@@ -66,7 +66,16 @@ function main() {
 
   if (TARGET === 'runner') {
     // Tombol Jeda/Lanjutkan di dashboard runner (page.evaluate). Hanya menjeda loop bot, bukan aksi game.
-    defineReadonly('__w62Control', (cmd) => (cmd === 'pause' ? bot.stop() : cmd === 'resume' ? bot.start() : null));
+    // 'config': runner mengirim config dengan nick terbaru (nick akun bisa berganti); bukan aksi game.
+    defineReadonly('__w62Control', (cmd, arg) =>
+      cmd === 'pause' ? bot.stop() : cmd === 'resume' ? bot.start() : cmd === 'config' ? bot.updateConfig(arg) : null,
+    );
+    if (typeof window.__w62LiveConfig === 'function') {
+      Promise.resolve(window.__w62LiveConfig()).then(
+        (c) => c && bot.updateConfig(c),
+        () => {},
+      );
+    }
     // Status jeda disimpan runner (binding) supaya bertahan saat halaman dimuat ulang / browser di-restart.
     const paused = typeof window.__w62Paused === 'function' ? window.__w62Paused() : false;
     Promise.resolve(paused).then(
