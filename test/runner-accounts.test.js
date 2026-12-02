@@ -49,10 +49,53 @@ test('editConfig: mode terbanyak + smartAccounts, field lain dipertahankan', () 
 
 test('editConfig: tolak publik, host di luar accounts, pemenang non-grind, nilai asing', () => {
   assert.match(editConfig(cfg, form({ room: { access: 'publik' } })).errors[0], /Privat atau Teman/);
-  assert.match(editConfig(cfg, form({ hostName: 'x' })).errors[0], /hostName/);
+  assert.match(editConfig(cfg, form({ hostName: 'x' })).errors[0], /Host harus/);
   assert.match(editConfig(cfg, form({ winnerName: 'a' })).errors[0], /Pemenang "a"/);
   assert.match(editConfig(cfg, form({ room: { seed: 1 } })).errors[0], /tidak bisa diubah/);
   assert.match(editConfig(cfg, form({ modes: { a: 'arena' } })).errors[0], /setiap akun/);
   assert.match(editConfig(cfg, form({ timing: { minStartPlayers: 4 } })).errors.join(), /melebihi/);
   assert.equal(editConfig(cfg, form({ room: { access: 'publik' } })).config, undefined);
+});
+
+test('nick asli dari kartu profil menggantikan label profil (huruf mirip & karakter tak terlihat utuh)', async () => {
+  const { withNicks } = await import('../src/runner/accounts.js');
+  const { parseNick } = await import('../src/runner/dashboard.js');
+  const invisible = 'ㅤ';
+  assert.equal(parseNick(['DЕVELOPER', 'Level 12, Pejuang UMR']), 'DЕVELOPER');
+  assert.equal(parseNick(['Level 3, Warga']), null);
+  const nicks = new Map([
+    ['a', 'DЕVELOPER'],
+    ['b', invisible],
+  ]);
+  const cfg = withNicks(
+    { myName: 'b', hostName: 'a', winnerName: '', accounts: ['a', 'b', 'c'], roster: ['a', 'b'] },
+    nicks,
+  );
+  assert.deepEqual(cfg, {
+    myName: invisible,
+    hostName: 'DЕVELOPER',
+    winnerName: '',
+    accounts: ['DЕVELOPER', invisible, 'c'],
+    roster: ['DЕVELOPER', invisible],
+  });
+  // Nick tak terlihat tetap dikenali sebagai nama utuh (undangan & pengaman pemain asing).
+  const { textHasName } = await import('../src/core/handlers/util.js');
+  assert.ok(textHasName(`${invisible} Undang`, invisible));
+  assert.ok(!textHasName('JULE Undang', invisible));
+});
+
+test('roster: hanya akun dicentang yang dijalankan, sisanya tetap dikenal (pengaman)', () => {
+  const { config, errors } = editConfig(
+    cfg,
+    form({ modes: { a: 'arena', b: 'grind', c: 'grind' }, roster: ['b', 'a'] }),
+  );
+  assert.deepEqual(errors, []);
+  assert.deepEqual(config.roster, ['a', 'b']); // urutan mengikuti accounts
+  const run = planRun(config);
+  assert.deepEqual(run.accounts, ['a', 'b']);
+  assert.deepEqual(run.shared.accounts, ['a', 'b', 'c']);
+  assert.match(editConfig(cfg, form({ roster: ['a'] })).errors.join(), /2 sampai 8/);
+  assert.match(editConfig(cfg, form({ roster: ['b', 'c'] })).errors.join(), /Host harus/);
+  assert.match(editConfig(cfg, form({ roster: ['a', 'x'] })).errors.join(), /tidak valid/);
+  assert.throws(() => planRun({ ...cfg, roster: ['a', 'x'] }), /di luar accounts: x/);
 });

@@ -1586,7 +1586,11 @@
         <div id="cfg-fields" hidden class="stack">
           <fieldset class="panel">
             <legend>Akun</legend>
-            <p class="hint">Mode tiap akun dan siapa yang membuat room. Host berganti = semua akun di-restart.</p>
+            <p class="hint">
+              Centang akun yang ikut main (dijalankan & diundang host). Nick dibaca otomatis dari game, jadi boleh
+              berganti kapan saja. Akun tak dicentang tetap dianggap akun sendiri (tidak menahan mulai game). Host
+              berganti = semua akun di-restart.
+            </p>
             <div class="tablewrap acctable">
               <table id="cfgacc"></table>
               <span class="err" id="err-modes" hidden></span>
@@ -1720,10 +1724,13 @@
       let colorMap = new Map();
       function buildColors(tb, st) {
         colorMap = new Map();
-        const names = [...(tb?.players || []).map((p) => p.name), ...st.accounts.map((a) => a.nick)];
+        const names = [...(tb?.players || []).map((p) => p.name), ...st.accounts.map((a) => a.name || a.nick)];
         for (const n of names) if (!colorMap.has(key(n))) colorMap.set(key(n), PCOL[colorMap.size % PCOL.length]);
       }
       const colorOf = (name) => colorMap.get(key(name)) || '#8792a6';
+      // Nick asli (dibaca dari kartu profil). Nick tak terlihat ditampilkan dengan label profil.
+      const INVISIBLE = /[\s\u3164\u115f\u1160\u200b-\u200d\u2060\ufeff]/g;
+      const shownNick = (a) => (String(a.name || '').replace(INVISIBLE, '') ? a.name : `(tak terlihat) ${a.nick}`);
 
       // ---- papan (dibuat sekali) ----
       const board = $('#board');
@@ -1954,7 +1961,7 @@
                   ? 'menunggu'
                   : STATE[a.state] || a.state;
             const cls = ['stn', level !== 'ok' && level, a.mode === 'arena' && 'smart'];
-            if (cur && key(cur.name) === key(a.nick)) cls.push('now');
+            if (cur && key(cur.name) === key(a.name || a.nick)) cls.push('now');
             return el(
               'li',
               { className: cls.filter(Boolean).join(' ') },
@@ -1962,7 +1969,7 @@
                 'a',
                 { href: '#akun-' + a.nick, title: list.map((x) => x[1]).join(' · ') || what },
                 el('span', { className: 'mark', 'aria-hidden': 'true' }),
-                el('span', { className: 'nm', textContent: a.nick }),
+                el('span', { className: 'nm', textContent: shownNick(a), title: 'profil ' + a.nick }),
                 a.profile ? el('span', { className: 'lvl', textContent: 'Lv ' + a.profile.level }) : null,
                 el('span', {
                   className: 'md',
@@ -2072,7 +2079,7 @@
         const sorted = rankNow(tb);
         const top = Math.max(1, ...sorted.map((p) => p.netWorth || 0));
         const rows = sorted.map((p, rank) => {
-          const acc = st.accounts.find((a) => key(a.nick) === key(p.name));
+          const acc = st.accounts.find((a) => key(a.name || a.nick) === key(p.name));
           const smart = acc?.mode === 'arena';
           const tags = [];
           if (p.id === tb.currentPlayer) tags.push(chip('giliran', 'signal'));
@@ -2260,7 +2267,7 @@
               el(
                 'span',
                 { className: 'pname' },
-                el('i', { className: 'pdot', style: { '--oc': colorOf(a.nick) } }),
+                el('i', { className: 'pdot', style: { '--oc': colorOf(a.name || a.nick) } }),
                 a.nick,
               ),
             ),
@@ -2518,8 +2525,9 @@
           c.classList.toggle('smart', a.mode === 'arena');
           fill(
             c.querySelector('.acc-head'),
-            el('i', { className: 'pdot', style: { '--oc': colorOf(a.nick) } }),
-            el('h3', { textContent: a.nick }),
+            el('i', { className: 'pdot', style: { '--oc': colorOf(a.name || a.nick) } }),
+            el('h3', { textContent: shownNick(a) }),
+            shownNick(a) !== a.nick ? el('small', { className: 'muted', textContent: 'profil ' + a.nick }) : null,
             a.mode === 'arena' ? chip('Arena (pintar)', 'smart') : chip(ACC_MODE[a.mode] || a.mode || '–'),
             a.role === 'host' ? chip('host') : null,
             lvBadge(a),
@@ -2546,7 +2554,7 @@
             row('Halaman', a.path),
           );
           const gm = a.games || {};
-          const seat = lastTb?.players.find((p) => key(p.name) === key(a.nick));
+          const seat = lastTb?.players.find((p) => key(p.name) === key(a.name || a.nick));
           const sorted = lastTb ? rankNow(lastTb) : [];
           const pos = seat && !seat.bankrupt ? sorted.indexOf(seat) + 1 : 0;
           const kpi = (k, v, sub) =>
@@ -2681,6 +2689,7 @@
         cfgRaw = await (await fetch('/api/config', { cache: 'no-store' })).json();
         const room = cfgRaw.room || {};
         const accs = cfgRaw.accounts || [];
+        const roster = cfgRaw.roster || accs;
         const smart = cfgRaw.smartAccounts || [];
         const modeOf = (a) => cfgRaw.accountModes?.[a] || (smart.includes(a) ? 'arena' : cfgRaw.mode || 'grind');
         const access = ['privat', 'teman'].includes(room.access) ? room.access : 'privat';
@@ -2713,7 +2722,9 @@
             el(
               'tr',
               {},
-              ['Akun', 'Mode', 'Host'].map((h) => el('th', { scope: 'col', textContent: h })),
+              ['Ikut main', 'Profil', 'Nick di game', 'Mode', 'Host'].map((h) =>
+                el('th', { scope: 'col', textContent: h }),
+              ),
             ),
           ),
           el(
@@ -2726,8 +2737,21 @@
                 el(
                   'td',
                   {},
+                  el('input', {
+                    type: 'checkbox',
+                    name: 'play:' + a,
+                    checked: roster.includes(a),
+                    'aria-label': 'Ikut main ' + a,
+                  }),
+                ),
+                el(
+                  'td',
+                  {},
                   el('span', { className: 'pname' }, el('i', { className: 'pdot', style: { '--oc': colorOf(a) } }), a),
                 ),
+                el('td', {
+                  textContent: cfgRaw.nicks?.[a] ? shownNick({ name: cfgRaw.nicks[a], nick: a }) : '– (belum terbaca)',
+                }),
                 el('td', {}, sel('mode:' + a, ACC_MODES, modeOf(a), { 'aria-label': 'Mode ' + a })),
                 el(
                   'td',
@@ -2796,6 +2820,7 @@
           room,
           modes: Object.fromEntries(accs.map((a) => [a, field('mode:' + a).value])),
           hostName: form.querySelector('[name="host"]:checked')?.value,
+          roster: accs.filter((a) => field('play:' + a).checked),
           winnerName: field('winnerName').value,
           timing: { minStartPlayers: Number(field('minStartPlayers').value) },
         };
@@ -2812,7 +2837,7 @@
             // Pesan server ditempel ke field terkait bila bisa dikenali; sisanya di daftar atas.
             const rest = [];
             for (const m of res.errors || []) {
-              if (/Minimal pemain/.test(m)) showErr('err-min', field('minStartPlayers'), m);
+              if (/Minimal pemain/i.test(m)) showErr('err-min', field('minStartPlayers'), m);
               else if (/mode untuk setiap akun/.test(m)) showErr('err-modes', null, m);
               else rest.push(m);
             }
