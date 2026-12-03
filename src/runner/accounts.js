@@ -128,6 +128,8 @@ const ROOM_FIELDS = {
   awards: [true, false],
   autoByAchievement: [true, false],
 };
+/** Field room numerik (min, max): form dashboard ikut mengirimnya dari nilai bawaan. */
+const ROOM_RANGES = { recreateChance: [0, 1] };
 
 /** Field config yang berlaku di game berikutnya tanpa restart browser (dikirim ke bot saat game_over). */
 export const HOT_FIELDS = ['achieveTarget', 'beatNegaraAccount', 'beatNegaraChance'];
@@ -147,7 +149,11 @@ export function editConfig(raw, patch) {
   const accounts = Array.isArray(raw.accounts) ? raw.accounts : [];
   const room = { ...raw.room };
   for (const [k, v] of Object.entries(isObj(patch.room) ? patch.room : {})) {
-    if (!ROOM_FIELDS[k]) errors.push(`Field room.${k} tidak bisa diubah dari dashboard.`);
+    const range = ROOM_RANGES[k];
+    if (range) {
+      if (typeof v === 'number' && v >= range[0] && v <= range[1]) room[k] = v;
+      else errors.push(`Nilai room.${k} harus ${range[0]} sampai ${range[1]}.`);
+    } else if (!ROOM_FIELDS[k]) errors.push(`Field room.${k} tidak bisa diubah dari dashboard.`);
     else if (k === 'access' && !ROOM_FIELDS.access.includes(v)) errors.push('Akses room harus Privat atau Teman.');
     else if (!ROOM_FIELDS[k].includes(v)) errors.push(`Nilai room.${k} tidak valid: ${JSON.stringify(v)}.`);
     else room[k] = v;

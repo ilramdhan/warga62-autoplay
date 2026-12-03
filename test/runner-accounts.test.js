@@ -52,6 +52,9 @@ test('editConfig: tolak publik, host di luar accounts, pemenang non-grind, nilai
   assert.match(editConfig(cfg, form({ hostName: 'x' })).errors[0], /Host harus/);
   assert.match(editConfig(cfg, form({ winnerName: 'a' })).errors[0], /Pemenang "a"/);
   assert.match(editConfig(cfg, form({ room: { seed: 1 } })).errors[0], /tidak bisa diubah/);
+  // Form mengirim seluruh room bawaan, termasuk recreateChance.
+  assert.equal(editConfig(cfg, form({ room: { recreateChance: 0.3 } })).config.room.recreateChance, 0.3);
+  assert.match(editConfig(cfg, form({ room: { recreateChance: 2 } })).errors[0], /0 sampai 1/);
   assert.match(editConfig(cfg, form({ modes: { a: 'arena' } })).errors[0], /setiap akun/);
   assert.match(editConfig(cfg, form({ timing: { minStartPlayers: 9 } })).errors.join(), /2 sampai 8/);
   assert.equal(editConfig(cfg, form({ room: { access: 'publik' } })).config, undefined);

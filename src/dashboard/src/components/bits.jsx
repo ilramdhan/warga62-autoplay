@@ -122,6 +122,8 @@ const CMD = {
   stopAfterGame: 'berhenti setelah game',
   cancelStop: 'batalkan berhenti',
   applyConfig: 'terapkan pengaturan',
+  start: 'mulai bot',
+  stopBots: 'hentikan bot',
 };
 
 export async function sendControl(target, cmd) {

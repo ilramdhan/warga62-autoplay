@@ -370,8 +370,22 @@ function dashState() {
       hasShot,
     };
   });
-  return { now: Date.now(), startedAt: STARTED_AT, stopPending, applyPending, accounts, table, feed: feed.slice(-80) };
+  const roster = current?.accounts ?? [];
+  return {
+    now: Date.now(),
+    startedAt: STARTED_AT,
+    idle,
+    roster,
+    stopPending,
+    applyPending,
+    accounts,
+    table,
+    feed: feed.slice(-80),
+  };
 }
+
+/** Dashboard: bot belum/tidak dijalankan (menunggu tombol "Mulai bot"). Dashboard tetap hidup. */
+let idle = false;
 
 // Berhenti halus: tunggu game yang sedang berjalan selesai (event game_over), baru tutup browser.
 let stopPending = false;
@@ -384,15 +398,18 @@ function gameRunning() {
   return Boolean(t && Date.now() - t.ts < 60_000 && t.data?.phase && t.data.phase !== 'game_over');
 }
 
-function stopAfterGame() {
+/** `botsOnly` (tombol dashboard): tutup browser bot saja, dashboard tetap hidup. Ctrl+C = keluar penuh. */
+let stopBotsOnly = false;
+function stopAfterGame(botsOnly = false) {
   if (shuttingDown || stopPending) return;
   if (!gameRunning()) {
     console.log('\nTidak ada game berjalan; berhenti sekarang.');
-    return shutdown();
+    return botsOnly ? stopBots() : shutdown();
   }
+  stopBotsOnly = botsOnly;
   stopPending = true;
   console.log('\nAkan berhenti setelah game ini selesai. Ctrl+C lagi = paksa berhenti sekarang.');
-  stopTimer = setTimeout(shutdown, STOP_FALLBACK_MS);
+  stopTimer = setTimeout(() => (stopBotsOnly ? stopBots() : shutdown()), STOP_FALLBACK_MS);
   stopTimer.unref();
 }
 
@@ -425,10 +442,32 @@ function applyStaleConfig(atGameOver = false) {
 }
 
 /** Perintah dari dashboard. Semuanya kontrol runner/loop bot; tidak ada yang menekan tombol game. */
+/** Tutup semua browser bot tapi biarkan dashboard hidup (bisa diatur lalu "Mulai bot" lagi). */
+function stopBots() {
+  stopPending = false;
+  clearTimeout(stopTimer);
+  idle = true;
+  console.log('Bot dihentikan; dashboard tetap jalan. Tekan "Mulai bot" di dashboard untuk main lagi.');
+  for (const d of dash.values()) {
+    d.wantNew = true; // "Mulai bot" berikutnya memakai pengaturan terbaru
+    d.restart?.('dihentikan dari dashboard');
+  }
+}
+
+/** Jalankan akun yang dicentang "Ikut main" (dari dashboard). */
+function startBots() {
+  if (!launch || shuttingDown) return;
+  idle = false;
+  console.log(`Mulai bot: ${current.accounts.join(', ')}.`);
+  startMissing();
+}
+
 function control(nick, cmd) {
+  if (cmd === 'start') return startBots();
+  if (cmd === 'stopBots') return stopBots();
   if (cmd === 'applyConfig') return applyStaleConfig(false);
   if (cmd === 'stop') return shuttingDown || shutdown();
-  if (cmd === 'stopAfterGame') return stopAfterGame();
+  if (cmd === 'stopAfterGame') return stopAfterGame(true);
   if (cmd === 'cancelStop') return cancelStop();
   const d = dash.get(nick);
   if (!d) return;
@@ -457,7 +496,8 @@ function printEvent(idx, nick, ev) {
   // Game selesai: berhenti sebelum host sempat menekan "Main lagi" (host menunggu semua akun + jeda dulu).
   if (ev.type === 'game_over' && stopPending && !shuttingDown) {
     console.log('Game selesai; berhenti sesuai permintaan.');
-    shutdown();
+    if (stopBotsOnly) stopBots();
+    else shutdown();
   } else if (ev.type === 'game_over' && applyPending) applyStaleConfig(true);
   if (ev.type === 'profile' || ev.type === 'achievement') storeEvent(nick, ev);
   if (ev.type === 'game_over') planNextGame();
@@ -506,7 +546,8 @@ function saveConfig(patch) {
     // rencana game (gamePlan, dihitung saat game_over), jadi game yang sedang berjalan tidak berubah.
     const cold = (c) => JSON.stringify({ ...c, ...Object.fromEntries(HOT_FIELDS.map((k) => [k, 0])), achieveRole: 0 });
     const hotOnly = d.running && cold(cfg) === cold(JSON.parse(d.running)) && JSON.stringify(cfg) !== d.running;
-    d.stale = !hotOnly && JSON.stringify(cfg) !== d.running;
+    // Bot sedang dihentikan: pengaturan baru langsung dipakai saat "Mulai bot", tidak perlu ditandai.
+    d.stale = !idle && !hotOnly && JSON.stringify(cfg) !== d.running;
     if (hotOnly) {
       Object.assign(d, { cfg, running: JSON.stringify(cfg) });
       d.setCfg?.(cfg);
@@ -534,11 +575,16 @@ function startAccount(acc) {
   const i = launch.all.indexOf(acc);
   tasks.push(superviseAccount(launch.pw, acc, i < 0 ? 0 : i, launch.headless, launch.botSource));
 }
-function startMissing() {
-  if (!launch || shuttingDown) return;
-  for (const acc of current.accounts.filter(notRunning)) {
+async function startMissing() {
+  if (!launch || shuttingDown || idle) return;
+  // Guest dulu, host terakhir (jeda 2 detik) supaya guest sudah menunggu saat host mengundang.
+  const list = current.accounts.filter(notRunning);
+  const host = current.raw.hostName;
+  for (const acc of [...list.filter((a) => a !== host), ...list.filter((a) => a === host)]) {
+    if (shuttingDown || idle) break;
     console.log(`Menjalankan akun ${acc} (ikut main).`);
     startAccount(acc);
+    await sleep(2000);
   }
 }
 
@@ -557,7 +603,7 @@ async function superviseAccount(pw, account, idx, headless, botSource) {
   let userClosed = false;
   let cfg = null;
 
-  while (!shuttingDown && !userClosed && current.accounts.includes(account)) {
+  while (!shuttingDown && !idle && !userClosed && current.accounts.includes(account)) {
     // Config dari dashboard hanya dipakai saat restart yang diminta pengguna; pemulihan crash memakai config lama
     // supaya perubahan tidak pernah berlaku otomatis di tengah game.
     if (!cfg || d.wantNew) {
@@ -684,12 +730,13 @@ async function superviseAccount(pw, account, idx, headless, botSource) {
       closing = true;
       if (ctx) await ctx.close().catch(() => {});
     }
-    if (shuttingDown || userClosed || !current.accounts.includes(account)) break;
+    if (shuttingDown || idle || userClosed || !current.accounts.includes(account)) break;
     attempt++;
     await sleep(Math.min(60000, 2000 * 2 ** Math.min(attempt, 5)));
   }
   d.state = 'berhenti';
   d.stale = false;
+  d.page = null;
   tag(current.accounts.includes(account) ? 'Berhenti.' : 'Berhenti (tidak ikut main).');
 }
 
@@ -761,14 +808,21 @@ async function cmdRun(args) {
     historyLoading = false;
     console.error(`Gagal membaca riwayat sesi: ${e.message}`);
   });
-  launch = { pw, headless, botSource, all: raw.accounts };
-  for (const acc of ordered) {
-    if (shuttingDown) break;
-    startAccount(acc);
-    await sleep(2000);
+  launch = { pw, headless, botSource, all: raw.accounts, dashboard: Boolean(args.dashboard) };
+  // Dengan dashboard: bot belum jalan sampai "Mulai bot" ditekan (atur akun/mode dulu). `--now` = langsung jalan.
+  if (args.dashboard && !args.now) {
+    idle = true;
+    console.log('Dashboard siap. Atur akun di Pengaturan, lalu tekan "Mulai bot".');
+  } else {
+    for (const acc of ordered) {
+      if (shuttingDown) break;
+      startAccount(acc);
+      await sleep(2000);
+    }
   }
-  // Tetap hidup selama ada akun berjalan (akun bisa ditambah dari dashboard).
-  while (!shuttingDown && [...dash.values()].some((d) => d.state !== 'berhenti')) await sleep(1000);
+  // Dashboard: tetap hidup sampai Ctrl+C. Tanpa dashboard: selama ada akun berjalan.
+  const alive = () => args.dashboard || [...dash.values()].some((d) => d.state !== 'berhenti');
+  while (!shuttingDown && alive()) await sleep(1000);
   await Promise.all(tasks);
 }
 
@@ -811,7 +865,7 @@ async function cmdDoctor(args) {
 // ---- main ------------------------------------------------------------------
 const HELP = `Pemakaian:
   node src/runner/cli.js login --account <nick>
-  node src/runner/cli.js run --config runner.config.json [--headful] [--dashboard [port]]
+  node src/runner/cli.js run --config runner.config.json [--headful] [--dashboard [port]] [--now]
   node src/runner/cli.js doctor [--config runner.config.json]`;
 
 function shutdown() {
@@ -822,7 +876,7 @@ function shutdown() {
   setTimeout(() => process.exit(0), 8000).unref();
 }
 // Ctrl+C pertama: berhenti setelah game selesai. Kedua: paksa sekarang. Ketiga: keluar langsung.
-process.on('SIGINT', () => (stopPending || shuttingDown || cmd !== 'run' ? shutdown() : stopAfterGame()));
+process.on('SIGINT', () => (stopPending || shuttingDown || idle || cmd !== 'run' ? shutdown() : stopAfterGame()));
 
 const args = parseArgs(process.argv.slice(2));
 const cmd = args._[0];
