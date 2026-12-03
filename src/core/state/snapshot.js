@@ -4,6 +4,8 @@
  * disalin. Field yang belum diverifikasi di game asli (dadu, afk/auto, log) diisi null/kosong bila tidak ada.
  */
 import { KEEP_CARDS } from '../data/cards.js';
+import { TILES, LEVEL_NAMES } from '../data/board.js';
+import { formatRupiah as rp } from '../dom/money.js';
 
 const lc = (s) =>
   String(s ?? '')
@@ -38,6 +40,14 @@ export function buildTable(game, view, extra = {}) {
     const settings = view.settings ?? {};
     const pending = game.pending && typeof game.pending === 'object' ? game.pending : null;
     const rawLog = [game.log, game.events, game.history, game.feed].find(Array.isArray) ?? [];
+    // Props `lobby` RoomPage tetap ada selama game: sumber afk/auto/connected per pemain dan setelan room
+    // (tempo, akses, kursi) yang tidak ikut di `game.settings`. Sama dengan yang dibaca UI game sendiri.
+    const lobby = extra.lobby && typeof extra.lobby === 'object' ? extra.lobby : null;
+    const seats = new Map((Array.isArray(lobby?.players) ? lobby.players : []).map((p) => [String(p?.id), p]));
+    const roomSettings = {
+      ...(lobby?.settings && typeof lobby.settings === 'object' ? lobby.settings : {}),
+      ...settings,
+    };
     return {
       round: view.round,
       maxRounds: view.maxRounds,
@@ -47,7 +57,7 @@ export function buildTable(game, view, extra = {}) {
       crisis: view.crisis,
       rentMultiplier: view.rentMultiplier,
       feeMultiplier: view.feeMultiplier,
-      tempo: str(settings.tempo ?? settings.speed),
+      tempo: str(roomSettings.tempo ?? roomSettings.speed),
       phase: str(view.phase, 40),
       currentPlayer: str(game.currentPlayer),
       turnOrder: Array.isArray(game.turnOrder) ? game.turnOrder.slice(0, 8).map((x) => str(x)) : [],
@@ -61,30 +71,33 @@ export function buildTable(game, view, extra = {}) {
             card: pending.card ? cardName(pending.card) : null,
           }
         : null,
-      players: view.allPlayers.slice(0, 8).map((p) => ({
-        id: p.id,
-        name: str(p.name, 40),
-        cash: p.cash,
-        netWorth: Math.round(view.netWorth(p.id)),
-        debt: Math.round(view.debtOf(p.id)),
-        receivables: Math.round(view.receivablesOf(p.id)),
-        position: p.position,
-        inJail: p.inJail,
-        skipTurns: p.skipTurns,
-        bankrupt: p.bankrupt,
-        afk: bool(p.afk ?? p.isAfk),
-        auto: bool(p.auto ?? p.autopilot ?? p.autoPlay),
-        connected: bool(p.connected),
-        keepCards: p.keepCards.slice(0, 5).map(cardName).filter(Boolean),
-        tiles: view.tilesOf(p.id).length,
-        // Nilai aset (harga tanah + bangunan) dan provinsi lengkap: dihitung dari papan yang terlihat semua pemain.
-        assetValue: Math.round(view.tilesOf(p.id).reduce((sum, i) => sum + view.tileValue(i), 0)),
-        provinces: view.completeProvinces(p.id),
-        passStart: p.passStartCount,
-        pinjolUsed: p.pinjolTaken,
-        salary: finite(p.salary),
-        tax: view.fees.tax(p.id),
-      })),
+      players: view.allPlayers.slice(0, 8).map((p) => {
+        const seat = seats.get(p.id);
+        return {
+          id: p.id,
+          name: str(p.name, 40),
+          cash: p.cash,
+          netWorth: Math.round(view.netWorth(p.id)),
+          debt: Math.round(view.debtOf(p.id)),
+          receivables: Math.round(view.receivablesOf(p.id)),
+          position: p.position,
+          inJail: p.inJail,
+          skipTurns: p.skipTurns,
+          bankrupt: p.bankrupt,
+          afk: bool(p.afk ?? p.isAfk ?? seat?.afk),
+          auto: bool(p.auto ?? p.autopilot ?? p.autoPlay ?? seat?.auto),
+          connected: bool(p.connected ?? seat?.connected),
+          keepCards: p.keepCards.slice(0, 5).map(cardName).filter(Boolean),
+          tiles: view.tilesOf(p.id).length,
+          // Nilai aset (harga tanah + bangunan) dan provinsi lengkap: dihitung dari papan yang terlihat semua pemain.
+          assetValue: Math.round(view.tilesOf(p.id).reduce((sum, i) => sum + view.tileValue(i), 0)),
+          provinces: view.completeProvinces(p.id),
+          passStart: p.passStartCount,
+          pinjolUsed: p.pinjolTaken,
+          salary: finite(p.salary),
+          tax: view.fees.tax(p.id),
+        };
+      }),
       fees: {
         toll: view.fees.toll,
         parking: view.fees.parking,
@@ -93,15 +106,17 @@ export function buildTable(game, view, extra = {}) {
         courtWin: view.fees.courtWin,
         bail: view.fees.bail,
       },
-      salaryThisTurn: view.turn?.salary ?? null,
+      // Gaji yang diterima pemain giliran ini bila lewat START (game: SALARY amount = player.salary).
+      salaryThisTurn: finite(view.player(game.currentPlayer)?.salary),
       room: {
         map: str(settings.map, 40),
         awards: bool(settings.awards),
         startingCash: view.startingCash,
-        maxPlayers: finite(settings.maxPlayers),
-        visibility: str(settings.visibility ?? settings.access, 20),
+        maxPlayers: finite(roomSettings.maxPlayers),
+        visibility: str(roomSettings.visibility ?? roomSettings.access, 20),
       },
-      lobby: lobbySummary(extra.lobby),
+      // Kartu ruang tunggu hanya di ruang tunggu / layar akhir (lobby tanpa `status` = data lama/tes).
+      lobby: !lobby?.status || lobby.status === 'lobby' || view.phase === 'game_over' ? lobbySummary(lobby) : null,
       foreign: Array.isArray(extra.accounts)
         ? view.allPlayers
             .map((p) => p.name)
@@ -165,4 +180,76 @@ function standingsOf(game, view) {
       bankrupt: p ? p.bankrupt : null,
     };
   });
+}
+
+const tileName = (i) => TILES[i]?.name ?? `petak ${i}`;
+
+/**
+ * Kejadian game yang disusun dari selisih dua snapshot meja (murni). Game tidak mengirim log kejadian lewat
+ * props yang dibaca bot, jadi kejadian ditebak dari perubahan state yang terlihat semua pemain.
+ * Perubahan yang terjadi di antara dua snapshot bisa tergabung (mis. beli lalu bangun = dua baris sekaligus).
+ * @param {object|null} prev snapshot sebelumnya (null = awal, tidak menghasilkan kejadian)
+ * @param {object|null} next snapshot baru
+ * @returns {string[]}
+ */
+export function diffEvents(prev, next) {
+  try {
+    if (!prev || !next || !Array.isArray(prev.players) || !Array.isArray(next.players)) return [];
+    const out = [];
+    const name = (id) => (id === 'state' ? 'Negara' : (next.players.find((p) => p.id === id)?.name ?? String(id)));
+    if (next.round != null && prev.round != null && next.round > prev.round) out.push(`Ronde ${next.round} dimulai.`);
+    if (next.crisis && !prev.crisis) out.push('Krisis dimulai.');
+
+    const before = new Map(prev.players.map((p) => [p.id, p]));
+    for (const p of next.players) {
+      const o = before.get(p.id);
+      if (!o) continue;
+      if (p.bankrupt && !o.bankrupt) out.push(`${p.name} bangkrut.`);
+      if (p.inJail && !o.inJail) out.push(`${p.name} masuk Lapas.`);
+      if (!p.inJail && o.inJail && !p.bankrupt) out.push(`${p.name} keluar Lapas.`);
+      if ((p.passStart ?? 0) > (o.passStart ?? 0)) {
+        out.push(`${p.name} lewat START${p.salary != null ? ` (+${rp(p.salary)})` : ''}.`);
+      }
+      if ((p.pinjolUsed ?? 0) > (o.pinjolUsed ?? 0)) out.push(`${p.name} ambil Pinjol.`);
+      if (p.afk === true && o.afk !== true) out.push(`${p.name} AFK.`);
+      if (p.auto === true && o.auto !== true) out.push(`${p.name} menyalakan Auto.`);
+      if (p.connected === false && o.connected !== false) out.push(`${p.name} terputus.`);
+      if (p.connected === true && o.connected === false) out.push(`${p.name} tersambung lagi.`);
+    }
+
+    const oldTiles = new Map((prev.tiles ?? []).map((t) => [t[0], t]));
+    const newTiles = new Map((next.tiles ?? []).map((t) => [t[0], t]));
+    for (const [i, owner, level, mortgaged] of newTiles.values()) {
+      const o = oldTiles.get(i);
+      if (!o) out.push(`${name(owner)} membeli ${tileName(i)}.`);
+      else if (o[1] !== owner) out.push(`${name(owner)} mengambil alih ${tileName(i)} dari ${name(o[1])}.`);
+      else if (level > o[2]) {
+        out.push(`${name(owner)} membangun ${tileName(i)} jadi ${LEVEL_NAMES[level] ?? `level ${level}`}.`);
+      } else if (level < o[2]) out.push(`${name(owner)} menjual bangunan di ${tileName(i)}.`);
+      if (o && o[1] === owner && mortgaged !== o[3]) {
+        out.push(`${name(owner)} ${mortgaged ? 'menggadai' : 'menebus'} ${tileName(i)}.`);
+      }
+    }
+    for (const [i, o] of oldTiles) {
+      if (!newTiles.has(i)) out.push(`${tileName(i)} milik ${name(o[1])} kembali kosong.`);
+    }
+
+    const key = (l) => `${l.borrower}>${l.lender}`;
+    const oldLoans = new Set((prev.loans ?? []).map(key));
+    const newLoans = new Set((next.loans ?? []).map(key));
+    for (const l of next.loans ?? []) {
+      if (!oldLoans.has(key(l)) && l.lender !== 'pinjol') {
+        out.push(`${name(l.borrower)} meminjam dari ${name(l.lender)} (${rp(l.owed)}).`);
+      }
+    }
+    for (const l of prev.loans ?? []) {
+      if (!newLoans.has(key(l))) {
+        out.push(`Pinjaman ${name(l.borrower)} ke ${l.lender === 'pinjol' ? 'Pinjol' : name(l.lender)} selesai.`);
+      }
+    }
+    if (next.phase === 'game_over' && prev.phase !== 'game_over') out.push('Game selesai.');
+    return out;
+  } catch {
+    return [];
+  }
 }
