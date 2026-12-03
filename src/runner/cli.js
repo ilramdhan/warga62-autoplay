@@ -457,10 +457,14 @@ function stopBots() {
 }
 
 /** Jalankan akun yang dicentang "Ikut main" (dari dashboard). */
-function startBots() {
+async function startBots() {
   if (!launch || shuttingDown) return;
   idle = false;
   console.log(`Mulai bot: ${current.accounts.join(', ')}.`);
+  // Bot baru saja dihentikan: tunggu browser lama tertutup (maks 20 dtk) supaya profil tidak dipakai dua kali.
+  for (let i = 0; i < 40 && current.accounts.some((a) => supervising.has(a) && dash.get(a)?.state !== 'online'); i++) {
+    await sleep(500);
+  }
   startMissing();
 }
 
@@ -573,20 +577,34 @@ function saveConfig(patch) {
 /** Peluncur akun (diisi cmdRun) supaya akun yang dicentang "ikut main" dari dashboard bisa dijalankan. */
 let launch = null;
 const tasks = [];
-const notRunning = (acc) => !dash.has(acc) || dash.get(acc).state === 'berhenti';
+/** Akun dengan pengawas (superviseAccount) yang masih hidup: satu folder profil = satu browser, tidak boleh ganda. */
+const supervising = new Set();
+const notRunning = (acc) => !supervising.has(acc);
 /** Headless dari config terbaru (bisa diubah di dashboard); flag --headful selalu menampilkan jendela. */
 const headlessNow = () => (launch.forceHeadful ? false : current.raw.headless !== false);
 function startAccount(acc) {
+  if (supervising.has(acc)) return; // pengawas lama masih menutup browser: jangan buka profil yang sama dua kali
+  supervising.add(acc);
   const i = launch.all.indexOf(acc);
-  tasks.push(superviseAccount(launch.pw, acc, i < 0 ? 0 : i, launch.botSource));
+  tasks.push(superviseAccount(launch.pw, acc, i < 0 ? 0 : i, launch.botSource).finally(() => supervising.delete(acc)));
 }
+let starting = false;
 async function startMissing() {
-  if (!launch || shuttingDown || idle) return;
+  if (!launch || shuttingDown || idle || starting) return;
+  starting = true;
+  try {
+    await startList();
+  } finally {
+    starting = false;
+  }
+}
+async function startList() {
   // Guest dulu, host terakhir (jeda 2 detik) supaya guest sudah menunggu saat host mengundang.
   const list = current.accounts.filter(notRunning);
   const host = current.raw.hostName;
   for (const acc of [...list.filter((a) => a !== host), ...list.filter((a) => a === host)]) {
     if (shuttingDown || idle) break;
+    if (supervising.has(acc)) continue; // sudah dijalankan pemanggil lain
     console.log(`Menjalankan akun ${acc} (ikut main).`);
     startAccount(acc);
     await sleep(2000);
