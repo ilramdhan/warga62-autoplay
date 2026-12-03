@@ -36,14 +36,18 @@ export function planGame({ cfg, modes = {}, profile = null, gameIndex = 0, rand 
         accounts: roster.filter((n) => modeOf(n) === 'achieve'),
         target: c.achieveTarget,
       });
+      // Planner hanya melihat akun achieve; kursi room tetap harus muat SEMUA roster (akun arena/grind ikut diundang).
+      const room = { ...(p.room ?? {}) };
+      const seats = [room.maxPlayers, c.room?.maxPlayers].filter(Number.isFinite);
+      if (seats.length) room.maxPlayers = Math.max(...seats);
       achievePlan = {
         focus: p.focus ?? [],
-        room: p.room ?? {},
+        room,
         flags: p.flags ?? {},
         manual: p.manual ?? [],
         notes: p.notes ?? [],
         // Setelan room berganti dari game sebelumnya: host membuat room baru (Main lagi memakai setelan lama).
-        newRoom: Boolean(prevRoom) && JSON.stringify(prevRoom) !== JSON.stringify(p.room ?? {}),
+        newRoom: Boolean(prevRoom) && JSON.stringify(prevRoom) !== JSON.stringify(room),
       };
     } catch {
       achievePlan = null;
