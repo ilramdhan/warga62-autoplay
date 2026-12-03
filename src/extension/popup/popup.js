@@ -48,6 +48,13 @@ function renderConfig() {
   for (const input of document.querySelectorAll('.seg input[type="radio"]')) {
     input.checked = config[input.name] === input.value;
   }
+  $('achieve-field').hidden = config.mode !== 'achieve';
+  for (const id of ['achieveTarget', 'beatNegaraAccount']) {
+    if (document.activeElement !== $(id)) $(id).value = config[id] || '';
+  }
+  $('popup-nicks').replaceChildren(
+    ...(config.accounts || []).map((n) => Object.assign(document.createElement('option'), { value: n })),
+  );
 }
 
 function renderStatus() {
@@ -196,6 +203,9 @@ async function init() {
     window.close();
   });
   $('myName').addEventListener('change', (e) => update({ myName: e.target.value.trim() }));
+  for (const id of ['achieveTarget', 'beatNegaraAccount']) {
+    $(id).addEventListener('change', (e) => update({ [id]: e.target.value.trim() }));
+  }
   for (const input of document.querySelectorAll('.seg input[type="radio"]')) {
     input.addEventListener('change', () => {
       if (input.checked) update({ [input.name]: input.value });

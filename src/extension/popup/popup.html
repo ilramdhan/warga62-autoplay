@@ -94,7 +94,26 @@
         <label title="Lawan biasa, setara Autopilot game; tanpa kirim uang"
           ><input type="radio" name="mode" value="normal" /><span>Normal</span></label
         >
+        <label title="Satu akun target mengejar semua pencapaian, akun lain membantu"
+          ><input type="radio" name="mode" value="achieve" /><span>Pencapaian</span></label
+        >
       </fieldset>
+      <label class="field" id="achieve-field" hidden>
+        <span>Akun target pencapaian</span>
+        <input id="achieveTarget" type="text" list="popup-nicks" autocomplete="off" spellcheck="false" />
+      </label>
+      <label class="field">
+        <span>Kejar kalahkan Negara (akun Arena)</span>
+        <input
+          id="beatNegaraAccount"
+          type="text"
+          list="popup-nicks"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="kosong = mati"
+        />
+      </label>
+      <datalist id="popup-nicks"></datalist>
     </section>
 
     <section class="panel" aria-label="Log terakhir">

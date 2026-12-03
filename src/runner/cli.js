@@ -14,8 +14,18 @@ import { createRequire } from 'node:module';
 import { createInterface } from 'node:readline';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { accountConfig, editConfig, planRun, withNicks } from './accounts.js';
-import { parseLevel, parseNick, startDashboard, summarizeHistory, tallyGame } from './dashboard.js';
+import { HOT_FIELDS, accountConfig, editConfig, planRun, withNicks } from './accounts.js';
+import { accountPatch, planGame } from '../core/host-plan.js';
+import {
+  achievementsView,
+  beatNegaraStats,
+  parseLevel,
+  parseNick,
+  profilesView,
+  startDashboard,
+  summarizeHistory,
+  tallyGame,
+} from './dashboard.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SITE = 'https://mainwarga62.id';
@@ -42,7 +52,7 @@ function record(nick, ev) {
     row = { type: 'status', ts: ev.ts, mode: dash.get(nick)?.mode || ev.insight?.mode, decisions, table };
   }
   // ponytail: append tanpa rotasi; satu file per `run`. Tambah rotasi kalau sesi berjalan berhari-hari.
-  appendFile(logFile, JSON.stringify({ nick, ...row, ts: row.ts || Date.now() }) + '\n', () => {});
+  appendFile(logFile, JSON.stringify({ ...(nick ? { nick } : {}), ...row, ts: row.ts || Date.now() }) + '\n', () => {});
 }
 const BOT_JS = join(ROOT, 'dist', 'bot.js');
 const CHROME_ARGS = [
@@ -164,8 +174,89 @@ function loadNicks(accounts) {
     } catch {}
   }
 }
-/** Config akun dengan nick asli semua akun yang sudah diketahui. */
-const liveConfig = (cfg) => withNicks(cfg, nicks);
+/** Config akun dengan nick asli semua akun yang sudah diketahui, plus rencana game ini (achieve / beatNegara). */
+const liveConfig = (cfg) =>
+  withNicks({ ...cfg, ...accountPatch(gamePlan, cfg.myName, cfg.mode, cfg.role === 'host') }, nicks);
+
+// ---- profil & pencapaian (event `profile` / `achievement`), disimpan lintas restart -------------------------
+// .runner-logs/profiles.json: { accounts: { label: { profile, achievements: [event], at } }, gameIndex }.
+const PROFILE_FILE = join(LOGS, 'profiles.json');
+let store = { accounts: {}, gameIndex: 0 };
+function loadStore() {
+  try {
+    const s = JSON.parse(readFileSync(PROFILE_FILE, 'utf8'));
+    if (s && typeof s === 'object') store = { accounts: s.accounts ?? {}, gameIndex: s.gameIndex ?? 0 };
+  } catch {}
+}
+let storeTimer = null;
+function saveStore() {
+  // ponytail: tulis atomik dengan jeda 2 dtk (event profil jarang); file kecil, tanpa rotasi.
+  clearTimeout(storeTimer);
+  storeTimer = setTimeout(() => {
+    try {
+      writeFileSync(`${PROFILE_FILE}.tmp`, JSON.stringify(store));
+      renameSync(`${PROFILE_FILE}.tmp`, PROFILE_FILE);
+    } catch (e) {
+      console.error(`Gagal menyimpan ${PROFILE_FILE}: ${e.message}`);
+    }
+  }, 2000);
+}
+function storeEvent(label, ev) {
+  const a = (store.accounts[label] ??= { profile: null, achievements: [], at: null });
+  if (ev.type === 'profile') Object.assign(a, { profile: ev, at: ev.ts || Date.now() });
+  else {
+    a.achievements.push(ev);
+    if (a.achievements.length > 200) a.achievements.shift();
+  }
+  saveStore();
+}
+
+// ---- rencana per game (mode achieve & Kejar kalahkan Negara) -------------------------------------------------
+/** Rencana game yang sedang/akan dimainkan: { gameIndex, achievePlan, beatNegara, at }. */
+let gamePlan = null;
+/** Rencana game yang baru selesai (game_over akun lain bisa datang setelah rencana baru dihitung). */
+let prevPlan = null;
+/** Riwayat undian beatNegara (game mana yang aktif), maks 200. */
+const beatLog = [];
+let plannedAt = 0;
+/** Hitung rencana game berikutnya dan kirim ke semua halaman (berlaku di game berikutnya; dipanggil di game_over). */
+function planNextGame() {
+  if (!current) return;
+  // game_over datang dari tiap akun hampir bersamaan: satu rencana per game.
+  if (Date.now() - plannedAt < 60_000 && gamePlan) return;
+  plannedAt = Date.now();
+  prevPlan = gamePlan;
+  const target = current.shared.achieveTarget;
+  const prevRoom = gamePlan?.achievePlan?.room ?? null;
+  gamePlan = {
+    ...planGame({
+      cfg: current.shared,
+      modes: current.modes,
+      profile: store.accounts[target]?.profile ?? null,
+      gameIndex: store.gameIndex++,
+      prevRoom,
+    }),
+    at: Date.now(),
+  };
+  saveStore();
+  const p = gamePlan.achievePlan;
+  if (p) {
+    console.log(
+      `Rencana pencapaian game #${gamePlan.gameIndex}: ${p.focus.join(', ') || '-'} (peta ${p.room.map ?? '-'})`,
+    );
+  }
+  if (gamePlan.beatNegara) {
+    beatLog.push({ ts: gamePlan.at, gameIndex: gamePlan.gameIndex, nick: gamePlan.beatNegara });
+    if (beatLog.length > 200) beatLog.shift();
+    remember(gamePlan.beatNegara, 'Game berikutnya: kejar kalahkan Negara.');
+  }
+  record(null, { type: 'plan', ts: gamePlan.at, ...gamePlan });
+  for (const d of dash.values()) {
+    if (d.page && !d.page.isClosed() && d.cfg) {
+      d.page.evaluate((c) => window.__w62Control?.('config', c), liveConfig(d.cfg)).catch(() => {});
+    }
+  }
+}
 function learnNick(label, nick) {
   if (!nick || nicks.get(label) === nick) return;
   const old = nicks.get(label);
@@ -205,7 +296,16 @@ let historyCache = null;
 const historyRow = (nick, ev) =>
   ev.type === 'level'
     ? { nick, ts: ev.ts, type: 'level', level: ev.level }
-    : { nick, ts: ev.ts, type: 'game_over', round: ev.round, ranking: ev.ranking, standings: ev.standings };
+    : {
+        nick,
+        ts: ev.ts,
+        type: 'game_over',
+        round: ev.round,
+        ranking: ev.ranking,
+        standings: ev.standings,
+        treasury: ev.treasury ?? null,
+        beatNegara: ev.beatNegara === true,
+      };
 async function loadHistory() {
   const files = readdirSync(LOGS)
     .filter((f) => /^sesi-.*\.jsonl$/.test(f) && join(LOGS, f) !== logFile)
@@ -348,12 +448,19 @@ function control(nick, cmd) {
 }
 
 function printEvent(idx, nick, ev) {
+  if (ev.type === 'game_over') {
+    // Undian beatNegara & fokus game yang baru selesai menurut runner (akun lain bisa memicu rencana baru lebih dulu).
+    const ended = Date.now() - plannedAt < 60_000 && prevPlan ? prevPlan : gamePlan;
+    ev = { ...ev, beatNegara: ended?.beatNegara === nick, focus: ended?.achievePlan?.focus ?? null };
+  }
   record(nick, ev);
   // Game selesai: berhenti sebelum host sempat menekan "Main lagi" (host menunggu semua akun + jeda dulu).
   if (ev.type === 'game_over' && stopPending && !shuttingDown) {
     console.log('Game selesai; berhenti sesuai permintaan.');
     shutdown();
   } else if (ev.type === 'game_over' && applyPending) applyStaleConfig(true);
+  if (ev.type === 'profile' || ev.type === 'achievement') storeEvent(nick, ev);
+  if (ev.type === 'game_over') planNextGame();
   if (ev.type === 'game_over' && dash.has(nick)) {
     tallyGame(dash.get(nick).games, nicks.get(nick) || nick, ev);
     history.push(historyRow(nick, { ...ev, ts: ev.ts || Date.now() }));
@@ -387,6 +494,7 @@ function saveConfig(patch) {
   renameSync(tmp, current.file);
   const { accounts, shared, modes } = planRun(config);
   current = { ...current, raw: config, accounts, shared, modes };
+  let hot = false;
   for (const [nick, d] of dash) {
     if (!current.accounts.includes(nick)) {
       d.stale = d.state !== 'berhenti';
@@ -394,8 +502,24 @@ function saveConfig(patch) {
       continue;
     }
     const cfg = accountConfig(shared, nick, modes[nick]);
-    d.stale = JSON.stringify(cfg) !== d.running;
+    // Hanya target pencapaian / Kejar kalahkan Negara yang berubah: tanpa restart. Nilai baru baru dipakai bot lewat
+    // rencana game (gamePlan, dihitung saat game_over), jadi game yang sedang berjalan tidak berubah.
+    const cold = (c) => JSON.stringify({ ...c, ...Object.fromEntries(HOT_FIELDS.map((k) => [k, 0])), achieveRole: 0 });
+    const hotOnly = d.running && cold(cfg) === cold(JSON.parse(d.running)) && JSON.stringify(cfg) !== d.running;
+    d.stale = !hotOnly && JSON.stringify(cfg) !== d.running;
+    if (hotOnly) {
+      Object.assign(d, { cfg, running: JSON.stringify(cfg) });
+      d.setCfg?.(cfg);
+      remember(nick, 'Target/Kejar Negara disimpan; berlaku mulai game berikutnya.');
+      hot = true;
+    }
     if (d.stale) remember(nick, 'Pengaturan disimpan; berlaku setelah restart akun ini.');
+  }
+  // Tidak ada game berjalan: rencana game berikutnya langsung dihitung ulang dengan setelan baru.
+  if (hot && !gameRunning()) {
+    plannedAt = 0;
+    store.gameIndex = Math.max(0, store.gameIndex - 1);
+    planNextGame();
   }
   // Akun yang baru dicentang langsung dijalankan: ia hanya menunggu di beranda sampai host (setelah restart) mengundang.
   startMissing();
@@ -445,6 +569,7 @@ async function superviseAccount(pw, account, idx, headless, botSource) {
     let lastEvent = Date.now();
     let restart;
     const needRestart = new Promise((r) => (restart = r));
+    d.setCfg = (c) => (cfg = c);
     d.restart = restart;
     let closing = false;
     // Daftar SEBELUM membuka browser (Ctrl+C saat launch/goto tetap terdengar) dan lepas di finally
@@ -586,6 +711,8 @@ async function cmdRun(args) {
   }
   const { accounts, modes } = current;
   loadNicks(raw.accounts);
+  loadStore();
+  planNextGame();
   const botSource = readFileSync(BOT_JS, 'utf8');
   const pw = await loadPlaywright();
 
@@ -609,6 +736,21 @@ async function cmdRun(args) {
       saveConfig,
       onPoll: () => (dashPolledAt = Date.now()),
       getHistory,
+      getAchievements: () =>
+        achievementsView({ store, target: current.shared.achieveTarget, plan: gamePlan, names: nicks }),
+      getProfiles: () =>
+        profilesView({
+          store,
+          accounts: current.raw.accounts,
+          names: nicks,
+          beatNegara: beatNegaraStats(history, (label) => nicks.get(label) || label),
+          beatLog,
+          config: {
+            achieveTarget: current.shared.achieveTarget,
+            beatNegaraAccount: current.shared.beatNegaraAccount,
+            beatNegaraChance: current.shared.beatNegaraChance,
+          },
+        }),
       onClose: onShutdown,
     });
   }

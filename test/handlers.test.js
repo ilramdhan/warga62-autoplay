@@ -51,6 +51,11 @@ test('tileIndexFromText: kota, gerbang tol, batas kata', () => {
   assert.equal(tileIndexFromText('Gerbang Tol Timur'), null);
   assert.equal(tileIndexFromText('dependen'), null);
   assert.equal(tileIndexFromText(''), null);
+  // Label asli game menempelkan provinsi tanpa spasi (log runner Des 2026).
+  assert.equal(tileIndexFromText('banda acehaceh · tanah kavling · dirty mind'), 1);
+  assert.equal(tileIndexFromText('LhokseumaweAceh · Tanah → Rumah Rp250 rb'), 2);
+  assert.equal(tileIndexFromText('jakarta timurdki jakarta · tanah kavling'), 45);
+  assert.equal(tileIndexFromText('padangsumbar · digadai'), 9);
 });
 
 test('keepCardIdFromText', () => {

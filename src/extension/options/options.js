@@ -199,7 +199,7 @@ function normalizeSafe(cfg) {
 
 // ---- daftar akun & akun yang ikut main -------------------------------------
 /** Field yang memengaruhi roster (nick otomatis ikut / batas kursi). */
-const ROSTER_INPUTS = new Set(['myName', 'hostName', 'winnerName', 'mode', 'role', 'room.maxPlayers']);
+const ROSTER_INPUTS = new Set(['myName', 'hostName', 'winnerName', 'achieveTarget', 'mode', 'role', 'room.maxPlayers']);
 const lc = (s) => String(s).trim().toLowerCase();
 const inList = (list, n) => (list || []).some((x) => lc(x) === lc(n));
 
@@ -241,7 +241,14 @@ function renderAccounts() {
 function renderRoster() {
   const view = normalizeSafe(draft);
   const auto = new Set(
-    [view.myName, view.hostName, view.mode === 'grind' ? view.winnerName : ''].filter(Boolean).map(lc),
+    [
+      view.myName,
+      view.hostName,
+      view.mode === 'grind' ? view.winnerName : '',
+      view.mode === 'achieve' ? view.achieveTarget : '',
+    ]
+      .filter(Boolean)
+      .map(lc),
   );
   const names = [...(view.accounts || [])];
   const roster = view.roster || [];
@@ -497,7 +504,7 @@ async function renderMonitor() {
   if (!ins) return;
   const head = $('mon-head');
   head.replaceChildren(
-    `Ronde ${ins.round ?? '-'} · ${{ grind: 'Grinding XP', normal: 'Normal' }[ins.mode] ?? 'Arena pintar'} · Tingkat ${ins.difficulty || '-'}`,
+    `Ronde ${ins.round ?? '-'} · ${{ grind: 'Grinding XP', normal: 'Normal', achieve: 'Kejar Pencapaian' }[ins.mode] ?? 'Arena pintar'} · Tingkat ${ins.difficulty || '-'}`,
   );
   if (ins.crisis) head.append(' ', h('span', 'Krisis aktif', 'mon-tag mon-crisis'));
   const me = ins.me || {};

@@ -10,11 +10,11 @@ import { DEFAULT_CONFIG, normalizeConfig, validateConfig } from './config.js';
 export const HOST_SOURCE = 'w62-host';
 export const BOT_SOURCE = 'w62-bot';
 export const COMMANDS = ['start', 'stop', 'reset'];
-export const EVENT_TYPES = ['log', 'status', 'error', 'game_over', 'achievement'];
+export const EVENT_TYPES = ['log', 'status', 'error', 'game_over', 'achievement', 'profile'];
 export const LOG_LEVELS = ['debug', 'info', 'warn', 'error'];
 
 /** Batas ukuran untuk event yang disimpan ke chrome.storage. */
-export const LIMITS = { msg: 500, str: 200, arr: 50, keys: 40, depth: 5 };
+export const LIMITS = { msg: 500, str: 200, arr: 80, keys: 40, depth: 5 };
 
 /** Kunci tingkat atas yang dipertahankan per tipe event (selain `type` dan `ts`). */
 const EVENT_FIELDS = {
@@ -33,8 +33,9 @@ const EVENT_FIELDS = {
     'insight',
     'decisions',
   ],
-  game_over: ['round', 'ranking', 'standings', 'mode'],
+  game_over: ['round', 'ranking', 'standings', 'mode', 'treasury', 'beatNegara', 'focus'],
   achievement: ['id', 'name', 'msg', 'progress', 'done'],
+  profile: ['msg', 'level', 'job', 'xp', 'xpNext', 'xpTotal', 'missions', 'achievements', 'stats', 'history'],
 };
 const MSG_FIELDS = new Set(['msg', 'message', 'stack']);
 

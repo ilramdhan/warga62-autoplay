@@ -168,6 +168,20 @@ export function createSmartPolicy(cfg = {}) {
   const flags = { ...(c.policyFlags ?? {}) };
   const strat = c.strategy ?? {};
   const rt = clamp01(strat.riskTolerance, 0.5);
+  /**
+   * Kejar kalahkan Negara: tiap rupiah ke Kas Negara menaikkan skor Negara sekaligus menurunkan skor kita, jadi
+   * biaya yang masuk Negara (tol, parkir, pajak, Razia, jaminan, Musibah, sewa kota Negara) dihitung 2×.
+   * Log 1–3 Des: Negara kalah di 4/144 game; Kas Negara akhir rata-rata 22 jt vs warga terkaya 8 jt, dan
+   * tol + jaminan/Lapas + parkir + pajak = 62% setoran Negara.
+   */
+  const beatNegara = flags.beatNegara === true || c.beatNegara === true;
+  const STATE_WEIGHT = beatNegara ? 2 : 1;
+  /** Biaya petak t untuk kita, biaya ke Negara diberi bobot STATE_WEIGHT. */
+  const weightedLanding = (view, t) => {
+    const cost = landingCost(view, view.meId, t, targetOf(view));
+    const toState = TILES[t].kind !== 'city' || view.properties[t]?.owner === 'state';
+    return cost > 0 && toState ? cost * STATE_WEIGHT : cost;
+  };
 
   const policy = { name: 'smart', lastReason: '' };
   const why = (reason, value) => {
@@ -300,7 +314,7 @@ export function createSmartPolicy(cfg = {}) {
     // Lemparan satu dadu (Razia, Pengadilan, kartu): Perfect = dua dadu, game memilih angka terbaik untuk kita.
     if (view.phase === 'awaiting_dice') return why('lemparan satu dadu: Perfect (game pilih angka terbaik)', 'perfect');
     // Nilai kota kosong ikut sisa horizon: menjelang akhir Ronde, mendarat di kota kosong tidak lagi berharga.
-    const scores = rollTargetScores(view, p.id, { buyWeight: 0.3 * investWeight(view) });
+    const scores = rollTargetScores(view, p.id, { buyWeight: 0.3 * investWeight(view), stateWeight: STATE_WEIGHT });
     const best = pickRollTarget(scores);
     return why(`kocok ${best}: ${rollReason(scores, best, p.inJail)}`, best);
   };
@@ -345,9 +359,10 @@ export function createSmartPolicy(cfg = {}) {
           p.keepCardIds.includes('orang-dalam') &&
           policy.useKeepCard(view, { cardId: 'orang-dalam', situation: { kind: 'jail' } });
         // Bertahan menghemat jaminan hanya kalau keluar lewat kembar sebelum giliran wajib bayar.
-        const bailSaved = bail * (1 - stay ** attemptsLeft);
+        const bailSaved = bail * STATE_WEIGHT * (1 - stay ** attemptsLeft);
         const stayLoss = stayTurns * (lostIncome + salary / TURNS_PER_LAP - exposure);
-        let worthIt = attemptsLeft === 0 || early || stayLoss > bailSaved;
+        // beatNegara: "awal game" tidak lagi alasan bayar jaminan; jaminan masuk Kas Negara.
+        let worthIt = attemptsLeft === 0 || (early && !beatNegara) || stayLoss > bailSaved;
         // Ronde akhir: jaminan masuk Kas Negara. Jangan sampai membayar membuat kita turun di bawah Negara,
         // kecuali sewa yang mengalir ke Negara selama di Lapas lebih besar dari jaminan.
         const gap = negaraGap(view);
@@ -443,13 +458,18 @@ export function createSmartPolicy(cfg = {}) {
     const cost = num(price, PROVINCES[prov].price);
     if (p.cash < cost) return why('kas tidak cukup', false);
     const after = p.cash - cost;
-    if (Array.isArray(flags.wantProvinces) && flags.wantProvinces.includes(prov)) {
-      return why(`target provinsi ${prov}`, true);
-    }
     const reserve = reserveFor(view);
     const st = provinceStatus(view, tile, p.id);
     const othersHere = Object.keys(st.others).length > 0;
     const completes = !othersHere && st.mine === st.size - 1;
+    // Target pencapaian tetap butuh kas sisa minimal seperti melengkapi provinsi. Log 2–3 Des (arena, n=196 game):
+    // beli target dengan sisa < Rp1 jt → bangkrut 19% vs 8%.
+    if (Array.isArray(flags.wantProvinces) && flags.wantProvinces.includes(prov)) {
+      const floor = reserve * COMPLETE_BUY_RESERVE;
+      return after >= floor
+        ? why(`target provinsi ${prov}`, true)
+        : why(`lewati target ${prov}: sisa kas ${after} < ${Math.round(floor)}`, false);
+    }
     const denial = st.maxOther === st.size - 1;
     // Provinsi masih bisa kita lengkapi tanpa ambil alih?
     const open = !othersHere;
@@ -603,7 +623,9 @@ export function createSmartPolicy(cfg = {}) {
     const salary = num(p.salary, view.difficulty.salary);
     const tgt = targetOf(view);
     const scored = opts.map((dest) => {
-      const exp = expectedRentExposure(view, p.id, 2, tgt, dest).expected;
+      const ex = expectedRentExposure(view, p.id, 2, tgt, dest);
+      // beatNegara: biaya non-sewa (tol/pajak/parkir/Razia) masuk Negara, dihitung 2×.
+      const exp = ex.expected + (STATE_WEIGHT - 1) * Math.max(0, ex.fees);
       const wraps = dest < p.position; // lewat START lewat tol = tidak gajian
       let score = -exp + salary * passStartProbability(dest, tgt) - (wraps ? salary : 0);
       const visits = visitProbabilities(dest, 1, tgt);
@@ -644,7 +666,7 @@ export function createSmartPolicy(cfg = {}) {
         const full = prov && view.ownsProvince(view.meId, prov);
         return view.tileValue(cheapest) * (full ? 3 : 1);
       }
-      if (rp != null) return rp + (rp > cash ? (rp - cash) * 0.5 : 0);
+      if (rp != null) return rp * STATE_WEIGHT + (rp > cash ? (rp - cash) * 0.5 : 0);
       return 0;
     });
     let best = 0;
@@ -710,7 +732,7 @@ export function createSmartPolicy(cfg = {}) {
       if (p.inJail && !dbl) return flags.wantJail ? 0 : -200_000;
       const steps = d1 + d2;
       const tile = (p.position + steps) % BOARD_SIZE;
-      let score = -landingCost(view, p.id, tile, targetOf(view));
+      let score = -weightedLanding(view, tile);
       if (p.position + steps >= BOARD_SIZE) score += salary;
       const prop = view.properties[tile];
       if (TILES[tile].kind === 'city' && !prop.owner && p.cash >= PROVINCES[provinceOf(tile)].price) {

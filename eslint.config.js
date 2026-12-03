@@ -1,3 +1,4 @@
+import reactHooks from 'eslint-plugin-react-hooks';
 // Flat config tanpa dependency tambahan (jalan juga tanpa @eslint/js).
 const browser = Object.fromEntries(
   [
@@ -73,8 +74,50 @@ const rules = {
   'no-await-in-loop': 'off',
   curly: ['error', 'multi-line'],
 };
+// ESLint inti tidak menghitung <Komponen /> sebagai pemakaian variabel; aturan kecil ini menandainya (pengganti
+// eslint-plugin-react yang belum mendukung ESLint 10).
+const jsxUses = {
+  rules: {
+    'jsx-uses-vars': {
+      meta: { type: 'problem', schema: [] },
+      create: (context) => ({
+        JSXOpeningElement(node) {
+          let n = node.name;
+          while (n.type === 'JSXMemberExpression') n = n.object;
+          if (n.type === 'JSXIdentifier' && /^[A-Z]/.test(n.name)) context.sourceCode.markVariableAsUsed(n.name, node);
+        },
+      }),
+    },
+  },
+};
 export default [
-  { ignores: ['dist/**', 'node_modules/**', 'coverage/**', '.runner-profiles/**'] },
+  // src/dashboard/src/components/ui = komponen shadcn yang disalin apa adanya (diperbarui lewat CLI shadcn).
+  {
+    ignores: [
+      'dist/**',
+      'node_modules/**',
+      'coverage/**',
+      '.runner-profiles/**',
+      'src/dashboard/src/components/ui/**',
+      'src/dashboard/src/components/CountUp.jsx',
+    ],
+  },
+  {
+    files: ['src/dashboard/**/*.{js,jsx}'],
+    languageOptions: {
+      ecmaVersion: 2023,
+      sourceType: 'module',
+      parserOptions: { ecmaFeatures: { jsx: true } },
+      globals: { ...browser, Notification: 'readonly', HTMLElement: 'readonly' },
+    },
+    plugins: { local: jsxUses, 'react-hooks': reactHooks },
+    rules: {
+      ...rules,
+      'local/jsx-uses-vars': 'error',
+      'react-hooks/rules-of-hooks': 'error',
+      'react-hooks/exhaustive-deps': 'warn',
+    },
+  },
   {
     files: ['src/core/**/*.js', 'src/extension/**/*.js'],
     languageOptions: { ecmaVersion: 2023, sourceType: 'module', globals: { ...browser, chrome: 'readonly' } },

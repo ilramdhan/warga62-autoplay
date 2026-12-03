@@ -19,6 +19,9 @@ function baseRoomPreset(room = {}) {
   return preset;
 }
 
+/** Undian "Kejar kalahkan Negara" game ini (cfg.beatNegara, hanya akun arena) ikut sebagai flag policy. */
+const beat = (cfg, flags) => (cfg.beatNegara ? { ...flags, beatNegara: true } : flags);
+
 /**
  * Isi cfg.policyFlags dan cfg.roomPreset dari perencana pencapaian.
  * Perencana hanya dijalankan kalau pencapaian diaktifkan atau room diatur otomatis;
@@ -26,14 +29,25 @@ function baseRoomPreset(room = {}) {
  */
 function withPlan(cfg) {
   const roomPreset = baseRoomPreset(cfg.room);
+  // Rencana per game dari host (runner / bridge extension): room dipakai host mana pun; policyFlags = {main, support}
+  // apa adanya hanya untuk mode achieve. Akses room tetap dari cfg.room (rencana tidak boleh membuka room Publik).
+  const p = cfg.achievePlan;
+  if (p || cfg.mode === 'achieve') {
+    return {
+      ...cfg,
+      policyFlags: cfg.mode === 'achieve' ? (p?.flags ?? {}) : beat(cfg, {}),
+      roomPreset: p ? baseRoomPreset({ ...cfg.room, ...p.room, access: cfg.room?.access }) : roomPreset,
+      plan: p ? { targetIds: p.focus, manual: [], weekly: [], notes: [] } : undefined,
+    };
+  }
   const usePlanner = cfg.achievements?.enabled === true || cfg.room?.autoByAchievement === true;
-  if (!usePlanner) return { ...cfg, policyFlags: {}, roomPreset };
+  if (!usePlanner) return { ...cfg, policyFlags: beat(cfg, {}), roomPreset };
   try {
     // Planner menghitung kursi & syarat jumlah pemain dari akun yang IKUT MAIN (roster), bukan semua akun dikenal.
     const plan = planAchievements(ACHIEVEMENTS, {}, { ...cfg, accounts: cfg.roster ?? cfg.accounts });
     return {
       ...cfg,
-      policyFlags: plan.policyFlags ?? {},
+      policyFlags: beat(cfg, plan.policyFlags ?? {}),
       roomPreset: plan.roomPreset ?? roomPreset,
       plan: { targetIds: plan.targetIds, manual: plan.manual, weekly: plan.weekly, notes: plan.notes },
     };
@@ -73,7 +87,10 @@ export function createBot(config, host) {
     getConfig: () => cfg,
     /** Gabungkan perubahan ke config aktif. Mengembalikan daftar galat validasi (kosong = valid). */
     updateConfig(partial) {
-      const next = normalizeConfig(deepMerge(base, partial ?? {}));
+      const merged = deepMerge(base, partial ?? {});
+      // Rencana achieve per game diganti utuh (deepMerge akan menyisakan flag rencana lama).
+      if (partial && typeof partial === 'object' && 'achievePlan' in partial) merged.achievePlan = partial.achievePlan;
+      const next = normalizeConfig(merged);
       // Config sama persis: pertahankan objek lama (engine tidak memvalidasi ulang / membuat ulang strategi).
       if (!deepEqual(next, base)) {
         base = next;

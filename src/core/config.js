@@ -18,6 +18,16 @@ export const DEFAULT_CONFIG = {
   autoStart: true,
   // Percayai semua pemain di ruang tunggu (diperbarui tiap tick; yang di-kick hilang). Room Publik: mulai manual.
   trustRoom: false,
+  // Mode 'achieve': akun utama (nick) yang pencapaiannya dikejar; akun lain jadi pendukung. Wajib di daftar akun.
+  achieveTarget: '',
+  // "Kejar kalahkan Negara": akun bermode arena (kosong = mati) yang per game, dengan peluang beatNegaraChance,
+  // menghitung biaya ke Kas Negara 2× (flag policy beatNegara). Diundi runner/bridge, bukan strategi.
+  beatNegaraAccount: '',
+  beatNegaraChance: 0.35,
+  // Hasil undian per game (diisi runner / bridge extension, bukan pengguna): true = akun ini kejar kalahkan Negara.
+  beatNegara: false,
+  // Rencana pencapaian game ini (mode achieve), diisi runner / bridge: { focus[], room{}, flags{main, support} }.
+  achievePlan: null,
   room: {
     access: 'privat',
     mode: 'survival',
@@ -56,7 +66,14 @@ export const MAX_ROSTER = 8;
 
 export const ALLOWED_ACCESS = ['privat', 'teman', 'publik'];
 export const ROLES = ['host', 'guest'];
-export const MODES = ['grind', 'arena', 'normal'];
+export const MODES = ['grind', 'arena', 'normal', 'achieve'];
+/** Label mode di UI. */
+export const MODE_LABELS = {
+  grind: 'Grinding XP',
+  arena: 'Arena pintar',
+  normal: 'Normal',
+  achieve: 'Kejar Pencapaian',
+};
 export const ROOM_MODES = ['survival', 'ronde'];
 export const DIFFICULTIES = ['santai', 'normal', 'inflasi', 'krismon'];
 export const CASH_OPTIONS = [5, 10, 15];
@@ -68,6 +85,30 @@ const LEND_OPTIONS = [0, 10, 25, 50];
 const PINJOL_OPTIONS = ['auto', 'never', 'always'];
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const sameName = (a, b) =>
+  typeof a === 'string' && typeof b === 'string' && a.trim().toLowerCase() === b.trim().toLowerCase();
+/** Rencana achieve dari host: hanya field yang dikenal, room disaring ke opsi valid, flags = JSON polos terbatas. */
+function achievePlanOf(v) {
+  if (!isObj(v)) return null;
+  const r = isObj(v.room) ? v.room : {};
+  const room = {};
+  const pick = (k, ok) => ok(r[k]) && (room[k] = r[k]);
+  pick('mode', (x) => ROOM_MODES.includes(x));
+  pick('rounds', (x) => ROUND_OPTIONS.includes(x));
+  pick('difficulty', (x) => DIFFICULTIES.includes(x));
+  pick('startingCash', (x) => CASH_OPTIONS.includes(x));
+  pick('maxPlayers', (x) => PLAYER_OPTIONS.includes(x));
+  pick('map', (x) => MAPS.includes(x));
+  pick('awards', (x) => typeof x === 'boolean');
+  let flags = { main: {}, support: {} };
+  try {
+    const f = isObj(v.flags) ? JSON.parse(JSON.stringify(v.flags)) : {};
+    if (JSON.stringify(f).length <= 8000) {
+      flags = { main: isObj(f.main) ? f.main : {}, support: isObj(f.support) ? f.support : {} };
+    }
+  } catch {}
+  return { focus: strList(v.focus, 20, 80), room, flags, newRoom: v.newRoom === true };
+}
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
 /** Deep-merge: objek digabung, array/skalar dari `patch` menggantikan. `undefined`/`null` diabaikan. */
@@ -114,10 +155,12 @@ function strList(v, max, maxLen = 200) {
   return out;
 }
 
-/** Nick sendiri, host, dan (mode grind) pemenang: selalu ikut main dan selalu akun milik user. */
+/** Nick sendiri, host, (mode grind) pemenang, dan (mode achieve) akun target: selalu ikut main dan selalu akun milik user. */
 function ownNames(src) {
   const out = [str(src.myName), str(src.hostName)];
-  if (oneOf(src.mode, MODES, DEFAULT_CONFIG.mode) === 'grind') out.push(str(src.winnerName));
+  const mode = oneOf(src.mode, MODES, DEFAULT_CONFIG.mode);
+  if (mode === 'grind') out.push(str(src.winnerName));
+  if (mode === 'achieve') out.push(str(src.achieveTarget));
   return out.map((s) => s.slice(0, 60)).filter(Boolean);
 }
 
@@ -194,6 +237,19 @@ export function normalizeConfig(partial = {}) {
     winnerName: str(src.winnerName),
     autoStart: bool(src.autoStart, d.autoStart),
     trustRoom: bool(src.trustRoom, d.trustRoom),
+    achieveTarget: str(src.achieveTarget).slice(0, 60),
+    // Peran di mode achieve diturunkan dari nick: target = 'main', akun lain = 'support'.
+    achieveRole:
+      oneOf(src.mode, MODES, d.mode) === 'achieve'
+        ? sameName(str(src.myName), str(src.achieveTarget))
+          ? 'main'
+          : 'support'
+        : null,
+    beatNegaraAccount: str(src.beatNegaraAccount).slice(0, 60),
+    beatNegaraChance: num(src.beatNegaraChance, d.beatNegaraChance, 0, 1),
+    // Undian host (runner/bridge) untuk akun ini; hanya berlaku di mode arena (pengaman bila host salah kirim).
+    beatNegara: bool(src.beatNegara, false) && oneOf(src.mode, MODES, d.mode) === 'arena',
+    achievePlan: achievePlanOf(src.achievePlan),
     room: {
       access: typeof room.access === 'string' ? room.access.trim().toLowerCase() : d.room.access,
       mode: oneOf(room.mode, ROOM_MODES, d.room.mode),
@@ -238,8 +294,6 @@ export function normalizeConfig(partial = {}) {
   };
 }
 
-const sameName = (a, b) =>
-  typeof a === 'string' && typeof b === 'string' && a.trim().toLowerCase() === b.trim().toLowerCase();
 const hasName = (list, name) => Array.isArray(list) && list.some((n) => sameName(n, name));
 
 /**
@@ -274,7 +328,19 @@ export function validateConfigDetailed(cfg) {
   const notKnown = roster.filter((n) => !hasName(accounts, n));
   if (notKnown.length) add('roster', `Akun yang ikut main belum ada di daftar akun milikmu: ${notKnown.join(', ')}.`);
   if (!ROLES.includes(c.role)) add('role', 'Peran harus Host atau Guest.');
-  if (!MODES.includes(c.mode)) add('mode', 'Mode harus Grinding XP, Arena pintar, atau Normal.');
+  if (!MODES.includes(c.mode)) add('mode', 'Mode harus Grinding XP, Arena pintar, Normal, atau Kejar Pencapaian.');
+
+  const target = typeof c.achieveTarget === 'string' ? c.achieveTarget.trim() : '';
+  if (c.mode === 'achieve' && !target) add('achieveTarget', 'Mode Kejar Pencapaian butuh Akun target.');
+  else if (target && !hasName(accounts, target)) {
+    add('achieveTarget', `Akun target "${target}" tidak ada di daftar akun milikmu.`);
+  }
+  const bn = typeof c.beatNegaraAccount === 'string' ? c.beatNegaraAccount.trim() : '';
+  if (bn && !hasName(accounts, bn)) {
+    add('beatNegaraAccount', `Akun "Kejar kalahkan Negara" "${bn}" tidak ada di daftar akun milikmu.`);
+  } else if (bn && myName && sameName(bn, myName) && c.mode !== 'arena') {
+    add('beatNegaraAccount', 'Kejar kalahkan Negara hanya untuk akun bermode Arena pintar.');
+  }
 
   const hostName = typeof c.hostName === 'string' ? c.hostName.trim() : '';
   // Guest tanpa hostName tetap boleh jalan (mis. bergabung manual ke game yang sudah dimulai);
