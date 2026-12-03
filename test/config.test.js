@@ -131,10 +131,8 @@ test('validateConfig: guest arena cukup nick sendiri (gabung manual di tengah ga
     accounts: [],
     timing: { minStartPlayers: 2 },
   });
-  assert.ok(
-    validateConfig(host).some((e) => /Minimal pemain/.test(e)),
-    'host tetap butuh akun untuk diundang',
-  );
+  // Host sendirian boleh: pemain manual bergabung lewat kode room, host menunggu minStartPlayers hadir.
+  assert.deepEqual(validateConfig(host), []);
 });
 
 test('normalizeConfig: migrasi config lama (tanpa roster) -> roster dari accounts, dipotong ke maks. pemain', () => {
@@ -184,9 +182,12 @@ test('validateConfig: roster melebihi Maks. pemain dan minimal mulai melebihi ro
   assert.ok(errs.some((e) => e.path === 'roster' && /melebihi Maks\. pemain room \(4\)/.test(e.message)));
   const ok = normalizeConfig({ ...base, roster: ['H', 'a', 'b'] });
   assert.deepEqual(validateConfig(ok), [], 'akun dikenal boleh lebih banyak dari kursi');
-  const small = normalizeConfig({ ...ok, timing: { ...ok.timing, minStartPlayers: 4 } });
+  // Pemain manual ikut dihitung: minStart boleh melebihi roster bot, tapi tidak melebihi kursi room.
+  const manual = normalizeConfig({ ...ok, timing: { ...ok.timing, minStartPlayers: 4 } });
+  assert.deepEqual(validateConfig(manual), []);
+  const big = { ...manual, timing: { ...manual.timing, minStartPlayers: 5 } };
   assert.ok(
-    validateConfig(small).some((e) => /Minimal pemain untuk mulai \(4\) melebihi Akun yang ikut main \(3\)/.test(e)),
+    validateConfig(big).some((e) => /Minimal pemain untuk mulai \(5\) melebihi Maks\. pemain room \(4\)/.test(e)),
   );
   assert.ok(
     validateConfig({ ...ok, roster: ['H', 'asing'] }).some((e) => /belum ada di daftar akun milikmu: asing/.test(e)),

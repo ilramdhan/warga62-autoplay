@@ -91,9 +91,6 @@ export function planRun(raw) {
   if (!raw.hostName || !all.includes(raw.hostName)) {
     throw new Error('Host harus salah satu akun milikmu.');
   }
-  if (accounts.includes(raw.hostName) && accounts.length < 2) {
-    throw new Error('Host bot butuh minimal 2 akun yang ikut main.');
-  }
   const base = normalizeConfig({ ...raw, myName: raw.hostName });
   // `accounts` = roster (akun yang dijalankan). `knownAccounts` (opsional) = akun milikmu lain yang boleh ada di room.
   const known = Array.isArray(raw.knownAccounts) ? raw.knownAccounts : [];

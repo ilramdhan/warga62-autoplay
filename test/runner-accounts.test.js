@@ -53,7 +53,7 @@ test('editConfig: tolak publik, host di luar accounts, pemenang non-grind, nilai
   assert.match(editConfig(cfg, form({ winnerName: 'a' })).errors[0], /Pemenang "a"/);
   assert.match(editConfig(cfg, form({ room: { seed: 1 } })).errors[0], /tidak bisa diubah/);
   assert.match(editConfig(cfg, form({ modes: { a: 'arena' } })).errors[0], /setiap akun/);
-  assert.match(editConfig(cfg, form({ timing: { minStartPlayers: 4 } })).errors.join(), /melebihi/);
+  assert.match(editConfig(cfg, form({ timing: { minStartPlayers: 9 } })).errors.join(), /2 sampai 8/);
   assert.equal(editConfig(cfg, form({ room: { access: 'publik' } })).config, undefined);
 });
 
@@ -94,7 +94,10 @@ test('roster: hanya akun dicentang yang dijalankan, sisanya tetap dikenal (penga
   const run = planRun(config);
   assert.deepEqual(run.accounts, ['a', 'b']);
   assert.deepEqual(run.shared.accounts, ['a', 'b', 'c']);
-  assert.match(editConfig(cfg, form({ roster: ['a'] })).errors.join(), /minimal 2/);
+  // Bot host sendirian: pemain manual bergabung lewat kode room, mulai saat minStartPlayers hadir.
+  const solo = editConfig(cfg, form({ roster: ['a'], timing: { minStartPlayers: 4 } }));
+  assert.deepEqual(solo.errors, []);
+  assert.equal(accountConfig(planRun(solo.config).shared, 'a', 'grind').role, 'host');
   // Host dimainkan manual (tidak ikut main): bot lain jadi guest.
   const manual = editConfig(cfg, form({ roster: ['b'] }));
   assert.deepEqual(manual.errors, []);
