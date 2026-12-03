@@ -183,15 +183,27 @@ function GlobalControls() {
       body: `Semua browser ditutup lalu dibuka ulang.${busy}`,
       action: 'Restart semua',
     },
+    stopBots: {
+      title: 'Hentikan semua bot sekarang?',
+      body: `Browser bot ditutup, dashboard tetap jalan. Tekan "Mulai bot" untuk main lagi.${busy}`,
+      action: 'Hentikan bot',
+    },
     stop: {
-      title: 'Paksa berhenti sekarang?',
-      body: 'Runner langsung berhenti. Game yang sedang berjalan ditinggal; akun bisa dianggap AFK atau keluar.',
-      action: 'Paksa berhenti',
+      title: 'Tutup runner & dashboard?',
+      body: 'Runner dan dashboard langsung berhenti. Game yang sedang berjalan ditinggal; akun bisa dianggap AFK atau keluar.',
+      action: 'Tutup semua',
     },
   };
   const run = (cmd) => (confirmations[cmd] ? setAsk(cmd) : sendControl('semua', cmd));
+  const n = st?.roster?.length ?? 0;
   return (
     <>
+      {st?.idle ? (
+        <Button size="sm" onClick={() => sendControl('semua', 'start')} disabled={!n}>
+          <PlayIcon data-icon="inline-start" aria-hidden="true" />
+          Mulai bot ({n} akun)
+        </Button>
+      ) : null}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="outline" size="sm">
@@ -225,10 +237,13 @@ function GlobalControls() {
             {st?.stopPending ? (
               <DropdownMenuItem onSelect={() => run('cancelStop')}>Batalkan berhenti</DropdownMenuItem>
             ) : (
-              <DropdownMenuItem onSelect={() => run('stopAfterGame')}>Berhenti setelah game selesai</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => run('stopAfterGame')}>
+                Hentikan bot setelah game selesai
+              </DropdownMenuItem>
             )}
+            <DropdownMenuItem onSelect={() => run('stopBots')}>Hentikan bot sekarang…</DropdownMenuItem>
             <DropdownMenuItem variant="destructive" onSelect={() => run('stop')}>
-              Paksa berhenti sekarang…
+              Tutup runner &amp; dashboard…
             </DropdownMenuItem>
           </DropdownMenuGroup>
         </DropdownMenuContent>

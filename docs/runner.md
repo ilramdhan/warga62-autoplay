@@ -4,6 +4,8 @@ Runner membuka satu browser Chromium terpisah untuk tiap akun (profil sendiri-se
 
 **Main bareng manual:** runner juga bisa menjalankan 1 akun saja. Centang hanya akun bot di "Ikut main", pilih akun yang kamu mainkan manual sebagai Host, lalu undang akun bot dari browser/HP-mu. Akun manual lain cukup ada di daftar akun milikmu supaya lolos pengaman. Dashboard tetap menganalisa semua pemain di meja. Bot juga boleh jadi host sendirian (hanya 1 akun dicentang): bot membuat room tanpa mengundang siapa pun, kamu bergabung manual dengan kode room, dan bot menekan Mulai main setelah `minStartPlayers` pemain hadir. Tambahkan `--headful` untuk melihat jendela game bot secara langsung.
 
+**Dengan `--dashboard`, bot tidak langsung jalan.** Atur akun di Pengaturan (preset "Semua akun bot" atau "1 bot, sisanya manual"), lalu tekan **Mulai bot**: jumlah jendela = jumlah akun yang dicentang. **Hentikan bot** menutup browser bot tapi dashboard tetap jalan, jadi kamu bisa ganti pengaturan lalu Mulai lagi. Tambahkan `--now` untuk langsung menjalankan bot seperti dulu.
+
 > **Gunakan dengan bijak.** Hanya untuk akun milikmu sendiri di room **Privat** atau **Teman**.
 
 ## 1. Persiapan (sekali saja)

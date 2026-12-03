@@ -63,6 +63,9 @@ test('dashboard: token & perintah kontrol', () => {
   assert.equal(authorized({ [TOKEN_HEADER]: '' }, ''), false);
   const nicks = ['A', 'B'];
   assert.deepEqual(resolveControl('A', 'pause', nicks), [{ nick: 'A', cmd: 'pause' }]);
+  assert.deepEqual(resolveControl('semua', 'start', nicks), [{ nick: null, cmd: 'start' }]);
+  assert.deepEqual(resolveControl('semua', 'stopBots', nicks), [{ nick: null, cmd: 'stopBots' }]);
+  assert.equal(resolveControl('A', 'start', nicks), null);
   assert.equal(resolveControl('semua', 'restart', nicks).length, 2);
   assert.deepEqual(resolveControl('semua', 'stop', nicks), [{ nick: null, cmd: 'stop' }]);
   assert.equal(resolveControl('A', 'stop', nicks), null);

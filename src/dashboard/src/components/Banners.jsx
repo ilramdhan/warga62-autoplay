@@ -21,6 +21,23 @@ export default function Banners({ all = false }) {
     );
   }
   if (!st) return out.length ? <div className="flex flex-col gap-2">{out}</div> : null;
+  if (st.idle) {
+    out.push(
+      <Alert key="idle" variant="warn">
+        <Settings2Icon aria-hidden="true" />
+        <AlertTitle>Bot belum jalan</AlertTitle>
+        <AlertDescription>
+          Atur akun yang ikut main, mode, dan host di Pengaturan, lalu tekan Mulai bot ({st.roster?.length ?? 0} akun ={' '}
+          {st.roster?.length ?? 0} jendela).
+        </AlertDescription>
+        <AlertAction>
+          <Button size="xs" onClick={() => sendControl('semua', 'start')}>
+            Mulai bot
+          </Button>
+        </AlertAction>
+      </Alert>,
+    );
+  }
   if (st.stopPending) {
     out.push(
       <Alert key="stop" variant="warn">

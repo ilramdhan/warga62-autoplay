@@ -198,6 +198,37 @@ export default function Pengaturan() {
             sendiri oleh pengaman. Host boleh akun yang kamu mainkan manual (tidak dicentang): bot menunggu undangannya.
             Ganti host = semua akun di-restart.
           </CardDescription>
+          <div className="flex flex-wrap items-center gap-2 pt-2" role="group" aria-label="Preset akun">
+            <span className="text-sm text-muted-foreground">Preset:</span>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => set({ roster: [...accs], hostName: accs.includes(f.hostName) ? f.hostName : accs[0] })}
+            >
+              Semua akun bot ({accs.length} jendela)
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                const solo = f.roster.includes(f.hostName) ? f.hostName : (f.roster[0] ?? accs[0]);
+                set({
+                  roster: [solo],
+                  hostName: solo,
+                  modes: { ...f.modes, [solo]: f.modes[solo] === 'grind' ? 'arena' : f.modes[solo] },
+                  minStart: String(f.room.maxPlayers ?? 8),
+                });
+              }}
+            >
+              1 bot, sisanya manual
+            </Button>
+            <span className="text-sm text-muted-foreground">
+              {f.roster.length} bot = {f.roster.length} jendela
+              {f.roster.includes(f.hostName) ? '' : ' · host dimainkan manual'}
+            </span>
+          </div>
         </CardHeader>
         <RadioGroup value={f.hostName} onValueChange={(v) => set({ hostName: v })} aria-label="Host" asChild>
           <div>
@@ -239,12 +270,16 @@ export default function Pengaturan() {
                         {nick ? visibleName(nick, a) : 'belum terbaca'}
                       </TableCell>
                       <TableCell>
-                        <Choice
-                          value={f.modes[a]}
-                          options={MODES.map((m) => [m, MODE_LABEL[m]])}
-                          onChange={(v) => set({ modes: { ...f.modes, [a]: v } })}
-                          label={`Mode ${a}`}
-                        />
+                        {f.roster.includes(a) ? (
+                          <Choice
+                            value={f.modes[a]}
+                            options={MODES.map((m) => [m, MODE_LABEL[m]])}
+                            onChange={(v) => set({ modes: { ...f.modes, [a]: v } })}
+                            label={`Mode ${a}`}
+                          />
+                        ) : (
+                          <span className="text-sm text-muted-foreground">Main manual</span>
+                        )}
                       </TableCell>
                       <TableCell className="pr-4 text-center">
                         <RadioGroupItem value={a} aria-label={`Host: ${a}`} className="size-5" />

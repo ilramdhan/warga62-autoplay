@@ -28,6 +28,8 @@ export const gameRunning = (tb) => Boolean(tb?.phase && tb.phase !== 'game_over'
  */
 export function issuesOf(a, st, running) {
   const out = [];
+  // Bot sengaja dihentikan dari dashboard: bukan masalah.
+  if (st.idle && a.state === 'berhenti') return out;
   if (a.state === 'memulai') out.push(['warn', 'browser memulai']);
   else if (a.state !== 'online') out.push(['bad', a.state === 'berhenti' ? 'berhenti' : `browser ${a.state}`]);
   const feed = st.feed ?? [];
