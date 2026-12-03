@@ -504,7 +504,9 @@ function Standings({ tb }) {
 }
 
 function Events({ tb }) {
-  if (!tb.events?.length) return <p className="text-sm text-muted-foreground">State game tidak memuat log kejadian.</p>;
+  if (!tb.events?.length) {
+    return <p className="text-sm text-muted-foreground">Belum ada kejadian sejak bot memantau meja ini.</p>;
+  }
   return (
     <ol className="flex max-h-[320px] flex-col gap-1.5 overflow-auto text-sm">
       {[...tb.events].reverse().map((e, i) => (

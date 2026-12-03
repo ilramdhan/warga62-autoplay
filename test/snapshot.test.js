@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildView } from '../src/core/state/view.js';
-import { buildTable } from '../src/core/state/snapshot.js';
+import { buildTable, diffEvents } from '../src/core/state/snapshot.js';
 import { sanitizeGame } from '../src/core/state/reader.js';
 import { authorized, resolveControl, startDashboard, TOKEN_HEADER } from '../src/runner/dashboard.js';
 
@@ -171,4 +171,48 @@ test('buildTable: aset, provinsi, biaya, room, lobby, pemain asing, peringkat ak
   assert.deepEqual(t.foreign, ['ilramdhan.dev']);
   assert.equal(t.standings[0].name, 'JULE');
   assert.doesNotMatch(JSON.stringify(t), /seed|rng/i);
+});
+
+test('buildTable: selama game, afk/auto/terputus & setelan room diambil dari props lobby', () => {
+  const g = { ...game(), phase: 'pre_roll', settings: { map: 'pulau' } };
+  const lobby = {
+    status: 'playing',
+    settings: { tempo: 'cepat', visibility: 'private', maxPlayers: 8 },
+    players: [
+      { id: 'a', name: 'JULE', connected: true, afk: true },
+      { id: 'b', name: 'X', connected: false, auto: true },
+    ],
+  };
+  const t = buildTable(g, buildView(g, 'a'), { lobby });
+  const by = Object.fromEntries(t.players.map((p) => [p.id, p]));
+  assert.equal(by.a.afk, true);
+  assert.equal(by.b.auto, true);
+  assert.equal(by.b.connected, false);
+  assert.equal(t.tempo, 'cepat');
+  assert.equal(t.room.visibility, 'private');
+  assert.equal(t.room.maxPlayers, 8);
+  assert.equal(t.lobby, null);
+});
+
+test('diffEvents: kejadian dari selisih snapshot', () => {
+  const pl = (o) => ({ id: 'a', name: 'JULE', bankrupt: false, inJail: false, passStart: 0, salary: 800_000, ...o });
+  const prev = { round: 1, players: [pl({}), pl({ id: 'b', name: 'X' })], tiles: [[1, 'b', 0, false]], loans: [] };
+  const next = {
+    round: 2,
+    players: [pl({ passStart: 1, inJail: true }), pl({ id: 'b', name: 'X', bankrupt: true })],
+    tiles: [
+      [1, 'a', 0, false],
+      [2, 'a', 1, false],
+    ],
+    loans: [{ borrower: 'b', lender: 'a', owed: 1_000_000 }],
+  };
+  const ev = diffEvents(prev, next);
+  assert.ok(ev.includes('Ronde 2 dimulai.'));
+  assert.ok(ev.includes('JULE lewat START (+Rp800 rb).'));
+  assert.ok(ev.includes('JULE masuk Lapas.'));
+  assert.ok(ev.includes('X bangkrut.'));
+  assert.ok(ev.some((e) => /mengambil alih Banda Aceh dari X/.test(e)));
+  assert.ok(ev.some((e) => /JULE membeli Lhokseumawe/.test(e)));
+  assert.ok(ev.some((e) => /X meminjam dari JULE/.test(e)));
+  assert.deepEqual(diffEvents(null, next), []);
 });

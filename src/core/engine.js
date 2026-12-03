@@ -11,7 +11,7 @@ import {
   playersOf,
 } from './state/reader.js';
 import { buildView } from './state/view.js';
-import { buildTable } from './state/snapshot.js';
+import { buildTable, diffEvents } from './state/snapshot.js';
 import { createPolicy } from './strategy/index.js';
 import { buildInsight } from './strategy/insight.js';
 import { handlers as allHandlers } from './handlers/index.js';
@@ -194,6 +194,9 @@ export function createEngine({ getConfig, emit, log, handlers = allHandlers, env
   let tableSig = null;
   /** Snapshot meja yang belum terkirim (ikut di status berikutnya, lalu dikosongkan). */
   let pendingTable = null;
+  /** Snapshot meja terakhir (pembanding kejadian) dan kejadian bergulir untuk dashboard. */
+  let lastTable = null;
+  let tableEvents = [];
   let status = {
     type: 'status',
     state: 'idle',
@@ -418,9 +421,20 @@ export function createEngine({ getConfig, emit, log, handlers = allHandlers, env
       if (view && t0 - tableAt >= TABLE_GAP_MS) {
         tableAt = t0;
         const table = buildTable(game, view, {
-          lobby: scopes.has('lobby') || game?.phase === 'game_over' ? safeLobby(ctx) : null,
+          lobby: path.startsWith('/room/') ? safeLobby(ctx) : null,
           accounts: known,
         });
+        if (table) {
+          // Game baru (ronde mundur / pemain lain) = mulai daftar kejadian dari nol.
+          const ids = (t) => t?.players?.map((p) => p.id).join() ?? '';
+          if (lastTable && (table.round < lastTable.round || ids(table) !== ids(lastTable))) {
+            lastTable = null;
+            tableEvents = [];
+          }
+          tableEvents = [...tableEvents, ...diffEvents(lastTable, table)].slice(-30);
+          lastTable = table;
+          if (!table.events.length) table.events = tableEvents;
+        }
         const sig = table ? JSON.stringify(table) : null;
         if (sig && sig !== tableSig) {
           tableSig = sig;
