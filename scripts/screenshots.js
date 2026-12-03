@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { startDashboard } from '../src/runner/dashboard.js';
+import { startDashboard, summarizeHistory } from '../src/runner/dashboard.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const EXT = path.join(ROOT, 'dist', 'extension');
@@ -133,6 +133,9 @@ const demo = {
 const NICKS = ['satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan'].map((n) => 'warga.' + n);
 const NOW = Date.now();
 const DASH_MODES = { 'warga.satu': 'arena' };
+/** Nick di game yang berbeda dari label profil (dashboard menampilkan nick + label + id pemain). */
+const GAME_NAME = { 'warga.satu': 'SATU.JUARA', 'warga.dua': 'Dua Host' };
+const gameName = (n) => GAME_NAME[n] ?? n;
 function dashDemo() {
   const T = (s) => new Date(NOW - s * 1000).toLocaleTimeString('id-ID', { hour12: false });
   const feed = [];
@@ -169,38 +172,41 @@ function dashDemo() {
     ['warga.empat', 2_100_000, 9_700_000, 4, 12],
     ['warga.tujuh', 4_800_000, 8_900_000, 3, 27],
     ['warga.enam', 1_300_000, 6_100_000, 1, 5],
-  ].map(([name, cash, netWorth, tiles, position], i) => ({
-    id: 'p' + i,
-    name,
+  ].map(([label, cash, netWorth, tiles, position], i) => ({
+    id: 'p' + (i + 1),
+    name: gameName(label),
     cash,
     netWorth,
-    debt: name === 'warga.dua' ? 1_500_000 : 0,
-    receivables: 0,
+    debt: label === 'warga.dua' ? 1_500_000 : 0,
+    receivables: label === 'warga.satu' ? 1_500_000 : 0,
     position,
-    inJail: name === 'warga.empat',
+    inJail: label === 'warga.empat',
     skipTurns: 0,
     bankrupt: false,
-    afk: false,
-    auto: false,
-    connected: name !== 'warga.enam',
-    keepCards: name === 'warga.tiga' ? ['Bebas Razia'] : [],
+    afk: label === 'warga.tujuh',
+    auto: label === 'warga.lima',
+    connected: label !== 'warga.enam',
+    keepCards: label === 'warga.tiga' ? ['Bebas Razia'] : [],
     tiles,
+    assetValue: netWorth - cash,
+    provinces: label === 'warga.satu' ? ['sulsel', 'dki'] : [],
+    salary: 1_000_000,
   }));
   const own = (ids, owner, lv = 0, m = false) => ids.map((i) => [i, owner, lv, m]);
   const tiles = [
-    ...own([29, 30, 31], 'p0', 3),
-    ...own([45, 46, 47], 'p0', 2),
-    ...own([37, 38, 39], 'p0', 1),
-    ...own([13, 14, 15], 'p1', 1),
-    ...own([1, 2, 3, 6], 'p1'),
-    ...own([25, 26], 'p2', 0, true),
-    ...own([27, 41, 42, 43], 'p2'),
-    ...own([18, 19, 21, 22], 'p3'),
-    ...own([9, 10, 11, 17], 'p4'),
-    ...own([5, 7, 33, 34], 'p5'),
-    ...own([49, 50], 'p6'),
-    ...own([51], 'p6', 0, true),
-    ...own([23], 'p7'),
+    ...own([29, 30, 31], 'p1', 3),
+    ...own([45, 46, 47], 'p1', 2),
+    ...own([37, 38, 39], 'p1', 1),
+    ...own([13, 14, 15], 'p2', 1),
+    ...own([1, 2, 3, 6], 'p2'),
+    ...own([25, 26], 'p3', 0, true),
+    ...own([27, 41, 42, 43], 'p3'),
+    ...own([18, 19, 21, 22], 'p4'),
+    ...own([9, 10, 11, 17], 'p5'),
+    ...own([5, 7, 33, 34], 'p6'),
+    ...own([49, 50], 'p7'),
+    ...own([51], 'p7', 0, true),
+    ...own([23], 'p8'),
   ].filter(([i]) => i < 48);
   const table = {
     round: 14,
@@ -213,18 +219,29 @@ function dashDemo() {
     feeMultiplier: 1,
     tempo: 'normal',
     phase: 'pre_roll',
-    currentPlayer: 'p0',
+    currentPlayer: 'p1',
     turnOrder: players.map((p) => p.id),
     dice: [4, 3],
     treasury: 12_600_000,
     pending: null,
     players,
     tiles,
-    loans: [],
+    loans: [{ borrower: 'p3', lender: 'p1', owed: 1_500_000, turnsLeft: 3, kind: 'player' }],
+    fees: { toll: 300_000, parking: 200_000, raidFine: 500_000, courtFine: 400_000, courtWin: 400_000, bail: 500_000 },
+    salaryThisTurn: 1_000_000,
+    room: { map: 'pulau', awards: true, startingCash: 10_000_000, maxPlayers: 8, visibility: 'private' },
+    foreign: [],
     events: [
-      'warga.lima membayar sewa Rp640 rb ke warga.satu',
-      'warga.tiga mengambil kartu Takdir',
-      'warga.empat masuk Lapas',
+      'Ronde 13 dimulai.',
+      'Dua Host meminjam dari SATU.JUARA (Rp1,5 jt).',
+      'warga.empat masuk Lapas.',
+      'warga.tujuh AFK.',
+      'warga.lima menyalakan Auto.',
+      'SATU.JUARA membangun Makassar jadi Perumahan Elit.',
+      'Ronde 14 dimulai.',
+      'SATU.JUARA lewat START (+Rp1 jt).',
+      'warga.tiga membeli Palembang.',
+      'warga.enam terputus.',
     ],
   };
   const accounts = NICKS.map((nick, i) => {
@@ -232,6 +249,7 @@ function dashDemo() {
     const broken = nick === 'warga.enam';
     return {
       nick,
+      name: gameName(nick),
       mode: arena ? 'arena' : 'grind',
       role: nick === 'warga.dua' ? 'host' : 'guest',
       state: broken ? 'restart' : 'online',
@@ -248,7 +266,25 @@ function dashDemo() {
             decisions: arena
               ? [{ label: 'Bangun 3 kota: Rp1,5 jt', reason: 'kas di atas cadangan, provinsi lengkap' }]
               : [{ label: 'Lewati beli', reason: 'mode grind: biarkan pemenang unggul' }],
-            insight: arena ? { me: { stance: 'agresif', stanceWhy: 'memimpin Rp9,3 jt', reserve: 2_400_000 } } : null,
+            insight: arena
+              ? {
+                  round: 14,
+                  mode: 'arena',
+                  me: {
+                    name: gameName(nick),
+                    stance: 'agresif',
+                    stanceWhy: 'memimpin Rp9,3 jt, kas di atas cadangan',
+                    reserve: 2_400_000,
+                    cash: 18_400_000,
+                    netWorth: 31_900_000,
+                  },
+                  notes: ['Sisa 6 ronde.', 'warga.empat sedang di Lapas.'],
+                  strategy: [
+                    'Lengkapi provinsi sebelum membangun di tempat lain.',
+                    'Jaga kas minimal sebesar cadangan 1 ronde sewa.',
+                  ],
+                }
+              : null,
             lastAction: { msg: arena ? 'Kocok (perfect) dilepas di 88%' : 'Menunggu giliran' },
           },
     };
@@ -274,17 +310,35 @@ function dashDemo() {
       autoByAchievement: false,
     },
     timing: { minStartPlayers: 8 },
+    nicks: Object.fromEntries(NICKS.map((n) => [n, gameName(n)])),
   };
   const state = {
     now: NOW,
     startedAt: NOW - (3 * 3600 + 42 * 60) * 1000,
+    idle: false,
+    roster: NICKS,
     stopPending: false,
     applyPending: false,
     accounts,
     table: { ts: NOW - 2000, data: table },
     feed,
   };
-  return { state, raw };
+  // Riwayat sintetis: 3 hari, satu game tiap ±25 menit, pemenang bergiliran (deterministik).
+  const rows = [];
+  for (let g = 0; g < 36; g++) {
+    const ts = NOW - (36 - g) * 25 * 60 * 1000 - Math.floor(g / 12) * 10 * 3600 * 1000;
+    const order = NICKS.map((n, i) => [n, (i * 7 + g * 3) % 8]).sort((a, b) => a[1] - b[1]);
+    const ranking = order.map(([n]) => 'id-' + n);
+    const standings = order.map(([n], i) => ({ id: 'id-' + n, name: n, netWorth: 30_000_000 - i * 3_000_000 }));
+    for (const n of NICKS) rows.push({ nick: n, ts, type: 'game_over', round: 20, ranking, standings });
+  }
+  NICKS.forEach((n, i) => {
+    rows.push({ nick: n, ts: NOW - 3 * 24 * 3600 * 1000, type: 'level', level: 28 + i });
+    rows.push({ nick: n, ts: NOW - 3600 * 1000, type: 'level', level: 30 + i });
+  });
+  rows.sort((a, b) => a.ts - b.ts);
+  const history = { ...summarizeHistory(rows, NOW), loading: false };
+  return { state, raw, history };
 }
 
 /** Terminal `npm run runner -- run --dashboard` (contoh sintetis), dirender sebagai HTML. */
@@ -441,7 +495,7 @@ async function newPage(width, height) {
 
 try {
   if (want('dashboard')) {
-    const { state, raw } = dashDemo();
+    const { state, raw, history } = dashDemo();
     // Screenshot game palsu per akun (JPEG sintetis, bukan layar game asli).
     const sp = await newPage(640, 450);
     const shots = {};
@@ -463,6 +517,7 @@ try {
       onControl: () => {},
       getConfig: () => cfg,
       saveConfig: (patch) => ((cfg = { ...cfg, ...patch }), { errors: [] }),
+      getHistory: () => history,
     });
     await new Promise((r) => (dash.server.listening ? r() : dash.server.once('listening', r)));
     const url = `http://127.0.0.1:${dash.server.address().port}/`;
@@ -484,12 +539,24 @@ try {
         await page.waitForTimeout(900);
         await page.screenshot({ path: out(`${name}${sfx}.png`), fullPage: name === 'dashboard' });
         if (name === 'dashboard') {
+          // Meja: peluang juara, AFK/Auto/putus, id pemain, kejadian dari selisih snapshot.
+          await page.goto(url + '#meja');
+          await page.waitForTimeout(900);
+          await page.screenshot({ path: out(`dashboard-meja${sfx}.png`), fullPage: true });
           await page.goto(url + '#pengaturan');
           await page.waitForTimeout(900);
           // Bar Simpan sticky: perbesar viewport ke tinggi halaman supaya bar ada di bawah, bukan di tengah.
           const full = await page.evaluate(() => document.documentElement.scrollHeight);
           await page.setViewportSize({ width: w, height: full });
           await page.screenshot({ path: out(`dashboard-pengaturan${sfx}.png`) });
+          // Preset "1 bot jadi tamu": 1 jendela bot, host dimainkan manual.
+          await page.setViewportSize({ width: w, height: h });
+          await page.getByRole('button', { name: '1 bot jadi tamu' }).click();
+          await page.waitForTimeout(300);
+          await page
+            .locator('form')
+            .first()
+            .screenshot({ path: out(`dashboard-preset${sfx}.png`) });
         }
         await ctx.close();
       }

@@ -144,6 +144,10 @@ test('winChances: total 1, pemimpin terbesar, makin tajam di ronde akhir, bangkr
   assert.equal(early[0].id, 'a');
   assert.ok(late[0].chance > early[0].chance);
   assert.equal(early.length, 2);
+  // Tidak boleh langsung 100%/0% selama game masih berjalan.
+  assert.ok(late[0].chance > 0.6 && late[0].chance < 0.95);
+  const mid = winChances({ players, maxRounds: 20, roundsLeft: 6, gameMode: 'ronde', treasury: 0 });
+  assert.ok(mid[1].chance > 0.05);
   const neg = winChances({ players, maxRounds: 20, roundsLeft: 1, gameMode: 'ronde', treasury: 30_000_000 });
   assert.equal(neg[0].id, 'state');
   assert.equal(winChances({ players, phase: 'game_over' })[0].chance, 1);
