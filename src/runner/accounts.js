@@ -140,7 +140,7 @@ export const HOT_FIELDS = ['achieveTarget', 'beatNegaraAccount', 'beatNegaraChan
  * @param {object} raw runner.config saat ini
  * @param {{ room?: object, modes?: Record<string, string>, hostName?: string, winnerName?: string,
  *   timing?: { minStartPlayers?: number }, roster?: string[], achieveTarget?: string,
- *   beatNegaraAccount?: string, beatNegaraChance?: number }} patch
+ *   beatNegaraAccount?: string, beatNegaraChance?: number, headless?: boolean }} patch
  * @returns {{ config?: object, errors: string[] }}
  */
 export function editConfig(raw, patch) {
@@ -178,6 +178,7 @@ export function editConfig(raw, patch) {
   if (roster !== undefined && !(Array.isArray(roster) && roster.every((a) => accounts.includes(a)))) {
     errors.push('Daftar akun yang ikut main tidak valid.');
   }
+  if (patch.headless !== undefined && typeof patch.headless !== 'boolean') errors.push('headless harus true/false.');
   const min = patch.timing?.minStartPlayers;
   if (min !== undefined && !(Number.isInteger(min) && min >= 2 && min <= 8)) {
     errors.push('Minimal pemain untuk mulai harus 2 sampai 8.');
@@ -194,6 +195,7 @@ export function editConfig(raw, patch) {
     smartAccounts: accounts.filter((a) => modes[a] === 'arena' && mode !== 'arena'),
     accountModes: Object.fromEntries(accounts.map((a) => [a, modes[a]])),
     ...(roster !== undefined ? { roster: accounts.filter((a) => roster.includes(a)) } : {}),
+    ...(typeof patch.headless === 'boolean' ? { headless: patch.headless } : {}),
     room,
     timing: { ...raw.timing, ...(min !== undefined ? { minStartPlayers: min } : {}) },
   };
