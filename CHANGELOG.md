@@ -4,6 +4,13 @@ Semua perubahan penting pada proyek ini dicatat di berkas ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
+## [2.11.1](https://github.com/ilramdhan/warga62-autoplay/compare/v2.11.0...v2.11.1) (2026-12-03)
+
+
+### Bug Fixes
+
+* **dashboard:** isi AFK/Auto/terputus, tempo, akses, gaji, dan kejadian game di Meja ([#56](https://github.com/ilramdhan/warga62-autoplay/issues/56)) ([3b4ef98](https://github.com/ilramdhan/warga62-autoplay/commit/3b4ef982eb95711ef210c633bb4a908d1f41bb43))
+
 ## [2.11.0](https://github.com/ilramdhan/warga62-autoplay/compare/v2.10.2...v2.11.0) (2026-12-03)
 
 
