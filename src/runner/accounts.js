@@ -185,6 +185,13 @@ export function editConfig(raw, patch) {
   }
   if (errors.length) return { errors };
 
+  // Akun "Kejar kalahkan Negara" yang tidak lagi Arena: fitur itu dimatikan (bukan menolak Simpan).
+  const bnNow = hot.beatNegaraAccount ?? raw.beatNegaraAccount;
+  let bnOff = false;
+  if (bnNow && isObj(patch.modes) && modes[bnNow] && modes[bnNow] !== 'arena') {
+    hot.beatNegaraAccount = '';
+    bnOff = true;
+  }
   const count = (m) => accounts.filter((a) => modes[a] === m).length;
   const mode = MODES.reduce((best, m) => (count(m) > count(best) ? m : best));
   const config = {
@@ -205,7 +212,8 @@ export function editConfig(raw, patch) {
   } catch (e) {
     return { errors: e.message.split('\n') };
   }
-  return { config, errors: [] };
+  const notes = bnOff ? [`Kejar kalahkan Negara dimatikan: ${bnNow} bukan Arena lagi.`] : [];
+  return { config, errors: [], notes };
 }
 
 function accountModesOrEmpty(raw) {
