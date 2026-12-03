@@ -86,9 +86,10 @@ export function planRun(raw) {
   const accounts = Array.isArray(raw.roster) ? raw.roster : all;
   const outside = accounts.filter((a) => !all.includes(a));
   if (outside.length) throw new Error(`config.roster berisi akun di luar accounts: ${outside.join(', ')}.`);
-  if (accounts.length < 2 || accounts.length > 8) throw new Error('Akun yang ikut main harus 2 sampai 8.');
-  if (!raw.hostName || !accounts.includes(raw.hostName)) {
-    throw new Error('Host harus salah satu akun yang ikut main.');
+  if (accounts.length < 1 || accounts.length > 8) throw new Error('Akun yang ikut main harus 1 sampai 8.');
+  // Host boleh akun yang dimainkan manual (tidak dicentang ikut main): bot lalu hanya jadi guest.
+  if (!raw.hostName || !all.includes(raw.hostName)) {
+    throw new Error('Host harus salah satu akun milikmu.');
   }
   const base = normalizeConfig({ ...raw, myName: raw.hostName });
   // `accounts` = roster (akun yang dijalankan). `knownAccounts` (opsional) = akun milikmu lain yang boleh ada di room.

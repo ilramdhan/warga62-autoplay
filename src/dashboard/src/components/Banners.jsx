@@ -5,7 +5,7 @@ import { sendControl } from '@/components/bits';
 import { Alert, AlertAction, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { ago, hhmm } from '@/lib/api';
-import { worst } from '@/lib/derive';
+import { visibleName, worst } from '@/lib/derive';
 import { useRunner } from '@/lib/store';
 
 export default function Banners({ all = false }) {
@@ -47,7 +47,7 @@ export default function Banners({ all = false }) {
               <span key={a.nick}>
                 {i ? ', ' : ''}
                 <a className="font-medium text-foreground underline" href={`#akun/${encodeURIComponent(a.nick)}`}>
-                  {a.nick}
+                  {a.name ? visibleName(a.name, a.nick) : a.nick}
                 </a>{' '}
                 ({issues.get(a.nick)[0][1]})
               </span>

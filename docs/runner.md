@@ -2,6 +2,8 @@
 
 Runner membuka satu browser Chromium terpisah untuk tiap akun (profil sendiri-sendiri) dan menjalankan bot yang sama dengan extension. Cocok untuk menjalankan 2 sampai 8 akun sekaligus tanpa jendela terbuka.
 
+**Main bareng manual:** runner juga bisa menjalankan 1 akun saja. Centang hanya akun bot di "Ikut main", pilih akun yang kamu mainkan manual sebagai Host, lalu undang akun bot dari browser/HP-mu. Akun manual lain cukup ada di daftar akun milikmu supaya lolos pengaman. Dashboard tetap menganalisa semua pemain di meja. Bot juga boleh jadi host sendirian (hanya 1 akun dicentang): bot membuat room tanpa mengundang siapa pun, kamu bergabung manual dengan kode room, dan bot menekan Mulai main setelah `minStartPlayers` pemain hadir. Tambahkan `--headful` untuk melihat jendela game bot secara langsung.
+
 > **Gunakan dengan bijak.** Hanya untuk akun milikmu sendiri di room **Privat** atau **Teman**.
 
 ## 1. Persiapan (sekali saja)

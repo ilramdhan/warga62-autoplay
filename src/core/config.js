@@ -375,11 +375,10 @@ export function validateConfigDetailed(cfg) {
     );
   }
   const minStart = c.timing?.minStartPlayers;
-  if (c.role === 'host' && Number.isFinite(minStart) && minStart > roster.length) {
-    add(
-      'timing.minStartPlayers',
-      `Minimal pemain untuk mulai (${minStart}) melebihi Akun yang ikut main (${roster.length}).`,
-    );
+  // Pemain manual (akun milikmu yang tidak dijalankan bot) ikut dihitung, jadi batasnya kursi room.
+  const seats = Number.isFinite(room.maxPlayers) ? room.maxPlayers : MAX_ROSTER;
+  if (c.role === 'host' && Number.isFinite(minStart) && minStart > seats) {
+    add('timing.minStartPlayers', `Minimal pemain untuk mulai (${minStart}) melebihi Maks. pemain room (${seats}).`);
   }
   return errors;
 }

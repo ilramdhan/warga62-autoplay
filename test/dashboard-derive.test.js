@@ -11,6 +11,7 @@ import {
   pushTrajectory,
   rolesOf,
   visibleName,
+  winChances,
   worst,
 } from '../src/dashboard/src/lib/derive.js';
 import { staticFile } from '../src/runner/dashboard.js';
@@ -129,4 +130,21 @@ test('dashboard: file statis hanya dari folder build, tipe dikenal, tanpa keluar
   assert.equal(staticFile(base, '/assets/%2e%2e/%2e%2e/x.js'), null);
   assert.equal(staticFile(base, '/assets/missing.js'), null);
   assert.equal(staticFile(base, '/assets/%E0%A4%A'), null, 'URI rusak');
+});
+
+test('winChances: total 1, pemimpin terbesar, makin tajam di ronde akhir, bangkrut 0', () => {
+  const players = [
+    { id: 'a', name: 'A', netWorth: 9_000_000 },
+    { id: 'b', name: 'B', netWorth: 5_000_000 },
+    { id: 'c', name: 'C', netWorth: 0, bankrupt: true },
+  ];
+  const early = winChances({ players, maxRounds: 20, roundsLeft: 19, gameMode: 'ronde', treasury: 0 });
+  const late = winChances({ players, maxRounds: 20, roundsLeft: 1, gameMode: 'ronde', treasury: 0 });
+  assert.ok(Math.abs(early.reduce((s, r) => s + r.chance, 0) - 1) < 1e-9);
+  assert.equal(early[0].id, 'a');
+  assert.ok(late[0].chance > early[0].chance);
+  assert.equal(early.length, 2);
+  const neg = winChances({ players, maxRounds: 20, roundsLeft: 1, gameMode: 'ronde', treasury: 30_000_000 });
+  assert.equal(neg[0].id, 'state');
+  assert.equal(winChances({ players, phase: 'game_over' })[0].chance, 1);
 });

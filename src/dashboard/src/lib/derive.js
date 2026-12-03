@@ -172,3 +172,29 @@ export function pushTrajectory(prev, tb) {
   if (last && tb.round < last.round) return { key: gameKey, points: [point] };
   return { key: gameKey, points: [...base.points, point] };
 }
+
+/**
+ * Perkiraan peluang juara per pemain (0..1) dari data yang terlihat semua pemain: porsi kekayaan bersih,
+ * makin tajam saat sisa ronde menipis. Mode Ronde: Kas Negara ikut diperingkat sebagai pesaing ('state').
+ * ponytail: heuristik softmax, bukan simulasi; upgrade ke Monte Carlo sisa game bila perlu lebih akurat.
+ * @param {object|null} tb snapshot meja
+ * @returns {Array<{id: string, name: string, chance: number}>} urut peluang terbesar
+ */
+export function winChances(tb) {
+  const alive = (tb?.players ?? []).filter((p) => !p.bankrupt);
+  const rows = alive.map((p) => ({ id: p.id, name: p.name, worth: Math.max(0, p.netWorth ?? 0) }));
+  if (tb?.gameMode === 'ronde' && tb.treasury > 0) rows.push({ id: 'state', name: 'Negara', worth: tb.treasury });
+  if (!rows.length) return [];
+  if (tb?.phase === 'game_over') {
+    const top = Math.max(...rows.map((r) => r.worth));
+    return rows.map((r) => ({ ...r, chance: r.worth === top ? 1 : 0 })).sort((a, b) => b.chance - a.chance);
+  }
+  // Ketajaman: awal game (banyak ronde tersisa) mendekati merata, ronde akhir mendekati "pemimpin menang".
+  const total = tb?.maxRounds > 0 ? tb.maxRounds : 20;
+  const left = Number.isFinite(tb?.roundsLeft) ? Math.max(0, tb.roundsLeft) : total;
+  const sharp = 2 + 10 * (1 - Math.min(1, left / total));
+  const mean = rows.reduce((s, r) => s + r.worth, 0) / rows.length || 1;
+  const w = rows.map((r) => Math.exp((sharp * (r.worth - mean)) / mean));
+  const sum = w.reduce((s, x) => s + x, 0);
+  return rows.map((r, i) => ({ id: r.id, name: r.name, chance: w[i] / sum })).sort((a, b) => b.chance - a.chance);
+}

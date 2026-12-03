@@ -11,8 +11,8 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { ago, rp } from '@/lib/api';
-import { rankNow } from '@/lib/derive';
+import { ago, pct, rp } from '@/lib/api';
+import { rankNow, winChances } from '@/lib/derive';
 import { useRunner } from '@/lib/store';
 
 const MODE = { survival: 'Survival', ronde: 'Ronde' };
@@ -144,6 +144,9 @@ function Players({ tb }) {
   const sorted = rankNow(tb.players);
   const top = sorted[0]?.netWorth ?? 0;
   const provName = (k) => PROVINCES[k]?.name ?? k;
+  const chances = winChances(tb);
+  const chanceOf = (id) => chances.find((c) => c.id === id)?.chance;
+  const negara = chanceOf('state');
   return (
     <Table>
       <TableHeader>
@@ -151,6 +154,9 @@ function Players({ tb }) {
           <TableHead className="w-8 pl-4">#</TableHead>
           <TableHead>Pemain</TableHead>
           <TableHead className="text-right">Kekayaan</TableHead>
+          <TableHead className="text-right" title="Perkiraan dari kekayaan bersih & sisa ronde, bukan prediksi pasti">
+            Peluang juara
+          </TableHead>
           <TableHead className="text-right">Kas</TableHead>
           <TableHead className="hidden text-right md:table-cell">Aset</TableHead>
           <TableHead className="hidden text-right lg:table-cell">Utang</TableHead>
@@ -182,6 +188,9 @@ function Players({ tb }) {
                   <span className="flex items-center gap-2 font-medium">
                     <Swatch color={colorOf(p.name)} />
                     <span className="truncate">{p.name}</span>
+                    <span className="text-xs font-normal text-muted-foreground">
+                      {[acc && acc.nick !== p.name ? acc.nick : null, p.id].filter(Boolean).join(' · ')}
+                    </span>
                   </span>
                   {tags.length ? (
                     <span className="flex flex-wrap gap-1">
@@ -202,6 +211,9 @@ function Players({ tb }) {
                   </div>
                 ) : null}
               </TableCell>
+              <TableCell className="text-right num">
+                <ChanceCell value={p.bankrupt ? 0 : chanceOf(p.id)} />
+              </TableCell>
               <TableCell className="text-right num">{rp(p.cash)}</TableCell>
               <TableCell className="hidden text-right md:table-cell">
                 <div className="num">{rp(p.assetValue)}</div>
@@ -221,8 +233,30 @@ function Players({ tb }) {
             </TableRow>
           );
         })}
+        {negara != null ? (
+          <TableRow className="text-muted-foreground">
+            <TableCell className="pl-4">–</TableCell>
+            <TableCell>Negara (Kas Negara)</TableCell>
+            <TableCell className="text-right num">{rp(tb.treasury)}</TableCell>
+            <TableCell className="text-right num">
+              <ChanceCell value={negara} />
+            </TableCell>
+            <TableCell colSpan={7} />
+          </TableRow>
+        ) : null}
       </TableBody>
     </Table>
+  );
+}
+
+/** Peluang juara + peluang kalah (100% − peluang) dalam satu sel. */
+function ChanceCell({ value }) {
+  if (value == null) return '–';
+  return (
+    <>
+      <div className="font-medium">{pct(value)}</div>
+      <div className="text-xs text-muted-foreground">kalah {pct(1 - value)}</div>
+    </>
   );
 }
 

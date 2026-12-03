@@ -19,7 +19,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { control } from '@/lib/api';
-import { MODE_LABEL } from '@/lib/derive';
+import { MODE_LABEL, sameName, visibleName } from '@/lib/derive';
 import { useRunner } from '@/lib/store';
 
 export function StatusDot({ level, label, className = '' }) {
@@ -44,12 +44,18 @@ export function Swatch({ color, className = '' }) {
   );
 }
 
+/** Nama akun/pemain: nick di game (utama) + label profil & id pemain di meja sebagai keterangan. */
 export function Who({ name, sub, className = '' }) {
-  const { colorOf } = useRunner();
+  const { colorOf, accountOf, tb } = useRunner();
+  const acc = accountOf(name);
+  const nick = acc?.name ? visibleName(acc.name, acc.nick) : name;
+  const pid = tb?.players?.find((p) => sameName(p.name, acc?.name ?? name))?.id;
+  const label = [acc && nick !== acc.nick ? acc.nick : null, pid].filter(Boolean).join(' · ');
   return (
     <span className={`inline-flex min-w-0 items-center gap-2 ${className}`}>
       <Swatch color={colorOf(name)} />
-      <span className="truncate">{name}</span>
+      <span className="truncate">{nick}</span>
+      {label ? <span className="truncate text-xs text-muted-foreground">{label}</span> : null}
       {sub ? <span className="truncate text-muted-foreground">{sub}</span> : null}
     </span>
   );

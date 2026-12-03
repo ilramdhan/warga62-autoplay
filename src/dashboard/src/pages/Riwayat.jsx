@@ -13,7 +13,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { dec, duration, hhmm, pct, shortDay } from '@/lib/api';
-import { avgRank, etaNext, historyCsv, winRate } from '@/lib/derive';
+import { avgRank, etaNext, historyCsv, visibleName, winRate } from '@/lib/derive';
 import { useRunner } from '@/lib/store';
 
 function Totals() {
@@ -229,7 +229,7 @@ function LogViewer() {
                 <SelectItem value="all">Semua akun</SelectItem>
                 {accounts.map((a) => (
                   <SelectItem key={a.nick} value={a.nick}>
-                    {a.nick}
+                    {a.name ? `${visibleName(a.name, a.nick)} (${a.nick})` : a.nick}
                   </SelectItem>
                 ))}
               </SelectGroup>

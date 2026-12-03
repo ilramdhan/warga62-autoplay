@@ -195,7 +195,8 @@ export default function Pengaturan() {
           <CardTitle>Akun</CardTitle>
           <CardDescription>
             Centang akun yang ikut main. Nick dibaca otomatis dari game. Akun yang tidak dicentang tetap dianggap akun
-            sendiri oleh pengaman. Ganti host = semua akun di-restart.
+            sendiri oleh pengaman. Host boleh akun yang kamu mainkan manual (tidak dicentang): bot menunggu undangannya.
+            Ganti host = semua akun di-restart.
           </CardDescription>
         </CardHeader>
         <RadioGroup value={f.hostName} onValueChange={(v) => set({ hostName: v })} aria-label="Host" asChild>

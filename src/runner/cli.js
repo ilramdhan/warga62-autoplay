@@ -717,13 +717,16 @@ async function cmdRun(args) {
   const pw = await loadPlaywright();
 
   // Guest dulu, host terakhir (jeda 2 detik).
-  const ordered = [...accounts.filter((a) => a !== raw.hostName), raw.hostName];
+  const ordered = [...accounts.filter((a) => a !== raw.hostName), ...accounts.filter((a) => a === raw.hostName)];
   console.log(
     `Menjalankan ${ordered.length} akun (${headless ? 'headless' : 'headful'}). Tekan Ctrl+C untuk berhenti.\nRekaman sesi: ${logFile}`,
   );
   for (const acc of accounts) {
     const nick = nicks.has(acc) ? ` (nick ${JSON.stringify(nicks.get(acc))})` : ' (nick belum terbaca)';
     console.log(`  ${paint(accounts.indexOf(acc), acc)}${nick}: ${modes[acc]}${acc === raw.hostName ? ', host' : ''}`);
+  }
+  if (!accounts.includes(raw.hostName)) {
+    console.log(`  Host ${raw.hostName} dimainkan manual; bot menunggu undangannya.`);
   }
   if (args.dashboard) {
     startDashboard({
