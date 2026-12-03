@@ -86,3 +86,10 @@ test('versusNegara: nama Negara homoglyph, fallback Kas Negara', () => {
   ]);
   assert.deepEqual(stats.JULE, { games: 2, judged: 2, above: 1, active: { games: 1, judged: 1, above: 1 } });
 });
+
+test('planGame: maxPlayers rencana achieve tidak lebih kecil dari room.maxPlayers (roster campur mode)', () => {
+  const roster = ['A', 'B', 'C', 'D', 'E', 'F'];
+  const cfg = { roster, accounts: roster, achieveTarget: 'A', mode: 'achieve', room: { maxPlayers: 8 } };
+  const modes = { C: 'arena', D: 'arena', E: 'arena', F: 'arena' };
+  assert.equal(planGame({ cfg, modes, gameIndex: 0 }).achievePlan.room.maxPlayers, 8);
+});
