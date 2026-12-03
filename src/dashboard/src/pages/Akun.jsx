@@ -11,7 +11,7 @@ import { Progress } from '@/components/ui/progress';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ago, dec, rp } from '@/lib/api';
-import { rankNow, rolesOf, statusOf, visibleName } from '@/lib/derive';
+import { rankNow, rolesOf, statusOf } from '@/lib/derive';
 import { useRunner } from '@/lib/store';
 
 const STAT_LABEL = [
@@ -333,13 +333,11 @@ function Detail({ a }) {
   const p = profiles?.accounts?.find((x) => x.nick === a.nick) ?? null;
   const list = issues.get(a.nick) ?? [];
   const roles = rolesOf(a, profiles?.config);
-  const shown = visibleName(a.name, a.nick);
   return (
     <Card id={`akun-${a.nick}`}>
       <CardHeader className="border-b">
         <CardTitle className="flex flex-wrap items-center gap-2 text-base">
           <Who name={a.nick} />
-          {shown !== a.nick ? <span className="text-sm font-normal text-muted-foreground">nick {shown}</span> : null}
           <ModeBadge mode={a.mode} />
           <RoleBadges roles={roles} />
         </CardTitle>

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { accountModes, editConfig, planRun } from '../src/runner/accounts.js';
+import { accountConfig, accountModes, editConfig, planRun } from '../src/runner/accounts.js';
 
 const raw = { accounts: ['a', 'b', 'c'], winnerName: 'b' };
 
@@ -94,8 +94,11 @@ test('roster: hanya akun dicentang yang dijalankan, sisanya tetap dikenal (penga
   const run = planRun(config);
   assert.deepEqual(run.accounts, ['a', 'b']);
   assert.deepEqual(run.shared.accounts, ['a', 'b', 'c']);
-  assert.match(editConfig(cfg, form({ roster: ['a'] })).errors.join(), /2 sampai 8/);
-  assert.match(editConfig(cfg, form({ roster: ['b', 'c'] })).errors.join(), /Host harus/);
+  assert.match(editConfig(cfg, form({ roster: ['a'] })).errors.join(), /minimal 2/);
+  // Host dimainkan manual (tidak ikut main): bot lain jadi guest.
+  const manual = editConfig(cfg, form({ roster: ['b'] }));
+  assert.deepEqual(manual.errors, []);
+  assert.equal(accountConfig(planRun(manual.config).shared, 'b', 'grind').role, 'guest');
   assert.match(editConfig(cfg, form({ roster: ['a', 'x'] })).errors.join(), /tidak valid/);
   assert.throws(() => planRun({ ...cfg, roster: ['a', 'x'] }), /di luar accounts: x/);
 });
