@@ -1,15 +1,25 @@
 /**
  * Helper bersama untuk handler. Fungsi murni (tanpa DOM) diekspor agar bisa diuji.
  */
-import { TILES } from '../data/board.js';
+import { PROVINCES, TILES } from '../data/board.js';
 import { KEEP_CARDS } from '../data/cards.js';
 import { norm } from '../dom/query.js';
 import { playersOf } from '../state/reader.js';
 
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-const TILE_PATTERNS = TILES.map((t, i) => ({ i, kind: t.kind, name: norm(t.name) }))
-  .map((e) => ({ ...e, re: new RegExp(`(^|[^a-z0-9])${esc(e.name)}($|[^a-z0-9])`) }))
+// Game menempelkan nama provinsi tanpa spasi di tombol/label kota ("banda acehaceh · tanah kavling"), jadi
+// nama provinsi tepat setelah nama kota juga dianggap batas kata.
+const TILE_PATTERNS = TILES.map((t, i) => ({
+  i,
+  kind: t.kind,
+  name: norm(t.name),
+  prov: t.province ? norm(PROVINCES[t.province]?.name ?? '') : '',
+}))
+  .map((e) => ({
+    ...e,
+    re: new RegExp(`(^|[^a-z0-9])${esc(e.name)}($|[^a-z0-9]${e.prov ? `|${esc(e.prov)}` : ''})`),
+  }))
   .sort((a, b) => b.name.length - a.name.length);
 
 /**

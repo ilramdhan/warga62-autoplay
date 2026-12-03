@@ -287,3 +287,41 @@ test('Orang Dalam di Pengadilan hanya dipakai kalau putusan diketahui & buruk', 
   assert.equal(p.useKeepCard(v, { cardId: 'orang-dalam', situation: { kind: 'court', verdict: 'sita aset' } }), true);
   assert.equal(p.useKeepCard(v, { cardId: 'orang-dalam', situation: { kind: 'court', verdict: 'menang' } }), false);
 });
+
+test('smart: beli target pencapaian (wantProvinces) tetap menyisakan kas minimal', () => {
+  const cfg = { ...ARENA, policyFlags: { wantProvinces: ['aceh'] } };
+  const game = (cash) => ({
+    round: 4,
+    settings: { difficulty: 'hard' },
+    players: {
+      me: { id: 'me', name: 'A', cash, position: 1 },
+      op: { id: 'op', name: 'B', cash: 5e6, position: 30 },
+    },
+    properties: { 33: { owner: 'op', level: 2 }, 34: { owner: 'op', level: 2 }, 35: { owner: 'op', level: 2 } },
+  });
+  const p = createPolicy(cfg);
+  assert.equal(p.shouldBuy(buildView(game(5e6), 'me', cfg), { tile: 1, price: 500_000 }), true);
+  assert.match(p.lastReason, /target provinsi/);
+  assert.equal(p.shouldBuy(buildView(game(550_000), 'me', cfg), { tile: 1, price: 500_000 }), false);
+  assert.match(p.lastReason, /lewati target/);
+});
+
+test('smart beatNegara: kartu pilihan bayar ke Negara dihitung 2×, awal game tidak bayar jaminan', () => {
+  const NEG = { ...ARENA, policyFlags: { beatNegara: true } };
+  const g = {
+    round: 2,
+    settings: { difficulty: 'medium' },
+    players: {
+      me: { id: 'me', name: 'A', cash: 6e6, position: 20 },
+      op: { id: 'op', name: 'B', cash: 5e6, position: 30 },
+    },
+    properties: { 1: { owner: 'me' } },
+  };
+  const opts = ['bayar rp150 rb', 'urus sesuai prosedur (lewati 1 giliran)'];
+  assert.equal(createPolicy(ARENA).chooseOption(buildView(g, 'me', ARENA), { options: opts }), 0);
+  assert.equal(createPolicy(NEG).chooseOption(buildView(g, 'me', NEG), { options: opts }), 1);
+  // Lapas giliran pertama, awal game (banyak kota kosong): normal bayar, beatNegara bertahan.
+  const jail = { ...g, players: { ...g.players, me: { ...g.players.me, position: 12, inJail: true, jailTurns: 1 } } };
+  assert.deepEqual(createPolicy(ARENA).preRoll(buildView(jail, 'me', ARENA)), [{ type: 'payBail' }]);
+  assert.deepEqual(createPolicy({ ...ARENA, beatNegara: true }).preRoll(buildView(jail, 'me', NEG)), []);
+});

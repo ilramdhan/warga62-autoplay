@@ -301,6 +301,33 @@ hasil nyata 2/9 (sampel kecil; selain itu perilaku game asli bisa berbeda dari p
 - `room.autoByAchievement: true` menimpa tingkat/modal/mode sesuai target pencapaian (mis. Krismon + 15 jt, Ronde 10) dan bisa menurunkan peluang smart ke 15–20%. Untuk meja ini biarkan `false` (bawaan) dan nyalakan sementara
   hanya saat mengejar pencapaian tertentu. Akun normal mengabaikan flag pencapaian; hanya akun smart yang terpengaruh.
 
+### Log nyata 2–3 Des 2026 (8 akun, Inflasi, 5 jt, Ronde 20)
+
+Arena 17,5% Juara 2 (n=291) vs normal 7,4% (n=284); bangkrut 8,6% vs 10,6%. Tetap **tidak ada satu pun bangunan
+dari bot**: label kota di game menempel dengan provinsi (`banda acehaceh`), sehingga `tileIndexFromText` gagal dan
+handler Bangun, Gali Lubang (gadai dipilih sembarang, alasan "tidak ada pilihan lain"), dan Pilih kota ("lewati")
+tidak pernah memakai policy. Diperbaiki di `handlers/util.js`. Beli `wantProvinces` kini juga butuh sisa kas ≥ 35%
+cadangan (beli target dengan sisa < Rp1 jt: bangkrut 19% vs 8%).
+
+**Tol, cadangan, ambil alih (data tanpa bangunan, n=575 hasil akun):** mendarat di Gerbang Tol 0,66% gerakan arena
+vs 0,81% normal; biaya per tol selalu Rp750 rb (Inflasi). Dari satu gerbang pilihan hanya gerbang lain (646 dari 649
+keputusan "tol ke …"; 1× kota yang diubah jadi tol), jadi `chooseToll` praktis tidak punya ruang keputusan dan tidak
+disetel. Gali Lubang ≤ 30 dtk setelah tol: arena 14/158, normal 10/152 (beda tak signifikan). Cadangan **tidak**
+dilonggarkan: arena yang tak pernah melewatkan beli karena cadangan bangkrut 20,5% (n=39) vs 0–5% yang melewatkan
+≥ 2×. Ambil alih: 0 dari 1.050 tawaran diterima arena, tapi tanpa bangunan sewa kota tunggal memang kecil; setel
+ulang setelah ada data dengan bangunan.
+
+### Kejar kalahkan Negara (`policyFlags.beatNegara` / `cfg.beatNegara`)
+
+"Kalahkan Negara" = lencana di Riwayat game (`docs/ui-labels.md`): kekayaan bersih warga di atas Kas Negara di akhir
+game. Log 1–3 Des: terjadi di **4 dari 144 game** (selalu akun arena; 3 dari 4 saat tinggal 2–3 pemain). Kas Negara
+akhir rata-rata 22 jt (ronde 10: 11 jt, ronde 15: 16 jt) vs warga terkaya 8 jt. Setoran Negara: tol 18%, jaminan &
+sewa selama di Lapas 28%, parkir 15%, pajak 14%, Musibah 7%, Razia 6%. Jadi menurut data, yang bisa diubah bot adalah
+memperkecil setoran ke Negara. Dengan flag ini smart menghitung biaya yang masuk Negara **2×** di pemilihan zona
+kocok, tol, Joki Dadu, dan opsi bayar kartu pilihan. Di Lapas, "awal game" tidak lagi jadi alasan membayar jaminan
+dan penghematan jaminan dihitung 2×. Hasilnya belum diukur (sampel 4 game terlalu kecil); bandingkan lencana
+"Kalahkan Negara" akun ber-flag vs tanpa flag.
+
 ## Monitor (`strategy/insight.js`)
 
 Dihitung tiap ~1,5 dtk dari View (hanya info yang terlihat pemain): kas, kekayaan bersih, utang, cadangan risiko
@@ -309,6 +336,13 @@ perkiraan biaya 2 giliran, sikap (agresif/seimbang/bertahan); per lawan: kota/ba
 hampir lengkap, ancaman sewa ke saya (2 giliran), gaya main (pembangun, kolektor tanah, terjepit utang, menimbun
 kas), tren kekayaan, dan perubahan sejak pembaruan sebelumnya. Ditampilkan di tab **Monitor** halaman Pengaturan
 dan ringkas di popup, bersama 15 keputusan terakhir beserta alasannya.
+
+## Mode achieve (`achieve.js`)
+
+Kejar semua pencapaian untuk satu akun utama (`cfg.achieveTarget`); `cfg.achieveRole` `'main'`/`'support'`.
+Dibangun di atas `grind.js` (utama = pemenang, support = feeder); view diberi peran berdasar nick sehingga engine
+boleh membangun view dengan `mode: 'achieve'`. Flag tambahan: `selfBankrupt`, `sendToSupport`, `noFeed`.
+Rencana per game: `planAchieveRun` (lihat `docs/achievements.md`).
 
 ## Flag policy
 

@@ -11,12 +11,14 @@ const norm = (s) =>
 
 /**
  * Rencana sekali per game (memo direset tiap game baru): jeda acak sebelum Main lagi (cfg.timing.rematchDelayMs)
- * dan apakah room dibubarkan lalu dibuat ulang (peluang cfg.room.recreateChance). Jeda acak menghindari semua akun
+ * dan apakah room dibubarkan lalu dibuat ulang (peluang cfg.room.recreateChance, atau rencana pencapaian baru). Jeda acak menghindari semua akun
  * bergerak serentak (race & lonjakan beban Chromium).
  */
 export function rematchPlan(cfg, rand = Math.random) {
   const [lo, hi] = cfg.timing.rematchDelayMs;
-  return { delay: Math.round(lo + rand() * (hi - lo)), recreate: rand() < cfg.room.recreateChance };
+  const delay = Math.round(lo + rand() * (hi - lo));
+  // Rencana pencapaian game berikutnya butuh setelan room lain (achievePlan.newRoom dari host): room dibuat ulang.
+  return { delay, recreate: rand() < cfg.room.recreateChance || cfg.achievePlan?.newRoom === true };
 }
 
 /**

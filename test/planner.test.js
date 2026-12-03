@@ -7,13 +7,17 @@ import { buildView } from '../src/core/state/view.js';
 
 const GRIND = { mode: 'grind', winnerName: 'JULE', accounts: ['JULE', 'a2', 'a3'] };
 
-test('katalog berisi 51 pencapaian unik dengan field wajib', () => {
-  assert.equal(ACHIEVEMENTS.length, 51);
-  assert.equal(new Set(ACHIEVEMENTS.map((a) => a.id)).size, 51);
+test('katalog berisi 52 pencapaian unik dengan field wajib', () => {
+  assert.equal(ACHIEVEMENTS.length, 52);
+  assert.equal(new Set(ACHIEVEMENTS.map((a) => a.id)).size, 52);
+  assert.equal(new Set(ACHIEVEMENTS.map((a) => a.gameId)).size, 52);
+  assert.equal(new Set(ACHIEVEMENTS.map((a) => a.name.toLowerCase())).size, 52);
   for (const a of ACHIEVEMENTS) {
     assert.match(a.id, /^[a-z0-9]+(-[a-z0-9]+)*$/);
-    assert.ok(['grind', 'arena', 'both', 'manual'].includes(a.automatable), a.id);
+    assert.ok(['grind', 'arena', 'both', 'achieve', 'manual'].includes(a.automatable), a.id);
     assert.ok(['juara2', 'count', 'single-game', 'total', 'social', 'manual', 'weekly'].includes(a.kind), a.id);
+    assert.ok(Number.isInteger(a.xp) && a.xp > 0, a.id);
+    assert.match(a.gameId, /^[a-z0-9]+(-[a-z0-9]+)*$/);
   }
   assert.equal(ACHIEVEMENTS.find((a) => a.id === 'tim-sukses').automatable, 'manual');
   assert.equal(ACHIEVEMENTS.find((a) => a.id === 'rebut-dadu-developer').automatable, 'manual');

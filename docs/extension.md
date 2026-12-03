@@ -53,8 +53,23 @@ Bila ada pemain yang belum terdaftar, bot dijeda dan popup menawarkan **Semua pe
 ditambahkan ke **Daftar akun milikmu** (bukan ke Akun yang ikut main), nama yang ditambahkan ditampilkan, dan bisa
 dibatalkan dengan **Batalkan**. Log lengkap, ekspor log, impor/ekspor konfigurasi, dan reset ada di halaman pengaturan.
 
+## Mode Kejar Pencapaian & Kejar kalahkan Negara
+
+- **Kejar Pencapaian** (`achieve`): pilih mode ini di **semua** browser dan isi **Akun target pencapaian** yang sama.
+  Browser akun target = `main`, sisanya `support`. Setiap game selesai, extension (bridge) menghitung rencana game
+  berikutnya dari profil akun ini (dibaca otomatis dari halaman `/profil`): fokus pencapaian, setelan room (host
+  memasangnya; akses tetap dari tab Room) dan flag main/support. Ganti target berlaku mulai game berikutnya.
+- **Kejar kalahkan Negara**: isi nick akun bermode Arena pintar dan peluangnya (0–1, bawaan 0,35). Per game diundi;
+  bila kena, akun itu menghitung biaya ke Kas Negara 2× di game berikutnya.
+- Rencana disimpan di `chrome.storage.local` (`w62.plan`, `w62.profile`).
+
 ## Catatan
 
-- Tab game harus tetap terbuka. Chrome bisa menidurkan tab yang tersembunyi; letakkan tiap profil di jendela sendiri, atau pakai [runner Playwright](runner.md) bila ingin berjalan di latar belakang.
+- Tab game harus tetap terbuka. Bot tidak bergantung pada visibilitas tab: timer berjalan lewat Web Worker (tidak
+  di-throttle Chrome di tab latar) dan service worker MV3 hanya dipakai untuk badge, jadi tidak masalah bila ia tidur.
+  Matikan **Memory Saver** untuk `mainwarga62.id` (Settings → Performance → "Always keep these sites active") supaya
+  tab tidak dibuang. Di Mac, cegah sistem tidur dengan `caffeinate -i` selama bot jalan (mis. `caffeinate -i` di
+  Terminal, `Ctrl+C` untuk berhenti); layar boleh mati, lid jangan ditutup. Untuk latar belakang penuh, pakai
+  [runner Playwright](runner.md).
 - Pengaturan disimpan di `chrome.storage.local`, status di `chrome.storage.session`. Tidak ada data yang dikirim ke server lain; extension hanya punya izin untuk `mainwarga62.id`.
 - Kalau bot macet, tekan **BERHENTI** lalu **MULAI** lagi, atau muat ulang tab game.

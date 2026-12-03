@@ -32,7 +32,9 @@ export function accountModes(raw, baseMode) {
   if (!isObj(map)) throw new Error('config.accountModes harus berupa objek {nick: mode}.');
   for (const [nick, mode] of Object.entries(map)) {
     if (!accounts.includes(nick)) throw new Error(`config.accountModes berisi nick di luar accounts: ${nick}.`);
-    if (!MODES.includes(mode)) throw new Error(`Mode "${mode}" untuk ${nick} tidak dikenal (grind/arena/normal).`);
+    if (!MODES.includes(mode)) {
+      throw new Error(`Mode "${mode}" untuk ${nick} tidak dikenal (${MODES.join('/')}).`);
+    }
   }
   const modes = Object.fromEntries(accounts.map((a) => [a, map[a] ?? (smart.includes(a) ? 'arena' : baseMode)]));
   const w = raw.winnerName;
@@ -66,6 +68,8 @@ export function withNicks(cfg, nicks) {
     myName: nick(cfg.myName),
     hostName: nick(cfg.hostName),
     winnerName: cfg.winnerName && nick(cfg.winnerName),
+    ...(cfg.achieveTarget ? { achieveTarget: nick(cfg.achieveTarget) } : {}),
+    ...(cfg.beatNegaraAccount ? { beatNegaraAccount: nick(cfg.beatNegaraAccount) } : {}),
     accounts: (cfg.accounts ?? []).map(nick),
     roster: cfg.roster && cfg.roster.map(nick),
   };
@@ -91,6 +95,19 @@ export function planRun(raw) {
   const known = Array.isArray(raw.knownAccounts) ? raw.knownAccounts : [];
   const shared = { ...base, accounts: [...new Set([...all, ...known])], roster: accounts, hostName: raw.hostName };
   const modes = accountModes(raw, base.mode);
+  const achievers = accounts.filter((a) => modes[a] === 'achieve');
+  const target = base.achieveTarget;
+  if (achievers.length && !accounts.includes(target)) {
+    throw new Error(`Akun target Kejar Pencapaian ("${target}") harus salah satu akun yang ikut main.`);
+  }
+  if (achievers.length && modes[target] !== 'achieve') {
+    throw new Error(`Akun target "${target}" harus bermode Kejar Pencapaian (achieve).`);
+  }
+  const bn = base.beatNegaraAccount;
+  if (bn && !all.includes(bn)) throw new Error(`beatNegaraAccount "${bn}" tidak ada di accounts.`);
+  if (bn && (modes[bn] ?? base.mode) !== 'arena') {
+    throw new Error(`Kejar kalahkan Negara: akun "${bn}" harus bermode Arena pintar.`);
+  }
   const problems = accounts.flatMap((acc) =>
     validateConfig(accountConfig(shared, acc, modes[acc])).map((e) => `[${acc}] ${e}`),
   );
@@ -111,12 +128,16 @@ const ROOM_FIELDS = {
   autoByAchievement: [true, false],
 };
 
+/** Field config yang berlaku di game berikutnya tanpa restart browser (dikirim ke bot saat game_over). */
+export const HOT_FIELDS = ['achieveTarget', 'beatNegaraAccount', 'beatNegaraChance'];
+
 /**
  * Terapkan isian form Pengaturan dashboard ke runner.config mentah (murni). Field lain di `raw` dipertahankan.
  * Mode per akun ditulis ke `accountModes`; `mode` = mode terbanyak, `smartAccounts` = akun arena (kompatibel lama).
  * @param {object} raw runner.config saat ini
  * @param {{ room?: object, modes?: Record<string, string>, hostName?: string, winnerName?: string,
- *   timing?: { minStartPlayers?: number }, roster?: string[] }} patch
+ *   timing?: { minStartPlayers?: number }, roster?: string[], achieveTarget?: string,
+ *   beatNegaraAccount?: string, beatNegaraChance?: number }} patch
  * @returns {{ config?: object, errors: string[] }}
  */
 export function editConfig(raw, patch) {
@@ -131,8 +152,21 @@ export function editConfig(raw, patch) {
     else room[k] = v;
   }
   if (!ROOM_FIELDS.access.includes(room.access ?? 'privat')) errors.push('Akses room harus Privat atau Teman.');
-  const modes = isObj(patch.modes) ? patch.modes : {};
+  // `modes` opsional: tanpa itu mode per akun saat ini dipertahankan (mis. hanya mengganti target).
+  const modes = isObj(patch.modes) ? patch.modes : accountModesOrEmpty(raw);
   if (accounts.some((a) => !MODES.includes(modes[a]))) errors.push('Pilih mode untuk setiap akun.');
+  const hot = {};
+  for (const k of ['achieveTarget', 'beatNegaraAccount']) {
+    if (patch[k] === undefined) continue;
+    if (typeof patch[k] !== 'string' || (patch[k] && !accounts.includes(patch[k]))) {
+      errors.push(`${k} harus salah satu akun (atau kosong).`);
+    } else hot[k] = patch[k];
+  }
+  if (patch.beatNegaraChance !== undefined) {
+    const c = patch.beatNegaraChance;
+    if (typeof c !== 'number' || !(c >= 0 && c <= 1)) errors.push('beatNegaraChance harus angka 0 sampai 1.');
+    else hot.beatNegaraChance = c;
+  }
   const roster = patch.roster;
   if (roster !== undefined && !(Array.isArray(roster) && roster.every((a) => accounts.includes(a)))) {
     errors.push('Daftar akun yang ikut main tidak valid.');
@@ -147,6 +181,7 @@ export function editConfig(raw, patch) {
   const mode = MODES.reduce((best, m) => (count(m) > count(best) ? m : best));
   const config = {
     ...raw,
+    ...hot,
     hostName: typeof patch.hostName === 'string' ? patch.hostName : raw.hostName,
     mode,
     smartAccounts: accounts.filter((a) => modes[a] === 'arena' && mode !== 'arena'),
@@ -162,4 +197,12 @@ export function editConfig(raw, patch) {
     return { errors: e.message.split('\n') };
   }
   return { config, errors: [] };
+}
+
+function accountModesOrEmpty(raw) {
+  try {
+    return accountModes(raw, normalizeConfig(raw).mode);
+  } catch {
+    return {};
+  }
 }

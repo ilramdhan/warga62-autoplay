@@ -233,6 +233,45 @@
               Rp4 jt). Tanpa kirim uang, tanpa perlakuan khusus untuk akun sendiri.</span
             >
           </label>
+          <label class="choice">
+            <input type="radio" name="mode" data-path="mode" value="achieve" />
+            <span
+              ><b>Kejar Pencapaian</b><br />Satu akun target mengejar semua pencapaian; akun lain (juga mode ini)
+              membantu. Setelan room diatur otomatis per game (akses tetap dari tab Room). Pasang mode ini di semua
+              browser dengan akun target yang sama.</span
+            >
+          </label>
+          <label class="field">
+            <span>Akun target pencapaian (mode Kejar Pencapaian)</span>
+            <small class="hint">Ganti target berlaku mulai game berikutnya.</small>
+            <input
+              data-path="achieveTarget"
+              data-kind="text"
+              type="text"
+              list="nick-list"
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </label>
+          <label class="field">
+            <span>Kejar kalahkan Negara: akun (mode Arena pintar, kosong = mati)</span>
+            <small class="hint"
+              >Per game diundi; bila kena, akun ini menghitung biaya ke Kas Negara 2× (berlaku mulai game
+              berikutnya).</small
+            >
+            <input
+              data-path="beatNegaraAccount"
+              data-kind="text"
+              type="text"
+              list="nick-list"
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </label>
+          <label class="field">
+            <span>Peluang kejar kalahkan Negara per game (0–1)</span>
+            <input type="number" min="0" max="1" step="0.05" data-path="beatNegaraChance" data-kind="num" />
+          </label>
           <label class="check"
             ><input type="checkbox" data-path="autoStart" /> Mulai game otomatis (Mulai main / Mulai lagi), juga saat
             guest dipindahi kursi host oleh game</label

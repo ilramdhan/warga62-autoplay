@@ -25,6 +25,7 @@ import lobbyConfigure from './lobby-configure.js';
 import lobbyInvite from './lobby-invite.js';
 import lobbyStart from './lobby-start.js';
 import joinPage from './join-page.js';
+import profileSync from './profile-sync.js';
 import online from './online.js';
 import home from './home.js';
 
@@ -57,6 +58,7 @@ export const handlers = [
   lobbyInvite,
   lobbyStart,
   joinPage,
+  profileSync,
   online,
   home,
 ].sort((a, b) => a.priority - b.priority);

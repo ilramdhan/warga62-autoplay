@@ -50,42 +50,71 @@ Runner menjalankan guest lebih dulu, host terakhir (jeda 2 detik). Log tiap akun
 
 ## Dashboard
 
-`--dashboard [port]` membuka server kecil di `127.0.0.1` (diperbarui tiap ~2 dtk):
+`--dashboard [port]` membuka server kecil di `127.0.0.1` (bawaan 6262). Halamannya aplikasi React + [shadcn/ui](https://ui.shadcn.com)
+di `src/dashboard/`, dibangun oleh `npm run build` ke `dist/dashboard/` dan disajikan apa adanya oleh
+`src/runner/dashboard.js` (paket React/Vite/Tailwind hanya `devDependencies`; runner tidak bertambah dependency).
+Belum di-build = halaman penjelasan, API tetap jalan.
 
-Dua halaman: **Pantau** dan **Pengaturan** (tab di kanan atas).
+```bash
+npm ci && npm run build          # bangun bot + extension + dashboard
+W62_SKIP_DASHBOARD=1 npm run build   # lewati dashboard (build bot cepat)
+```
 
-- **Bar atas:** status kesehatan sekilas (`Semua berjalan` / `N akun perlu perhatian` / `N akun bermasalah` / `Runner tidak terjangkau`), akun online, uptime. Di bawahnya info meja: giliran siapa, ronde (dan sisa ronde di mode Ronde), room, mode, tingkat, tempo (bila terbaca), status Krisis, fase, Kas Negara, umur snapshot (diberi tanda bila lebih dari 30 dtk).
-- **Spanduk:** akun bermasalah (browser tidak online, error dalam 3 menit terakhir, pemain asing), pengaturan yang menunggu diterapkan, dan runner yang akan berhenti setelah game.
-- **Lintasan akun:** semua akun sebagai stasiun di satu jalur. Akun Arena (pintar) diberi cincin biru, akun yang sedang giliran diisi kuning, oranye = perlu perhatian (dijeda, perlu restart, diam lebih dari 5 menit saat game jalan), merah = bermasalah. Klik untuk lompat ke kartu akun.
-- **Klasemen:** urut kekayaan bersih, selisih ke pemimpin, kas, aset, utang, posisi, kartu simpanan, lencana giliran/Lapas/bangkrut/AFK/Auto/putus/bot dijeda/bukan akunmu. Baris akun pintar disorot.
-- **Papan:** 48 petak dengan warna provinsi, bingkai warna pemilik, kotak kecil = level bangunan, arsir = digadai, token pemain di posisinya (giliran sekarang disorot), dadu terakhir dan keputusan yang ditunggu di tengah.
-- **Kejadian & log:** log game (bila state game memuatnya) plus log bot semua akun, terbaru di atas; bisa disaring ke peringatan & error saja.
-- **Ringkasan sesi:** game selesai, kemenangan, naik level, level rata-rata & tertinggi.
-- **Kartu per akun:** akun pintar paling depan. Mode/peran, level & pangkat, masalah aktif, status bot, keputusan + alasan terakhir, insight, posisi kini, game/menang sesi ini, rata-rata peringkat, game terakhir, screenshot (klik untuk ukuran penuh; hanya diambil selama tab dashboard terbuka), log terakhir (bisa dilipat). Level dibaca dari teks kartu profil game (`Level N, <pangkat>`) saat akun di beranda/`/online`, tiap 20 dtk; tidak ada klik atau API.
-- **Riwayat:** dari semua rekaman `.runner-logs` (dimuat di latar saat start): game hari ini, menang, total, win rate, rata-rata peringkat, game/jam (median jeda antar game, jeda > 90 mnt diabaikan), perkiraan waktu ke level berikutnya (butuh ≥1 kenaikan level teramati), dan kisi menang/main per hari (7 hari terakhir). Rekaman lama tanpa `standings` dihitung sebagai game tanpa peringkat. Tombol **Unduh CSV** (per akun per hari).
-- **Peringatan:** judul tab menampilkan jumlah akun bermasalah. **Aktifkan notifikasi** = notifikasi browser sekali per masalah serius baru (error, browser mati, pemain asing, akun diam lama); pilihan disimpan di browser.
-- **Kejadian & log:** saring per akun dan/atau hanya peringatan & error.
+Data diambil dengan polling: `/api/state` tiap 2 dtk, `/api/history` tiap 30 dtk (3 dtk selagi rekaman dimuat),
+`/api/profiles` & `/api/achievements` tiap 10 dtk; polling berhenti saat tab tersembunyi. Tema terang/gelap ikut sistem
+(tombol bulan/matahari di bar atas, disimpan di browser). Navigasi di sidebar (bisa diciutkan, `Ctrl/⌘+B`):
+
+- **Bar atas (semua halaman):** kesehatan sekilas (`Semua akun berjalan` / `N akun perlu perhatian` / `N akun bermasalah` /
+  `Runner tidak terjangkau`), lama runner aktif, tombol notifikasi browser, tema, dan menu **Kontrol runner** (semua akun).
+- **Spanduk (semua halaman):** runner offline, akan berhenti setelah game (+ `Batalkan berhenti`), akun bermasalah
+  (browser tidak online, error dalam 3 menit terakhir, pemain asing; tautan ke akunnya), pengaturan menunggu diterapkan
+  (+ `Terapkan`), data meja lebih dari 30 dtk.
+- **Ringkasan:** KPI (akun online + kemenangan sesi, game hari ini, win rate total & per mode, persentase kalahkan Negara),
+  status semua akun (giliran ditandai), grafik win rate & rata-rata peringkat per mode per hari, lintasan kekayaan bersih
+  game berjalan (per ronde sejak dashboard dibuka), level & XP tiap akun (+ kenaikan sesi ini).
+- **Akun:** tabel semua akun (status, mode, peran `host`/`utama`/`pendukung`/`kejar Negara`, level, XP, pencapaian, game sesi);
+  pilih satu untuk detail: kontrol `Jeda bot`/`Lanjutkan bot`, `Muat ulang`, `Restart` (konfirmasi), screenshot (klik untuk
+  ukuran penuh; hanya diambil selama dashboard terbuka), status bot, keputusan + alasan, insight, posisi kini, statistik
+  sesi, tab **Misi & statistik** (Kerja Bakti dengan progres, statistik profil, per peta/tingkat), **Riwayat match**
+  (dari profil game), **Log** (log terakhir + pencapaian terbaru).
+- **Meja:** pemain (kekayaan, selisih ke pemimpin, kas, nilai aset & jumlah kota, utang, piutang, provinsi lengkap, posisi,
+  kartu simpanan, lencana giliran/Lapas/lewati/bangkrut/AFK/Auto/putus/bot dijeda/bukan akunmu), papan 48 petak (bingkai =
+  pemilik, `P1–P12` = provinsi, garis kecil = level bangunan, pudar = digadai, token pemain; arahkan kursor untuk detail),
+  insight bot per akun (sikap, risiko sewa, posisi terhadap Kas Negara, pemimpin, catatan & strategi, tabel lawan), urutan
+  giliran, Kas Negara, gaji & biaya (tol, parkir, denda, jaminan), setelan room, pinjaman, kejadian game, klasemen akhir
+  (di layar hasil), ruang tunggu (terhubung/AFK, host) dan peringatan pemain asing.
+- **Pencapaian:** rencana game berikutnya (fokus, setelan room, yang harus manual, catatan), setelan **Target** (akun utama,
+  Kejar kalahkan Negara + peluang, statistik di atas Negara) via `POST /api/achieve`, dan matriks akun × semua pencapaian
+  (✓ = selesai dengan tanggal, x/y = progres) dengan pencarian, saringan kategori, `Belum selesai`, kolom akun utama
+  disorot, dan baris yang bisa dibuka untuk deskripsi/syarat/XP/cara (otomatis atau manual).
+- **Riwayat & log:** riwayat lintas sesi dari semua rekaman `.runner-logs` (game & menang hari ini, total, win rate,
+  rata-rata peringkat, game/jam = median jeda antar game, perkiraan ke level berikutnya), kisi menang/main per hari
+  (10 hari terakhir), **Unduh CSV** (per akun per hari), dan penampil log semua akun (saring per akun, hanya peringatan &
+  error, cari teks).
+- **Pengaturan:** lihat di bawah.
+- **Peringatan:** judul tab menampilkan jumlah akun bermasalah. Tombol lonceng = notifikasi browser sekali per masalah
+  serius baru (error, browser mati, pemain asing, akun diam lama); pilihan disimpan di browser.
 
 Data meja diambil dari snapshot ringkas yang dikirim bot (`status.table`, dari state game yang sudah dibersihkan dari seed/rng, paling sering tiap 1,5 dtk dan hanya bila berubah). Semua akun melihat meja yang sama; dashboard memakai snapshot terbaru.
 
-**Kontrol** (per akun dan untuk semua akun). Ini hanya mengendalikan runner/loop bot; dashboard **tidak** pernah melakukan aksi di game.
+**Kontrol** (per akun di halaman Akun, untuk semua akun di menu `Kontrol runner`). Ini hanya mengendalikan runner/loop bot; dashboard **tidak** pernah melakukan aksi di game.
 
 | Tombol                                                | Efek                                                                                              |
 | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | `Jeda bot`                                            | Loop bot berhenti, browser tetap terbuka. Bertahan saat halaman dimuat ulang atau browser restart |
 | `Lanjutkan bot`                                       | Loop bot jalan lagi                                                                               |
-| `Muat ulang halaman`                                  | Membuka ulang beranda game                                                                        |
-| `Restart`                                             | Menutup dan membuka ulang browser akun itu (seperti pemulihan crash)                              |
+| `Muat ulang` / `Muat ulang halaman game`              | Membuka ulang beranda game                                                                        |
+| `Restart` / `Restart browser…`                        | Menutup dan membuka ulang browser akun itu (seperti pemulihan crash; ada konfirmasi)              |
 | `Berhenti setelah game selesai` / `Batalkan berhenti` | Sama dengan `Ctrl+C` pertama: tunggu game selesai lalu berhenti                                   |
 | `Paksa berhenti sekarang`                             | Sama dengan `Ctrl+C` kedua (ada konfirmasi)                                                       |
 
-**Pengaturan** (panel lipat di bawah tombol kontrol) mengubah `runner.config.json` tanpa mengedit file:
+**Pengaturan** (halaman sendiri) mengubah `runner.config.json` tanpa mengedit file:
 
 - Room (untuk host): akses (hanya `Privat`/`Teman` dari dashboard), mode Survival/Ronde, batas ronde (saat Ronde), tingkat, modal awal, maks. pemain, tempo, peta, malam penghargaan, atur room menurut pencapaian.
-- Per akun: mode (`Normal`, `Arena (pintar)`, `Grinding XP`) dan host (tepat satu). `Pemenang (grind)` muncul bila ada akun grind.
+- Per akun: ikut main (roster), mode (`Arena`, `Pencapaian`, `Grinding XP`, `Normal`) dan host (tepat satu). `Pemenang (grinding)` muncul bila ada akun grind.
 - `Minimal pemain untuk mulai` (`timing.minStartPlayers`).
 
-`Simpan` memvalidasi persis seperti saat runner start; bila salah, pesan tampil di panel dan file tidak diubah. Bila valid, file ditulis atomik (field lain dipertahankan): mode per akun disimpan di `accountModes`, `mode` = mode terbanyak, `smartAccounts` = akun arena. Perubahan **tidak pernah** diterapkan di tengah game dan tidak mengganggu akun lain: akun yang config-nya berubah diberi lencana `perlu restart`. Tombol `Terapkan (setelah game selesai)` me-restart **hanya akun yang berubah**, di antara game; kalau game sedang berjalan, penerapan ditunda sampai layar hasil (`game_over`). Pemulihan crash/watchdog tetap memakai config lama. Ganti host = semua akun berubah, jadi semuanya di-restart dan host baru membuat room baru.
+`Simpan` memvalidasi persis seperti saat runner start; bila salah, pesan tampil di panel dan file tidak diubah. Bila valid, file ditulis atomik (field lain dipertahankan): mode per akun disimpan di `accountModes`, `mode` = mode terbanyak, `smartAccounts` = akun arena. Perubahan **tidak pernah** diterapkan di tengah game dan tidak mengganggu akun lain: akun yang config-nya berubah diberi status `perlu restart`. Tombol `Terapkan` (spanduk, atau bar Simpan) me-restart **hanya akun yang berubah**, di antara game; kalau game sedang berjalan, penerapan ditunda sampai layar hasil (`game_over`). Pemulihan crash/watchdog tetap memakai config lama. Ganti host = semua akun berubah, jadi semuanya di-restart dan host baru membuat room baru.
 
 Bot yang dijeda tidak bermain; bila terlalu lama, game bisa menganggap akun itu AFK dan menyalakan Autopilot.
 
@@ -105,26 +134,62 @@ Setiap `run` menulis `.runner-logs/sesi-<waktu>.jsonl` (satu baris JSON per even
 
 Bentuknya sama dengan konfigurasi extension, ditambah:
 
-| Field           | Arti                                                                                                                                                                                                                                                                                            |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `lowGraphics`   | `true` (bawaan): browser runner memakai grafis **Ringan** game (tanpa bayangan/antialias, resolusi 1x, lingkungan diam), ±30% CPU lebih hemat per akun. `false` = grafis normal                                                                                                                 |
-| `headless`      | `true` (bawaan) tanpa jendela; `--headful` menimpa                                                                                                                                                                                                                                              |
-| `accounts`      | 2 sampai 8 nick milikmu yang ikut main (roster; tiap akun dijalankan); tidak boleh melebihi `room.maxPlayers`                                                                                                                                                                                   |
-| `knownAccounts` | opsional: nick milikmu lain yang boleh ada di room tanpa menjeda bot (tidak dijalankan, tidak diundang)                                                                                                                                                                                         |
-| `hostName`      | nick host; akun ini jadi `host`, sisanya `guest`                                                                                                                                                                                                                                                |
-| `winnerName`    | akun pemenang untuk mode `grind`                                                                                                                                                                                                                                                                |
-| `mode`          | `grind` (Grinding XP), `arena` (Arena pintar), atau `normal` (lawan biasa setara Autopilot, tanpa kirim uang)                                                                                                                                                                                   |
-| `smartAccounts` | opsional: nick dari `accounts` yang main `arena` (policy pintar) walau `mode` = `grind`/`normal`; tidak boleh berisi `winnerName` (grind)                                                                                                                                                       |
-| `roster`        | opsional: subset `accounts` yang dijalankan & diundang (centang "Ikut main" di dashboard). Akun lain di `accounts` tetap dianggap akun sendiri oleh pengaman. Nama di sini = **nama profil**; nick asli dibaca otomatis dari kartu profil game (boleh berganti, termasuk karakter tak terlihat) |
-| `accountModes`  | opsional: `{ nick: mode }` per akun, mengalahkan `smartAccounts` dan `mode` (ditulis oleh panel Pengaturan dashboard)                                                                                                                                                                           |
-| `room`          | `access` (`privat`/`teman`), `mode`, `difficulty`, `startingCash` (5/10/15), `maxPlayers` (4/6/8), `map`, `awards`, `autoByAchievement`                                                                                                                                                         |
-| `achievements`  | `enabled`, `targets` (id pencapaian; kosong = otomatis)                                                                                                                                                                                                                                         |
-| `strategy`      | `riskTolerance` 0 sampai 1, `reserveRounds`, `lendInterest`, `usePinjol`                                                                                                                                                                                                                        |
-| `chat`          | `enabled`, `stickers`, `quickPhrases`, `customPhrases`                                                                                                                                                                                                                                          |
-| `timing`        | `tickMs`, `actionDelayMs` [min, maks], `buildDelayPerTileMs`, `watchdogMs`, `minStartPlayers`, `inviteRetryMs`, `rematchDelayMs` [min, maks]                                                                                                                                                    |
-| `debug`         | log lebih rinci                                                                                                                                                                                                                                                                                 |
+| Field               | Arti                                                                                                                                                                                                                                                                                            |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lowGraphics`       | `true` (bawaan): browser runner memakai grafis **Ringan** game (tanpa bayangan/antialias, resolusi 1x, lingkungan diam), ±30% CPU lebih hemat per akun. `false` = grafis normal                                                                                                                 |
+| `headless`          | `true` (bawaan) tanpa jendela; `--headful` menimpa                                                                                                                                                                                                                                              |
+| `accounts`          | 2 sampai 8 nick milikmu yang ikut main (roster; tiap akun dijalankan); tidak boleh melebihi `room.maxPlayers`                                                                                                                                                                                   |
+| `knownAccounts`     | opsional: nick milikmu lain yang boleh ada di room tanpa menjeda bot (tidak dijalankan, tidak diundang)                                                                                                                                                                                         |
+| `hostName`          | nick host; akun ini jadi `host`, sisanya `guest`                                                                                                                                                                                                                                                |
+| `winnerName`        | akun pemenang untuk mode `grind`                                                                                                                                                                                                                                                                |
+| `mode`              | `grind` (Grinding XP), `arena` (Arena pintar), atau `normal` (lawan biasa setara Autopilot, tanpa kirim uang)                                                                                                                                                                                   |
+| `smartAccounts`     | opsional: nick dari `accounts` yang main `arena` (policy pintar) walau `mode` = `grind`/`normal`; tidak boleh berisi `winnerName` (grind)                                                                                                                                                       |
+| `roster`            | opsional: subset `accounts` yang dijalankan & diundang (centang "Ikut main" di dashboard). Akun lain di `accounts` tetap dianggap akun sendiri oleh pengaman. Nama di sini = **nama profil**; nick asli dibaca otomatis dari kartu profil game (boleh berganti, termasuk karakter tak terlihat) |
+| `accountModes`      | opsional: `{ nick: mode }` per akun, mengalahkan `smartAccounts` dan `mode` (ditulis oleh panel Pengaturan dashboard)                                                                                                                                                                           |
+| `room`              | `access` (`privat`/`teman`), `mode`, `difficulty`, `startingCash` (5/10/15), `maxPlayers` (4/6/8), `map`, `awards`, `autoByAchievement`                                                                                                                                                         |
+| `achievements`      | `enabled`, `targets` (id pencapaian; kosong = otomatis)                                                                                                                                                                                                                                         |
+| `strategy`          | `riskTolerance` 0 sampai 1, `reserveRounds`, `lendInterest`, `usePinjol`                                                                                                                                                                                                                        |
+| `chat`              | `enabled`, `stickers`, `quickPhrases`, `customPhrases`                                                                                                                                                                                                                                          |
+| `timing`            | `tickMs`, `actionDelayMs` [min, maks], `buildDelayPerTileMs`, `watchdogMs`, `minStartPlayers`, `inviteRetryMs`, `rematchDelayMs` [min, maks]                                                                                                                                                    |
+| `achieveTarget`     | mode `achieve` (Kejar Pencapaian): akun utama yang pencapaiannya dikejar; wajib ikut main dan bermode `achieve`. Akun `achieve` lain = support                                                                                                                                                  |
+| `beatNegaraAccount` | akun bermode `arena` yang per game diundi untuk "Kejar kalahkan Negara" (biaya ke Kas Negara dihitung 2×); kosong = mati                                                                                                                                                                        |
+| `beatNegaraChance`  | peluang undian per game, 0 sampai 1 (bawaan 0,35)                                                                                                                                                                                                                                               |
+| `debug`             | log lebih rinci                                                                                                                                                                                                                                                                                 |
 
-`myName` dan `role` diisi otomatis per akun.
+`myName`, `role`, dan `achieveRole` (`main` untuk `achieveTarget`, `support` untuk akun achieve lain) diisi otomatis per akun.
+
+### Mode Kejar Pencapaian & Kejar kalahkan Negara
+
+Setiap `game_over` (sekali per game) runner menghitung rencana game berikutnya:
+
+- **achieve:** `planAchieveRun` dari pencapaian yang sudah dicap di profil `achieveTarget` terbaru → fokus pencapaian,
+  setelan room (peta, mode, ronde, tingkat, modal, penghargaan; akses tetap dari `room.access`) dan flag `{main, support}`.
+  Host memasang setelan room itu; bila berbeda dari game sebelumnya host membuat room baru (Main lagi memakai setelan lama).
+- **beatNegara:** undian `Math.random() < beatNegaraChance` untuk `beatNegaraAccount`; bila kena, akun itu main dengan flag
+  `beatNegara` di game berikutnya. Game yang kena dicatat (`game_over.beatNegara`, `GET /api/profiles` → `beatLog`).
+
+Target & Kejar Negara bisa diganti dari dashboard (`POST /api/achieve`) tanpa restart; berlaku mulai game berikutnya.
+
+Profil (`profile`) dan pencapaian (`achievement`) terbaru tiap akun disimpan di `.runner-logs/profiles.json` (bertahan saat
+runner di-restart), bersama nomor game rencana.
+
+### API JSON dashboard
+
+Semua `GET` tanpa token; `POST` wajib header `x-w62-token`.
+
+| Endpoint                                | Isi                                                                                                                                                                                                                                                                                                                        |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/state`                        | status semua akun, meja (`table`, lihat snapshot), feed log                                                                                                                                                                                                                                                                |
+| `GET /api/history`                      | ringkasan riwayat lintas sesi                                                                                                                                                                                                                                                                                              |
+| `GET /api/config`                       | `runner.config.json` + `nicks`                                                                                                                                                                                                                                                                                             |
+| `GET /api/achievements`                 | `{ target, targetName, plan: {gameIndex, focus[], room, manual[], notes[], at}\|null, catalog: [{id, name, category, description, xp, automatable, note, focus, manual, accounts: {label: {done, progress, total, date, xp}\|null}}] }`                                                                                    |
+| `GET /api/profiles`                     | `{ config: {achieveTarget, beatNegaraAccount, beatNegaraChance}, beatLog: [{ts, gameIndex, nick}], accounts: [{nick, name, at, level, job, xp, xpNext, xpTotal, missions[], stats, history[], achievementsDone, achievementsTotal, recent[], beatNegara: {games, judged, above, active: {games, judged, above}}\|null}] }` |
+| `POST /api/config`                      | isian Pengaturan (lihat di atas), juga menerima `achieveTarget`, `beatNegaraAccount`, `beatNegaraChance`                                                                                                                                                                                                                   |
+| `POST /api/achieve`                     | hanya `{achieveTarget?, beatNegaraAccount?, beatNegaraChance?}` → `{ok, errors[]}`                                                                                                                                                                                                                                         |
+| `POST /api/control/<nick\|semua>/<cmd>` | kontrol runner/bot                                                                                                                                                                                                                                                                                                         |
+
+`beatNegara.above` = game selesai dengan peringkat di atas Negara (nama "Negara" dikenali walau ditulis huruf mirip);
+bila Negara tidak ada di peringkat, kekayaan bersih akun dibandingkan Kas Negara akhir. `judged` = game yang bisa dinilai.
 
 ### Mulai & main lagi tanpa meninggalkan akun
 
@@ -155,11 +220,11 @@ Tips lain: tutup tab dashboard kalau tidak dipantau, pakai `tempo: kilat` (game 
 
 Saat komputer tidur, browser berhenti, koneksi ke game putus, dan akun dianggap AFK. Layar boleh mati; yang tidak boleh tidur adalah sistemnya. Cara paling mudah: bungkus perintah runner, sehingga pencegah tidur otomatis berhenti saat runner berhenti (`Ctrl+C`).
 
-| OS      | Perintah                                                                                        |
-| ------- | ----------------------------------------------------------------------------------------------- |
-| macOS   | `caffeinate -i npm run accounts -- start`                                                       |
-| Linux   | `systemd-inhibit --what=idle:sleep --why=warga62 npm run accounts -- start`                     |
-| Windows | lihat di bawah (pakai `npm run runner -- run --config runner.config.json --dashboard` langsung) |
+| OS      | Perintah                                                                                           |
+| ------- | -------------------------------------------------------------------------------------------------- |
+| macOS   | `caffeinate -i npm run runner -- run --dashboard` (atau `caffeinate -i npm run accounts -- start`) |
+| Linux   | `systemd-inhibit --what=idle:sleep --why=warga62 npm run accounts -- start`                        |
+| Windows | lihat di bawah (pakai `npm run runner -- run --config runner.config.json --dashboard` langsung)    |
 
 ### macOS
 

@@ -107,8 +107,8 @@ test/                  # node:test
   - Penyaring (`src/core/protocol.js`, `filterHostMessage`): perintah selain `start`/`stop`/`reset` dibuang; config hanya
     menyimpan kunci tingkat atas yang ada di `DEFAULT_CONFIG`, lalu melewati `normalizeConfig` + `validateConfig`.
 - Event keluar: bot memanggil `window.__w62Emit(event)` kalau fungsi itu ada (runner, via `exposeBinding`), dan selalu `window.postMessage({ source: 'w62-bot', type: 'event', event }, location.origin)` (diterima bridge).
-- `bridge.js` menyaring event dengan `sanitizeBotEvent` (tipe `log|status|error|game_over|achievement`, level log
-  `debug|info|warn|error`, hanya field yang dikenal per tipe, `msg` maks 500 karakter, string lain maks 200, array maks 50,
+- `bridge.js` menyaring event dengan `sanitizeBotEvent` (tipe `log|status|error|game_over|achievement|profile`, level log
+  `debug|info|warn|error`, hanya field yang dikenal per tipe, `msg` maks 500 karakter, string lain maks 200, array maks 80,
   kedalaman maks 5), lalu menyimpan status terakhir ke `chrome.storage.session['w62.status']` dan log ke
   `chrome.storage.local['w62.logs']` (ring buffer 500). Field status baru harus ditambahkan ke `EVENT_FIELDS` di
   `protocol.js` supaya sampai ke popup.
@@ -120,7 +120,8 @@ test/                  # node:test
   atau mendefinisikan penanda muat-ganda lebih dulu sehingga bot tidak jalan. Penyaring membatasi bentuk pesan dan
   dampaknya ke `chrome.storage`, bukan asal-usulnya; batas keamanan sebenarnya tetap: extension hanya aktif di
   `mainwarga62.id` dan pengaman integritas (room privat/teman, daftar akun sendiri) dijalankan di engine/handler.
-- Bot hanya aktif di path `/`, `/online`, `/room/*`. Halaman lain (`/profil`, `/cara-main`, dll.) diabaikan, kecuali handler `profile-sync` yang hanya membaca.
+- Bot hanya aktif di path `/`, `/online`, `/room/*`. Halaman lain (`/profil`, `/cara-main`, dll.) diabaikan; handler
+  `profile-sync` (scope `home`) sendiri yang membuka `/profil`, membaca, lalu kembali dalam satu `run()`.
 
 ## Status & event (bot → host)
 
@@ -134,8 +135,40 @@ Validasi (`validateConfigDetailed`): `roster` ≤ `room.maxPlayers` dan semua ad
 menghitung game ≥10 ronde dengan ≥3 pemain). Undangan host (`selectInvitees` di `handlers/util.js`): hanya roster yang
 belum hadir dan belum "Terundang", total tamu ≤ `maxPlayers − 1` (maxPlayers dari `roomPreset`, fallback `room`).
 
-`host.emit(event)` dengan `event = { type: 'log'|'status'|'error'|'game_over'|'achievement', ts, ...payload }`.
+`host.emit(event)` dengan `event = { type: 'log'|'status'|'error'|'game_over'|'achievement'|'profile', ts, ...payload }`.
 Extension meneruskan ke `chrome.storage.session` (status) dan ring buffer log (maks 500). Runner mencetak ke stdout.
+
+### Event `profile` dan `achievement`
+
+Handler `profile-sync` (`src/core/handlers/profile-sync.js`, parser murni `src/core/state/profile.js`) jalan saat bot
+diam di `/` atau `/online` (prioritas 93, sebelum `online`/`home`): paling sering sekali per 10 menit, plus sekali setelah
+`game_over` (begitu bot kembali ke beranda). Klik kartu profil → baca `/profil` → `← Main online`. Jadwal disimpan di
+`ctx.session` (lintas game, tidak di-reset bersama `memo`).
+
+```js
+{
+  type: 'profile', ts, msg,          // msg: ringkasan Bahasa Indonesia untuk log
+  level: 42, job: 'Kebal Hukum',     // pangkat
+  xp: 1553, xpNext: 4400,            // XP di level ini / XP yang dibutuhkan ke level berikutnya
+  xpTotal: 95853,
+  missions: [{ name: 'Lempar Perfect 5 kali.', done: false, progress: 2, total: 5 }], // Kerja Bakti mingguan;
+                                     // progress/total null bila target 1 atau sudah selesai
+  achievements: [{ id: 'kolektor-kartu-sakti' | null, name: 'Kolektor Kartu Sakti' | null, group: 'Kartu',
+                   xp: 200, done: false, progress: 8, total: 10, date: null }],
+                                     // id = data/achievements.js (null bila nama tak dikenal); name null = rahasia
+                                     // belum terbuka; date = '12 Nov 2026, 15.06 WIB' bila dicap
+  stats: { games, juara2, finishRate /* % atau null */, forfeits, bankrupt, jailed, doubles, takeovers,
+           rentReceived, paidToState /* rupiah */, perMap: { Pulau: { games, juara2 } }, perDifficulty: {…} },
+  history: [{ rank: 2 | null, forfeited: false, best: 'warga' | 'negara' | null, xp: 310, players: 8,
+              map: 'Desa Sawah', difficulty: 'Inflasi', rounds: 21, date: '3 Des 2026, 05.35 WIB',
+              awards: ['Hoki Kembar'] }],   // terbaru dulu, maks 20
+}
+```
+
+Tidak ada koin/saldo akun di game, jadi tidak ada field koin. Bagian yang tidak terbaca = `null` / `[]` / `{}`.
+
+`{ type: 'achievement', ts, id, name, done: true, msg }` dikirim per pencapaian yang baru dicap sejak pembacaan profil
+sebelumnya di sesi yang sama (pembacaan pertama hanya menjadi acuan, tidak memicu event).
 
 ## State game (dibaca dari React fiber, read-only)
 

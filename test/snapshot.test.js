@@ -144,3 +144,31 @@ test('dashboard: summarizeHistory menghitung total, per hari, laju game, dan laj
   assert.equal(a.days[h.today].played, 3);
   assert.equal(summarizeHistory([], 0).since, null);
 });
+
+test('buildTable: aset, provinsi, biaya, room, lobby, pemain asing, peringkat akhir', () => {
+  const g = { ...game(), phase: 'game_over', settings: { map: 'pulau', awards: true, startingCash: 10_000_000 } };
+  const lobby = {
+    hostId: 'a',
+    players: [
+      { id: 'a', name: 'JULE', connected: true },
+      { id: 'b', name: 'ilramdhan.dev', connected: false, afk: true },
+    ],
+  };
+  const t = buildTable(g, buildView(g, 'a'), { lobby, accounts: ['jule'] });
+  assert.ok(t.players[0].assetValue > 0);
+  assert.ok(Array.isArray(t.players[0].provinces));
+  assert.equal(typeof t.fees.toll, 'number');
+  assert.deepEqual(t.room, {
+    map: 'pulau',
+    awards: true,
+    startingCash: 10_000_000,
+    maxPlayers: null,
+    visibility: null,
+  });
+  assert.equal(t.lobby.host, 'JULE');
+  assert.equal(t.lobby.connected, 1);
+  assert.equal(t.lobby.afk, 1);
+  assert.deepEqual(t.foreign, ['ilramdhan.dev']);
+  assert.equal(t.standings[0].name, 'JULE');
+  assert.doesNotMatch(JSON.stringify(t), /seed|rng/i);
+});

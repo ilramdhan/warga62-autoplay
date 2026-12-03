@@ -47,7 +47,7 @@ const flagValues = (flags, key) =>
   [flags?.[key], ...ROLE_KEYS.map((r) => flags?.[r]?.[key])].filter((v) => v !== undefined);
 
 /** Apakah kandidat bentrok dengan preset/flag yang sudah dipilih. */
-function conflicts(preset, flags, cand) {
+function conflicts(preset, flags, cand, picked = 0) {
   const cp = cand.roomPreset ?? {};
   for (const [k, v] of Object.entries(cp)) {
     if (k === 'rounds') continue; // ronde diambil maksimum
@@ -66,6 +66,14 @@ function conflicts(preset, flags, cand) {
   const wantJail = flagValues(flags, 'wantJail').some(Boolean) || flagValues(cf, 'wantJail').some(Boolean);
   const wantBail = flagValues(flags, 'wantBail').some(Boolean) || flagValues(cf, 'wantBail').some(Boolean);
   if (wantJail && wantBail) return 'jail-vs-bail';
+  const neverNeg = flagValues(flags, 'neverNegative').some(Boolean) || flagValues(cf, 'neverNegative').some(Boolean);
+  if (wantsPinjol && neverNeg) return 'pinjol-vs-neverNegative';
+  // Game "akun utama sengaja bangkrut" tidak bisa digabung dengan game biasa (mode achieve).
+  if (picked > 0 && flagValues(flags, 'selfBankrupt').some(Boolean) !== flagValues(cf, 'selfBankrupt').some(Boolean)) {
+    return 'selfBankrupt';
+  }
+  // Timbun kas lalu bangkrut (Sultan Semalam) butuh game sendiri: support harus menyuap, utama tidak membeli.
+  if (picked > 0 && (flagValues(flags, 'hoardCash').length || flagValues(cf, 'hoardCash').length)) return 'hoardCash';
   return null;
 }
 
@@ -90,7 +98,8 @@ export function planAchievements(catalog = ACHIEVEMENTS, progress = {}, cfg = {}
   const list = Array.isArray(catalog) ? catalog : ACHIEVEMENTS;
   const prog = isObj(progress) ? progress : {};
   const c = isObj(cfg) ? cfg : {};
-  const mode = c.mode === 'grind' ? 'grind' : 'arena';
+  // 'achieve': katalog sudah dipetakan ke winner=main / feeder=support (lihat achieve.js); semua non-manual dipakai.
+  const mode = c.mode === 'grind' || c.mode === 'achieve' ? c.mode : 'arena';
   const accounts = Array.isArray(c.accounts) ? c.accounts : [];
   const achCfg = isObj(c.achievements) ? c.achievements : {};
   const maxTargets = Number.isInteger(achCfg.maxTargets) ? achCfg.maxTargets : 3;
@@ -100,7 +109,7 @@ export function planAchievements(catalog = ACHIEVEMENTS, progress = {}, cfg = {}
 
   const usable = (a) => {
     if (!a || a.automatable === 'manual') return false;
-    if (a.automatable !== 'both' && a.automatable !== mode) return false;
+    if (mode !== 'achieve' && a.automatable !== 'both' && a.automatable !== mode) return false;
     const players = a.requirement?.players;
     if (players && accounts.length < players) {
       notes.push(`${a.id}: butuh ${players} akun (punya ${accounts.length})`);
@@ -117,6 +126,9 @@ export function planAchievements(catalog = ACHIEVEMENTS, progress = {}, cfg = {}
     candidates = list
       .filter((a) => !done(a.id) && usable(a))
       .sort((a, b) => (KIND_PRIORITY[a.kind] ?? 5) - (KIND_PRIORITY[b.kind] ?? 5));
+    // Rotasi: kandidat ke-(rotate mod n) jadi jangkar game ini, sisanya urut prioritas (yang macet tidak memblokir).
+    const rot = Number.isInteger(achCfg.rotate) && achCfg.rotate > 0 ? achCfg.rotate % (candidates.length || 1) : 0;
+    if (rot) candidates = [candidates[rot], ...candidates.filter((_, i) => i !== rot)];
   }
 
   const preset = {};
@@ -124,7 +136,7 @@ export function planAchievements(catalog = ACHIEVEMENTS, progress = {}, cfg = {}
   const targetIds = [];
   for (const a of candidates) {
     if (targetIds.length >= (explicit.length || maxTargets)) break;
-    const why = conflicts(preset, flags, a);
+    const why = conflicts(preset, flags, a, targetIds.length);
     if (why) {
       notes.push(`${a.id} ditunda (bentrok ${why})`);
       continue;
@@ -161,7 +173,7 @@ export function planAchievements(catalog = ACHIEVEMENTS, progress = {}, cfg = {}
 
   // Juara 2 hanya dihitung di game ≥ 10 ronde: feeder menahan bangkrut di mode grind.
   const hasJuara2 = targetIds.some((id) => byId.get(id)?.kind === 'juara2');
-  if (mode === 'grind' && hasJuara2 && !(flags.holdBankruptUntilRound >= JUARA2_MIN_ROUNDS)) {
+  if (mode !== 'arena' && hasJuara2 && !(flags.holdBankruptUntilRound >= JUARA2_MIN_ROUNDS)) {
     flags.holdBankruptUntilRound = JUARA2_MIN_ROUNDS;
   }
   if (flags.holdBankruptUntilRound === 0) delete flags.holdBankruptUntilRound;

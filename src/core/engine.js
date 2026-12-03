@@ -130,6 +130,15 @@ function withTimeout(p, ms, onTimeout) {
   return Promise.race([Promise.resolve(p).finally(() => clearTimeout(t)), guard]);
 }
 
+/** Props lobby untuk snapshot; galat baca (mis. tanpa DOM) = null, tidak boleh menghentikan tick. */
+function safeLobby(ctx) {
+  try {
+    return ctx.lobby;
+  } catch {
+    return null;
+  }
+}
+
 function rankingOf(game) {
   const raw = Array.isArray(game?.ranking) ? game.ranking : null;
   if (raw) return raw.map((r) => (r && typeof r === 'object' ? { ...r } : r));
@@ -161,6 +170,8 @@ export function createEngine({ getConfig, emit, log, handlers = allHandlers, env
   let generation = 0;
   let busy = false;
   let memo = {};
+  /** Data lintas game (tidak di-reset bersama memo), mis. jadwal baca profil. */
+  const session = {};
   let policy = null;
   let policyCfg = null;
   let validatedCfg = null;
@@ -249,6 +260,7 @@ export function createEngine({ getConfig, emit, log, handlers = allHandlers, env
     };
     if (game?.phase === 'game_over' && !gameOverEmitted) {
       gameOverEmitted = true;
+      session.gameOverAt = t;
       const ranking = rankingOf(game);
       // Kekayaan akhir semua pemain (data yang juga terlihat di layar akhir) untuk analisis/tuning strategi.
       const standings = view?.allPlayers.map((p) => ({
@@ -258,7 +270,18 @@ export function createEngine({ getConfig, emit, log, handlers = allHandlers, env
         netWorth: Math.round(view.netWorth(p.id)),
         bankrupt: !!p.bankrupt,
       }));
-      emit({ type: 'game_over', ts: t, round: game.round ?? null, ranking, standings, mode: cfg?.mode ?? null });
+      // treasury = Kas Negara (terlihat di meja) untuk statistik "kalahkan Negara"; beatNegara = undian game ini.
+      emit({
+        type: 'game_over',
+        ts: t,
+        round: game.round ?? null,
+        ranking,
+        standings,
+        mode: cfg?.mode ?? null,
+        treasury: view?.treasury ?? null,
+        beatNegara: cfg?.beatNegara === true,
+        focus: cfg?.achievePlan?.focus ?? null,
+      });
       log.info('Game selesai.');
     } else if (game && game.phase !== 'game_over') gameOverEmitted = false;
   }
@@ -349,6 +372,7 @@ export function createEngine({ getConfig, emit, log, handlers = allHandlers, env
         act,
         log: ctxLog,
         memo,
+        session,
         emit,
         now,
         chat,
@@ -393,7 +417,10 @@ export function createEngine({ getConfig, emit, log, handlers = allHandlers, env
       } else insight = view ? lastInsight : null;
       if (view && t0 - tableAt >= TABLE_GAP_MS) {
         tableAt = t0;
-        const table = buildTable(game, view);
+        const table = buildTable(game, view, {
+          lobby: scopes.has('lobby') || game?.phase === 'game_over' ? safeLobby(ctx) : null,
+          accounts: known,
+        });
         const sig = table ? JSON.stringify(table) : null;
         if (sig && sig !== tableSig) {
           tableSig = sig;

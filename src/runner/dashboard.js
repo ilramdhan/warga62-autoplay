@@ -1,14 +1,47 @@
 // Server dashboard runner (node:http, hanya 127.0.0.1). Pemantauan + kontrol runner/bot; TIDAK ada aksi game.
 import { randomBytes, timingSafeEqual } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { extname, join, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:http';
-import { TILES } from '../core/data/board.js';
+import { ACHIEVEMENTS } from '../core/data/achievements.js';
+import { normName, versusNegara } from '../core/host-plan.js';
 
 export const TOKEN_HEADER = 'x-w62-token';
 /** Perintah per akun yang boleh dikirim dari dashboard. Perintah runner (RUNNER_COMMANDS) hanya untuk `semua`. */
 export const ACCOUNT_COMMANDS = ['pause', 'resume', 'restart', 'reload'];
 export const RUNNER_COMMANDS = ['stop', 'stopAfterGame', 'cancelStop', 'applyConfig'];
 const MAX_BODY = 32 * 1024;
+/** Hasil build dashboard (npm run build -> dist/dashboard/). */
+export const DASHBOARD_DIR = fileURLToPath(new URL('../../dist/dashboard/', import.meta.url));
+const NOT_BUILT = `<!doctype html><meta charset="utf-8"><title>Warga62 Runner</title>
+<body style="font:16px/1.5 system-ui;max-width:40rem;margin:4rem auto;padding:0 1rem">
+<h1 style="font-size:1.25rem">Dashboard belum di-build</h1>
+<p>Jalankan <code>npm ci && npm run build</code> di folder proyek, lalu muat ulang halaman ini.
+Runner dan API (<code>/api/state</code>) tetap berjalan.</p>`;
+const TYPES = {
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.woff2': 'font/woff2',
+  '.woff': 'font/woff',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+};
+
+/** File statis hasil build di bawah `dir` (tanpa keluar folder, hanya tipe yang dikenal). null bila tidak ada. */
+export function staticFile(dir, pathname) {
+  let rel;
+  try {
+    rel = normalize(decodeURIComponent(pathname)).replace(/^[/\\]+/, '');
+  } catch {
+    return null;
+  }
+  const type = TYPES[extname(rel)];
+  if (!type || rel.startsWith('..') || rel.includes('\0')) return null;
+  const file = join(dir, rel);
+  if (!file.startsWith(dir) || !existsSync(file)) return null;
+  return { type, body: readFileSync(file) };
+}
 
 /**
  * Level & pangkat dari kartu profil beranda/online game (teks yang terlihat pemain: "Level 12, Pejuang UMR").
@@ -103,6 +136,113 @@ export function summarizeHistory(rows, now = Date.now()) {
   return { now, since, today: day(now), byNick };
 }
 
+/**
+ * Katalog pencapaian + progres per akun (dari event `profile` terbaru & `achievement`) + target & rencana. Murni.
+ * @param {{ store: { accounts: Record<string, { profile: object|null, achievements: object[], at: number|null }> },
+ *   target?: string, plan?: object|null, names?: Map<string,string> }} arg
+ */
+export function achievementsView({ store, target = '', plan = null, names = new Map() }) {
+  const accounts = Object.entries(store?.accounts ?? {});
+  const progressOf = (rec, a) => {
+    const list = rec?.profile?.achievements ?? [];
+    const hit = list.find((x) => x?.id === a.id) ?? list.find((x) => x?.name && normName(x.name) === normName(a.name));
+    const stamped = (rec?.achievements ?? []).find((e) => e.id === a.id);
+    if (!hit && !stamped) return null;
+    return {
+      done: Boolean(hit?.done || stamped),
+      progress: hit?.progress ?? null,
+      total: hit?.total ?? null,
+      date: hit?.date ?? (stamped ? new Date(stamped.ts).toISOString() : null),
+      xp: hit?.xp ?? null,
+    };
+  };
+  const ap = plan?.achievePlan ?? null;
+  return {
+    target: target || null,
+    targetName: target ? names.get(target) || target : null,
+    plan: ap
+      ? { gameIndex: plan.gameIndex, focus: ap.focus, room: ap.room, manual: ap.manual, notes: ap.notes, at: plan.at }
+      : null,
+    catalog: ACHIEVEMENTS.map((a) => ({
+      id: a.id,
+      name: a.name,
+      category: a.category,
+      description: a.description,
+      xp: a.xp,
+      automatable: a.automatable,
+      note: a.note ?? null,
+      focus: Boolean(ap?.focus?.includes(a.id)),
+      manual: Boolean(ap?.manual?.includes(a.id)),
+      accounts: Object.fromEntries(accounts.map(([label, rec]) => [label, progressOf(rec, a)])),
+    })),
+  };
+}
+
+/**
+ * Per akun: berapa game selesai di atas Negara (dari game_over), total & saat undian beatNegara aktif. Murni.
+ * @param {Array<object>} rows riwayat game_over (historyRow)
+ * @param {(label: string) => string} nickOf label -> nick asli di game
+ */
+export function beatNegaraStats(rows, nickOf = (n) => n) {
+  const out = {};
+  const seen = new Set();
+  for (const r of rows) {
+    if (r?.type !== 'game_over' || !r.nick) continue;
+    const key = `${r.nick}|${r.round}|${JSON.stringify(r.ranking)}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const s = (out[r.nick] ??= { games: 0, judged: 0, above: 0, active: { games: 0, judged: 0, above: 0 } });
+    const v = versusNegara(r, nickOf(r.nick));
+    for (const b of r.beatNegara ? [s, s.active] : [s]) {
+      b.games++;
+      if (v) b.judged++;
+      if (v?.above) b.above++;
+    }
+  }
+  return out;
+}
+
+/**
+ * Profil per akun untuk dashboard: level, XP, misi, statistik, riwayat (event `profile` terbaru), plus statistik
+ * kalahkan Negara dan setelan target. Murni.
+ */
+export function profilesView({ store, accounts = [], names = new Map(), beatNegara = {}, beatLog = [], config = {} }) {
+  const labels = [...new Set([...accounts, ...Object.keys(store?.accounts ?? {})])];
+  return {
+    config,
+    beatLog: beatLog.slice(-50),
+    accounts: labels.map((label) => {
+      const rec = store?.accounts?.[label] ?? null;
+      const p = rec?.profile ?? null;
+      return {
+        nick: label,
+        name: names.get(label) || label,
+        at: rec?.at ?? null,
+        level: p?.level ?? null,
+        job: p?.job ?? null,
+        xp: p?.xp ?? null,
+        xpNext: p?.xpNext ?? null,
+        xpTotal: p?.xpTotal ?? null,
+        missions: p?.missions ?? [],
+        stats: p?.stats ?? null,
+        history: p?.history ?? [],
+        achievementsDone: (p?.achievements ?? []).filter((a) => a?.done).length,
+        achievementsTotal: ACHIEVEMENTS.length,
+        recent: (rec?.achievements ?? []).slice(-10),
+        beatNegara: beatNegara[label] ?? null,
+      };
+    }),
+  };
+}
+
+const ACHIEVE_KEYS = ['achieveTarget', 'beatNegaraAccount', 'beatNegaraChance'];
+/** Isian POST /api/achieve: hanya kunci yang dikenal (objek bukan = isian kosong, ditolak editConfig). */
+export function pickAchieve(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return null;
+  const out = Object.fromEntries(ACHIEVE_KEYS.filter((k) => k in body).map((k) => [k, body[k]]));
+  return Object.keys(out).length ? out : null;
+}
+
 /** Token per-run cocok? (header kustom: form/CSRF lintas situs tidak bisa mengirimnya tanpa preflight CORS). */
 export function authorized(headers, token) {
   const got = Buffer.from(String(headers?.[TOKEN_HEADER] ?? ''));
@@ -127,19 +267,28 @@ export function resolveControl(target, cmd, nicks) {
  * @param {{ port: number, getState: () => object, getShot: (nick: string) => Buffer|null,
  *   nicks: () => string[], onControl: (nick: string|null, cmd: string) => void, onPoll?: () => void,
  *   getConfig?: () => object, saveConfig?: (patch: object) => { errors: string[] },
- *   onClose?: (fn: () => void) => void, token?: string, getHistory?: () => object }} opts
+ *   onClose?: (fn: () => void) => void, token?: string, getHistory?: () => object,
+ *   getAchievements?: () => object, getProfiles?: () => object, staticDir?: string }} opts
  */
 export function startDashboard(opts) {
   const token = opts.token ?? randomBytes(24).toString('hex');
-  const html = readFileSync(new URL('./dashboard.html', import.meta.url), 'utf8')
-    .replace('__W62_TOKEN__', token)
-    .replace('__W62_TILES__', JSON.stringify(TILES.map((t) => [t.name, t.kind, t.province ?? null])));
+  const dir = opts.staticDir ?? DASHBOARD_DIR;
+  const index = join(dir, 'index.html');
+  // Dibaca sekali saat start; token ditanam di <meta>. Belum di-build = halaman penjelasan (API tetap jalan).
+  const html = existsSync(index) ? readFileSync(index, 'utf8').replace('__W62_TOKEN__', token) : NOT_BUILT;
   const server = createServer((req, res) => {
     opts.onPoll?.();
     const url = new URL(req.url, 'http://x');
     const send = (code, type, body, extra = {}) =>
       res.writeHead(code, { 'content-type': type, 'cache-control': 'no-store', ...extra }).end(body);
-    if (req.method === 'POST' && url.pathname === '/api/config' && opts.saveConfig) {
+    // POST /api/achieve: hanya target pencapaian & Kejar kalahkan Negara (berlaku mulai game berikutnya).
+    const saveTo =
+      url.pathname === '/api/config'
+        ? opts.saveConfig
+        : url.pathname === '/api/achieve' && opts.saveConfig
+          ? (body) => opts.saveConfig(pickAchieve(body))
+          : null;
+    if (req.method === 'POST' && saveTo) {
       if (!authorized(req.headers, token)) return send(403, 'text/plain', 'token salah');
       const chunks = [];
       let size = 0;
@@ -152,7 +301,7 @@ export function startDashboard(opts) {
       req.on('end', () => {
         let result;
         try {
-          result = opts.saveConfig(JSON.parse(Buffer.concat(chunks).toString('utf8')));
+          result = saveTo(JSON.parse(Buffer.concat(chunks).toString('utf8')));
         } catch (e) {
           result = {
             errors: [e instanceof SyntaxError ? 'Isian bukan JSON yang valid.' : `Gagal menyimpan: ${e.message}`],
@@ -175,13 +324,22 @@ export function startDashboard(opts) {
       for (const { nick, cmd } of list) opts.onControl(nick, cmd);
       return send(200, 'application/json', JSON.stringify({ ok: true, n: list.length }));
     }
-    if (req.method !== 'GET') return send(405, 'text/plain', 'method not allowed');
+    if (req.method !== 'GET' && req.method !== 'HEAD') return send(405, 'text/plain', 'method not allowed');
     const shot = url.pathname.match(/^\/shot\/(.+)\.jpg$/);
+    const asset = url.pathname.startsWith('/assets/') ? staticFile(dir, url.pathname) : null;
     if (url.pathname === '/') send(200, 'text/html; charset=utf-8', html, { 'x-frame-options': 'DENY' });
-    else if (url.pathname === '/api/config' && opts.getConfig) {
+    else if (asset) {
+      res
+        .writeHead(200, { 'content-type': asset.type, 'cache-control': 'public, max-age=31536000, immutable' })
+        .end(asset.body);
+    } else if (url.pathname === '/api/config' && opts.getConfig) {
       send(200, 'application/json', JSON.stringify(opts.getConfig()));
     } else if (url.pathname === '/api/history' && opts.getHistory) {
       send(200, 'application/json', JSON.stringify(opts.getHistory()));
+    } else if (url.pathname === '/api/achievements' && opts.getAchievements) {
+      send(200, 'application/json', JSON.stringify(opts.getAchievements()));
+    } else if (url.pathname === '/api/profiles' && opts.getProfiles) {
+      send(200, 'application/json', JSON.stringify(opts.getProfiles()));
     } else if (url.pathname === '/api/state') send(200, 'application/json', JSON.stringify(opts.getState()));
     else if (shot && opts.getShot(decodeURIComponent(shot[1]))) {
       send(200, 'image/jpeg', opts.getShot(decodeURIComponent(shot[1])));

@@ -115,3 +115,11 @@ if (!files['manifest.json']) throw new Error('Zip gagal: manifest.json tidak ada
 writeFileSync(zipPath, zipSync(files, { level: 9 }));
 cpSync(zipPath, join(DIST, 'warga62-autoplay-extension.zip'));
 console.log(`Selesai: dist/bot.js, dist/extension/, dist/${zipName} (${Object.keys(files).length} file)`);
+
+// 6. Dashboard runner (React + shadcn/ui, src/dashboard) -> dist/dashboard/. Hanya devDependencies; runner cukup
+//    membaca file hasil build. Lewati dengan W62_SKIP_DASHBOARD=1 (mis. build cepat bot saja).
+if (!process.env.W62_SKIP_DASHBOARD) {
+  const { build: vite } = await import('vite');
+  await vite({ configFile: join(SRC, 'dashboard', 'vite.config.js') });
+  console.log('Selesai: dist/dashboard/');
+}

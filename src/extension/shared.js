@@ -63,6 +63,7 @@ export function fillOwnDefaults(cfg) {
   const empty = (v) => typeof v !== 'string' || !v.trim();
   if (next.role === 'host' && empty(next.hostName)) next.hostName = me;
   if (next.mode === 'grind' && empty(next.winnerName)) next.winnerName = me;
+  if (next.mode === 'achieve' && empty(next.achieveTarget)) next.achieveTarget = me;
   return next;
 }
 
