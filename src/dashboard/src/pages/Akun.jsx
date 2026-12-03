@@ -52,7 +52,9 @@ function Screen({ a }) {
     return (
       <div className="flex w-full items-center gap-2 rounded-lg border border-dashed px-3 py-3 text-sm text-muted-foreground">
         <ImageOffIcon className="size-4" aria-hidden="true" />
-        Screenshot belum ada (diambil selama dashboard terbuka)
+        {a.headless === false
+          ? 'Jendela browser tampil: tonton gameplay langsung di jendela Chromium (screenshot dimatikan supaya tidak berkedip).'
+          : 'Screenshot belum ada (diambil selama dashboard terbuka)'}
       </div>
     );
   }

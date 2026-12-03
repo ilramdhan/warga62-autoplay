@@ -351,7 +351,7 @@ function dashState() {
     try {
       path = d.page && !d.page.isClosed() ? new URL(d.page.url()).pathname : null;
     } catch {}
-    const { mode, role, state, paused, stale, logs, status, profile, levelStart, games } = d;
+    const { mode, role, state, paused, stale, logs, status, profile, levelStart, games, headless } = d;
     const hasShot = Boolean(d.shot);
     return {
       nick,
@@ -368,6 +368,7 @@ function dashState() {
       levelStart,
       games,
       hasShot,
+      headless,
     };
   });
   const roster = current?.accounts ?? [];
@@ -376,6 +377,7 @@ function dashState() {
     startedAt: STARTED_AT,
     idle,
     roster,
+    forceHeadful: Boolean(launch?.forceHeadful),
     stopPending,
     applyPending,
     accounts,
@@ -547,7 +549,8 @@ function saveConfig(patch) {
     const cold = (c) => JSON.stringify({ ...c, ...Object.fromEntries(HOT_FIELDS.map((k) => [k, 0])), achieveRole: 0 });
     const hotOnly = d.running && cold(cfg) === cold(JSON.parse(d.running)) && JSON.stringify(cfg) !== d.running;
     // Bot sedang dihentikan: pengaturan baru langsung dipakai saat "Mulai bot", tidak perlu ditandai.
-    d.stale = !idle && !hotOnly && JSON.stringify(cfg) !== d.running;
+    const windowChanged = d.headless !== undefined && d.headless !== headlessNow();
+    d.stale = !idle && !hotOnly && (JSON.stringify(cfg) !== d.running || windowChanged);
     if (hotOnly) {
       Object.assign(d, { cfg, running: JSON.stringify(cfg) });
       d.setCfg?.(cfg);
@@ -571,9 +574,11 @@ function saveConfig(patch) {
 let launch = null;
 const tasks = [];
 const notRunning = (acc) => !dash.has(acc) || dash.get(acc).state === 'berhenti';
+/** Headless dari config terbaru (bisa diubah di dashboard); flag --headful selalu menampilkan jendela. */
+const headlessNow = () => (launch.forceHeadful ? false : current.raw.headless !== false);
 function startAccount(acc) {
   const i = launch.all.indexOf(acc);
-  tasks.push(superviseAccount(launch.pw, acc, i < 0 ? 0 : i, launch.headless, launch.botSource));
+  tasks.push(superviseAccount(launch.pw, acc, i < 0 ? 0 : i, launch.botSource));
 }
 async function startMissing() {
   if (!launch || shuttingDown || idle) return;
@@ -588,7 +593,7 @@ async function startMissing() {
   }
 }
 
-async function superviseAccount(pw, account, idx, headless, botSource) {
+async function superviseAccount(pw, account, idx, botSource) {
   const dir = join(PROFILES, safeDir(account));
   const d = { mode: '', role: '', state: 'memulai', paused: false, stale: false, logs: [], status: null };
   Object.assign(d, { table: null, shot: null, page: null, restart: null, profile: null, levelStart: null });
@@ -611,6 +616,8 @@ async function superviseAccount(pw, account, idx, headless, botSource) {
       Object.assign(d, { mode: cfg.mode, role: cfg.role, stale: false, running: JSON.stringify(cfg), cfg });
     }
     d.wantNew = false;
+    const headless = headlessNow();
+    d.headless = headless;
     let ctx;
     let lastEvent = Date.now();
     let restart;
@@ -672,9 +679,12 @@ async function superviseAccount(pw, account, idx, headless, botSource) {
 
       d.state = 'online';
       // Screenshot hanya bila ada tab dashboard yang polling <10 dtk terakhir (tab ditutup = tanpa biaya).
+      // Jendela terlihat (headful): tanpa screenshot berkala. Tiap screenshot memaksa Chromium menggambar ulang
+      // halaman sehingga jendela game berkedip; jendelanya sendiri sudah bisa ditonton.
+      d.shot = null;
       let shooting = false;
       const shotTimer = setInterval(async () => {
-        if (shooting || Date.now() - dashPolledAt > 10000 || page.isClosed()) return;
+        if (!headless || shooting || Date.now() - dashPolledAt > 10000 || page.isClosed()) return;
         shooting = true;
         d.shot = await page.screenshot({ type: 'jpeg', quality: 50 }).catch(() => d.shot);
         shooting = false;
@@ -749,7 +759,6 @@ async function cmdRun(args) {
   }
   if (!existsSync(BOT_JS)) throw new Error('dist/bot.js belum ada. Jalankan: npm run build');
   const raw = readJson(file);
-  const headless = args.headful ? false : raw.headless !== false;
   // Validasi config tiap akun SEBELUM membuka browser: config salah = berhenti dengan kode non-nol.
   try {
     current = { file, raw, ...planRun(raw) };
@@ -766,7 +775,7 @@ async function cmdRun(args) {
   // Guest dulu, host terakhir (jeda 2 detik).
   const ordered = [...accounts.filter((a) => a !== raw.hostName), ...accounts.filter((a) => a === raw.hostName)];
   console.log(
-    `Menjalankan ${ordered.length} akun (${headless ? 'headless' : 'headful'}). Tekan Ctrl+C untuk berhenti.\nRekaman sesi: ${logFile}`,
+    `Menjalankan ${ordered.length} akun (${args.headful || raw.headless === false ? 'jendela terlihat' : 'headless'}). Tekan Ctrl+C untuk berhenti.\nRekaman sesi: ${logFile}`,
   );
   for (const acc of accounts) {
     const nick = nicks.has(acc) ? ` (nick ${JSON.stringify(nicks.get(acc))})` : ' (nick belum terbaca)';
@@ -808,7 +817,13 @@ async function cmdRun(args) {
     historyLoading = false;
     console.error(`Gagal membaca riwayat sesi: ${e.message}`);
   });
-  launch = { pw, headless, botSource, all: raw.accounts, dashboard: Boolean(args.dashboard) };
+  launch = {
+    pw,
+    botSource,
+    all: raw.accounts,
+    dashboard: Boolean(args.dashboard),
+    forceHeadful: Boolean(args.headful),
+  };
   // Dengan dashboard: bot belum jalan sampai "Mulai bot" ditekan (atur akun/mode dulu). `--now` = langsung jalan.
   if (args.dashboard && !args.now) {
     idle = true;

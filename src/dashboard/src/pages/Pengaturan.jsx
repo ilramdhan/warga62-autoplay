@@ -63,6 +63,7 @@ function formOf(raw) {
     roster: raw.roster ?? accs,
     winnerName: raw.winnerName ?? accs[0],
     minStart: String(raw.timing?.minStartPlayers ?? 2),
+    showWindows: raw.headless === false,
   };
 }
 
@@ -164,6 +165,7 @@ export default function Pengaturan() {
       roster: accs.filter((a) => f.roster.includes(a)),
       winnerName: f.winnerName,
       timing: { minStartPlayers: minN },
+      headless: !f.showWindows,
     };
     const r = await post('/api/config', body);
     setBusy(false);
@@ -226,12 +228,29 @@ export default function Pengaturan() {
               1 bot jadi tamu
             </Button>
             <span className="text-sm text-muted-foreground">
-              {f.roster.length} bot = {f.roster.length} jendela
+              {f.roster.length} bot
+              {f.showWindows || st?.forceHeadful ? ` = ${f.roster.length} jendela` : ' (tanpa jendela)'}
               {f.roster.includes(f.hostName)
                 ? ` · host ${f.hostName} (bot membuat room)`
                 : ` · host ${f.hostName} dimainkan manual (bot menunggu undangan)`}
             </span>
           </div>
+          <Field orientation="horizontal" className="pt-3">
+            <Switch
+              id="show-windows"
+              checked={f.showWindows || Boolean(st?.forceHeadful)}
+              disabled={Boolean(st?.forceHeadful)}
+              onCheckedChange={(v) => set({ showWindows: v })}
+            />
+            <FieldContent>
+              <FieldLabel htmlFor="show-windows">Tampilkan jendela browser bot</FieldLabel>
+              <FieldDescription>
+                {st?.forceHeadful
+                  ? 'Runner dijalankan dengan --headful: jendela selalu tampil.'
+                  : 'Nyala: gameplay bot terlihat di jendela Chromium (screenshot dashboard dimatikan supaya jendela tidak berkedip). Mati: tanpa jendela, pantau lewat screenshot di dashboard. Berlaku saat Mulai bot / restart akun.'}
+              </FieldDescription>
+            </FieldContent>
+          </Field>
         </CardHeader>
         <RadioGroup value={f.hostName} onValueChange={(v) => set({ hostName: v })} aria-label="Host" asChild>
           <div>
