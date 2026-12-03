@@ -4,6 +4,22 @@ Semua perubahan penting pada proyek ini dicatat di berkas ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
+## [2.13.0](https://github.com/ilramdhan/warga62-autoplay/compare/v2.12.0...v2.13.0) (2026-12-03)
+
+
+### Features
+
+* **dashboard:** Mulai/Hentikan bot, preset akun, perbaikan simpan Pengaturan ([#60](https://github.com/ilramdhan/warga62-autoplay/issues/60)) ([7c48f77](https://github.com/ilramdhan/warga62-autoplay/commit/7c48f776ea75ccc8d489cc280f2d42ad4b555509))
+* **dashboard:** preset 1 bot jadi host / jadi tamu ([#62](https://github.com/ilramdhan/warga62-autoplay/issues/62)) ([39b815b](https://github.com/ilramdhan/warga62-autoplay/commit/39b815be5bfeb47a9660275f52adf1f30bc1be8d))
+* **dashboard:** sakelar tampilkan jendela browser; tanpa screenshot saat jendela tampil ([#64](https://github.com/ilramdhan/warga62-autoplay/issues/64)) ([b9ba30b](https://github.com/ilramdhan/warga62-autoplay/commit/b9ba30bca248e1b3ef9d3157e0cf53114c1a7f91))
+
+
+### Bug Fixes
+
+* **dashboard:** target pencapaian tidak kembali ke nilai lama; ganti mode akun Kejar Negara tidak ditolak ([#66](https://github.com/ilramdhan/warga62-autoplay/issues/66)) ([e4c1790](https://github.com/ilramdhan/warga62-autoplay/commit/e4c17909c8b013169138d7de1e2a773b2055181f))
+* **host-plan:** kursi room mode achieve tidak lagi terpotong ke 4 ([#67](https://github.com/ilramdhan/warga62-autoplay/issues/67)) ([b884856](https://github.com/ilramdhan/warga62-autoplay/commit/b884856cb3bdad8eeb3fd42b773f0ddad89eba8e))
+* **runner:** satu browser per akun; cegah pengawas ganda (ProcessSingleton) ([#65](https://github.com/ilramdhan/warga62-autoplay/issues/65)) ([357eb86](https://github.com/ilramdhan/warga62-autoplay/commit/357eb866da94e3155ec3b4df17303ab878047792))
+
 ## [2.12.0](https://github.com/ilramdhan/warga62-autoplay/compare/v2.11.1...v2.12.0) (2026-12-03)
 
 
