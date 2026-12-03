@@ -52,6 +52,17 @@ test('editConfig: tolak publik, host di luar accounts, pemenang non-grind, nilai
   assert.match(editConfig(cfg, form({ hostName: 'x' })).errors[0], /Host harus/);
   assert.match(editConfig(cfg, form({ winnerName: 'a' })).errors[0], /Pemenang "a"/);
   assert.match(editConfig(cfg, form({ room: { seed: 1 } })).errors[0], /tidak bisa diubah/);
+  // Akun Kejar kalahkan Negara diganti mode non-Arena: fitur dimatikan, Simpan tetap jalan.
+  const bnCfg = {
+    ...cfg,
+    accountModes: { a: 'arena', b: 'grind', c: 'grind' },
+    beatNegaraAccount: 'a',
+    winnerName: 'b',
+  };
+  const off = editConfig(bnCfg, form({ modes: { a: 'normal', b: 'normal', c: 'normal' } }));
+  assert.deepEqual(off.errors, []);
+  assert.equal(off.config.beatNegaraAccount, '');
+  assert.match(off.notes[0], /dimatikan/);
   // Tampilkan jendela browser dari dashboard.
   assert.equal(editConfig(cfg, form({ headless: false })).config.headless, false);
   assert.match(editConfig(cfg, form({ headless: 'ya' })).errors[0], /true\/false/);

@@ -176,10 +176,14 @@ export default function Pengaturan() {
     }
     const hostChanged = body.hostName !== raw.hostName;
     await load();
+    const notes = r.data?.notes ?? [];
     toast.success('Tersimpan ke runner.config.json', {
-      description: hostChanged
-        ? 'Host berganti: semua akun perlu restart supaya berlaku.'
-        : 'Berlaku setelah akun yang berubah di-restart.',
+      description: [
+        hostChanged
+          ? 'Host berganti: semua akun perlu restart supaya berlaku.'
+          : 'Berlaku setelah akun yang berubah di-restart.',
+        ...notes,
+      ].join(' '),
     });
   };
 

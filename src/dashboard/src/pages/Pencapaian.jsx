@@ -43,10 +43,16 @@ function TargetSettings({ profiles, accounts }) {
   const cfg = profiles?.config ?? {};
   const [form, setForm] = useState(null);
   const [busy, setBusy] = useState(false);
-  // Isian mengikuti server sampai pengguna mengubahnya.
+  // Isian mengikuti server sampai pengguna mengubahnya. Setelah Simpan, isian baru dilepas saat server sudah
+  // mengirim nilai yang sama (bukan langsung), supaya pilihan tidak sempat kembali ke nilai lama.
   useEffect(() => {
-    if (!busy) setForm(null);
-  }, [cfg.achieveTarget, cfg.beatNegaraAccount, cfg.beatNegaraChance, busy]);
+    if (busy || !form) return;
+    const same =
+      (cfg.achieveTarget ?? '') === form.achieveTarget &&
+      (cfg.beatNegaraAccount ?? '') === form.beatNegaraAccount &&
+      (cfg.beatNegaraChance ?? 0) === form.beatNegaraChance;
+    if (same) setForm(null);
+  }, [cfg.achieveTarget, cfg.beatNegaraAccount, cfg.beatNegaraChance, busy, form]);
   const v = form ?? {
     achieveTarget: cfg.achieveTarget ?? '',
     beatNegaraAccount: cfg.beatNegaraAccount ?? '',
@@ -60,7 +66,6 @@ function TargetSettings({ profiles, accounts }) {
     setBusy(false);
     if (r.ok) {
       toast.success('Tersimpan', { description: 'Berlaku mulai game berikutnya, tanpa restart.' });
-      setForm(null);
       reloadProfiles();
     } else {
       toast.error('Tidak disimpan', { description: (r.data?.errors ?? [String(r.data)]).join(' ') });
@@ -107,15 +112,22 @@ function TargetSettings({ profiles, accounts }) {
               <SelectContent>
                 <SelectGroup>
                   <SelectItem value={NONE}>Mati</SelectItem>
-                  {labels.map((n) => (
-                    <SelectItem key={n} value={n}>
-                      {n}
-                    </SelectItem>
-                  ))}
+                  {labels.map((n) => {
+                    const mode = accounts.find((a) => a.nick === n)?.mode;
+                    const off = Boolean(mode) && mode !== 'arena';
+                    return (
+                      <SelectItem key={n} value={n} disabled={off}>
+                        {n}
+                        {off ? ' (bukan Arena)' : ''}
+                      </SelectItem>
+                    );
+                  })}
                 </SelectGroup>
               </SelectContent>
             </Select>
-            <FieldDescription>Hanya berlaku untuk akun bermode Arena.</FieldDescription>
+            <FieldDescription>
+              Hanya akun bermode Arena. Ganti mode akun ini ke non-Arena di Pengaturan = fitur ini dimatikan otomatis.
+            </FieldDescription>
           </Field>
           <Field data-disabled={!v.beatNegaraAccount || undefined}>
             <div className="flex items-baseline justify-between">

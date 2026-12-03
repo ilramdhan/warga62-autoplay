@@ -533,7 +533,7 @@ function printEvent(idx, nick, ev) {
 
 /** Simpan isian Pengaturan dashboard: validasi seperti startup, tulis atomik, berlaku saat browser restart. */
 function saveConfig(patch) {
-  const { config, errors } = editConfig(current.raw, patch);
+  const { config, errors, notes = [] } = editConfig(current.raw, patch);
   if (errors.length) return { errors };
   const tmp = `${current.file}.tmp`;
   writeFileSync(tmp, `${JSON.stringify(config, null, 2)}\n`);
@@ -571,7 +571,7 @@ function saveConfig(patch) {
   }
   // Akun yang baru dicentang langsung dijalankan: ia hanya menunggu di beranda sampai host (setelah restart) mengundang.
   startMissing();
-  return { errors: [] };
+  return { errors: [], notes };
 }
 
 /** Peluncur akun (diisi cmdRun) supaya akun yang dicentang "ikut main" dari dashboard bisa dijalankan. */
