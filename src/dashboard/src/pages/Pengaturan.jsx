@@ -136,6 +136,17 @@ export default function Pengaturan() {
     setDirty(true);
   };
   const setRoom = (k, v) => set({ room: { ...f.room, [k]: v } });
+  // Preset 1 bot: bot = akun bot sekarang (host bila host ikut main). Tamu: host pindah ke akun manual pertama.
+  const solo = (asHost) => {
+    const bot = f.roster.includes(f.hostName) ? f.hostName : (f.roster[0] ?? accs[0]);
+    const manualHost = f.hostName !== bot ? f.hostName : accs.find((a) => a !== bot);
+    set({
+      roster: [bot],
+      hostName: asHost ? bot : manualHost,
+      modes: { ...f.modes, [bot]: f.modes[bot] === 'grind' ? 'arena' : f.modes[bot] },
+      minStart: String(f.room.maxPlayers ?? 8),
+    });
+  };
   const minN = Number(f.minStart);
   const minBad = !/^\d+$/.test(f.minStart.trim()) || minN < 2 || minN > 8;
   const anyGrind = accs.some((a) => f.modes[a] === 'grind');
@@ -208,25 +219,17 @@ export default function Pengaturan() {
             >
               Semua akun bot ({accs.length} jendela)
             </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                const solo = f.roster.includes(f.hostName) ? f.hostName : (f.roster[0] ?? accs[0]);
-                set({
-                  roster: [solo],
-                  hostName: solo,
-                  modes: { ...f.modes, [solo]: f.modes[solo] === 'grind' ? 'arena' : f.modes[solo] },
-                  minStart: String(f.room.maxPlayers ?? 8),
-                });
-              }}
-            >
-              1 bot, sisanya manual
+            <Button type="button" size="sm" variant="outline" onClick={() => solo(true)}>
+              1 bot jadi host
+            </Button>
+            <Button type="button" size="sm" variant="outline" onClick={() => solo(false)}>
+              1 bot jadi tamu
             </Button>
             <span className="text-sm text-muted-foreground">
               {f.roster.length} bot = {f.roster.length} jendela
-              {f.roster.includes(f.hostName) ? '' : ' · host dimainkan manual'}
+              {f.roster.includes(f.hostName)
+                ? ` · host ${f.hostName} (bot membuat room)`
+                : ` · host ${f.hostName} dimainkan manual (bot menunggu undangan)`}
             </span>
           </div>
         </CardHeader>
