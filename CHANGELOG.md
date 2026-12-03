@@ -4,6 +4,13 @@ Semua perubahan penting pada proyek ini dicatat di berkas ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
+## [2.12.0](https://github.com/ilramdhan/warga62-autoplay/compare/v2.11.1...v2.12.0) (2026-12-03)
+
+
+### Features
+
+* **dashboard:** nick asli + id pemain, peluang juara, host dimainkan manual ([#58](https://github.com/ilramdhan/warga62-autoplay/issues/58)) ([5c81057](https://github.com/ilramdhan/warga62-autoplay/commit/5c8105770c3eb49124ea24a6df5f9b158ad1c98d))
+
 ## [2.11.1](https://github.com/ilramdhan/warga62-autoplay/compare/v2.11.0...v2.11.1) (2026-12-03)
 
 
