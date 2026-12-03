@@ -56,6 +56,12 @@ Mode bisa diganti di tengah pertandingan. Penjelasan lengkap heuristiknya ada di
 - **Monitor strategi**: posisi kas & cadangan, sikap bot (agresif/seimbang/bertahan), strategi yang sedang dipakai, kondisi tiap lawan (kas, kota, bangunan, provinsi, ancaman sewa, gaya main, tren), dan 15 keputusan terakhir beserta alasannya.
 - **Perencana pencapaian** (opsional): memilih aturan room & perilaku untuk mengejar pencapaian di halaman Profil.
 - **Chat & stiker** (opsional) di room sendiri.
+
+### Dashboard runner
+
+- **Mulai bot dari dashboard**: runner dengan `--dashboard` tidak langsung membuka browser. Pilih preset di Pengaturan (_Semua akun bot_, _1 bot jadi host_, _1 bot jadi tamu_), lalu tekan **Mulai bot**. Jumlah jendela = jumlah akun yang dicentang. **Hentikan bot** menutup browser bot tanpa menutup dashboard.
+- **Main bareng manual**: satu akun dijalankan bot (mis. Arena pintar), akun lain kamu mainkan sendiri dari browser/HP. Host boleh bot atau akun manual. Dashboard tetap menganalisa semua pemain di meja.
+- **Meja live**: nick di game + label profil + id pemain, perkiraan **peluang juara & kalah** tiap pemain (Negara ikut dihitung di mode Ronde), lencana AFK/Auto/putus/Lapas, kejadian game (beli, ambil alih, bangun, gadai, pinjaman, bangkrut, lewat START), pinjaman, gaji & biaya, setelan room.
 - **Tahan banting**: watchdog, pemulihan error, penanganan AFK, modal macet ditutup otomatis.
 
 ### Dua cara menjalankan
@@ -69,15 +75,19 @@ Mode bisa diganti di tengah pertandingan. Penjelasan lengkap heuristiknya ada di
 
 ### Runner: dashboard & terminal
 
-**Dashboard runner** (`--dashboard`, `http://127.0.0.1:6262`): kesehatan semua akun sekilas, akun pintar disorot, akun bermasalah muncul paling atas, klasemen, papan, kejadian gabungan, dan kontrol per akun.
+**Dashboard runner** (`--dashboard`, `http://127.0.0.1:6262`): kesehatan semua akun sekilas, akun bermasalah muncul paling atas, win rate & peringkat per mode, kekayaan bersih game berjalan, level & XP.
 
-<img src="docs/images/dashboard.png" alt="Dashboard runner: lintasan akun, klasemen, papan, kejadian, dan kartu tiap akun" />
+<img src="docs/images/dashboard.png" alt="Dashboard runner: ringkasan status akun, win rate per mode, kekayaan bersih, level dan XP" />
+
+**Meja**: peluang juara & kalah, AFK/Auto/putus, id pemain, papan, insight bot, pinjaman, dan kejadian game.
+
+<img src="docs/images/dashboard-meja.png" alt="Halaman Meja: tabel pemain dengan peluang juara, papan, insight bot, pinjaman, dan kejadian game" />
 
 <table>
   <tr>
     <td width="62%" valign="top">
-      <b>Pengaturan</b>: mode tiap akun, host, aturan room. Disimpan ke <code>runner.config.json</code>, diterapkan di antara game.<br /><br />
-      <img src="docs/images/dashboard-pengaturan.png" alt="Halaman Pengaturan dashboard runner" />
+      <b>Pengaturan</b>: preset akun, mode tiap akun, host, aturan room. Disimpan ke <code>runner.config.json</code>, diterapkan di antara game.<br /><br />
+      <img src="docs/images/dashboard-preset.png" alt="Pengaturan akun dengan preset 1 bot jadi tamu: satu akun bot Arena, akun lain main manual" />
     </td>
     <td valign="top">
       <b>Di ponsel</b> (390 px)<br /><br />
@@ -143,10 +153,10 @@ npm run build
 cp src/runner/runner.config.example.json runner.config.json   # lalu edit nick akun
 npm run accounts -- login-all                                # login manual sekali per akun (Cmd+Q tiap selesai)
 npm run accounts -- status                                   # cek semua profil
-caffeinate -i npm run accounts -- start                      # headless + dashboard http://127.0.0.1:6262, Mac tidak tidur
+caffeinate -i npm run accounts -- start                      # dashboard http://127.0.0.1:6262, Mac tidak tidur
 ```
 
-Satu akun bisa main mode pintar sementara sisanya Grinding XP atau Normal (lawan biasa setara Autopilot, tanpa kirim uang) lewat `smartAccounts` di config. Linux/Windows: lihat [cara mencegah komputer tidur](docs/runner.md#mencegah-komputer-tidur).
+Buka dashboard, pilih preset di **Pengaturan**, lalu tekan **Mulai bot**. Satu akun bisa main mode pintar sementara sisanya Grinding XP atau Normal (lawan biasa setara Autopilot, tanpa kirim uang), atau kamu mainkan sendiri secara manual. Linux/Windows: lihat [cara mencegah komputer tidur](docs/runner.md#mencegah-komputer-tidur).
 
 Detail: [docs/runner.md](docs/runner.md). Pemula dengan banyak akun: [docs/panduan-8-akun.md](docs/panduan-8-akun.md) (`npm run accounts`).
 

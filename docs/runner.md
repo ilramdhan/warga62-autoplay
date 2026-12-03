@@ -2,9 +2,17 @@
 
 Runner membuka satu browser Chromium terpisah untuk tiap akun (profil sendiri-sendiri) dan menjalankan bot yang sama dengan extension. Cocok untuk menjalankan 2 sampai 8 akun sekaligus tanpa jendela terbuka.
 
-**Main bareng manual:** runner juga bisa menjalankan 1 akun saja. Centang hanya akun bot di "Ikut main", pilih akun yang kamu mainkan manual sebagai Host, lalu undang akun bot dari browser/HP-mu. Akun manual lain cukup ada di daftar akun milikmu supaya lolos pengaman. Dashboard tetap menganalisa semua pemain di meja. Bot juga boleh jadi host sendirian (hanya 1 akun dicentang): bot membuat room tanpa mengundang siapa pun, kamu bergabung manual dengan kode room, dan bot menekan Mulai main setelah `minStartPlayers` pemain hadir. Tambahkan `--headful` untuk melihat jendela game bot secara langsung.
+**Dengan `--dashboard`, bot tidak langsung jalan.** Buka dashboard, atur akun di **Pengaturan**, lalu tekan **Mulai bot**: jumlah jendela = jumlah akun yang dicentang "Ikut main". Tambahkan `--now` untuk langsung menjalankan bot seperti dulu.
 
-**Dengan `--dashboard`, bot tidak langsung jalan.** Atur akun di Pengaturan (preset "Semua akun bot" atau "1 bot, sisanya manual"), lalu tekan **Mulai bot**: jumlah jendela = jumlah akun yang dicentang. **Hentikan bot** menutup browser bot tapi dashboard tetap jalan, jadi kamu bisa ganti pengaturan lalu Mulai lagi. Tambahkan `--now` untuk langsung menjalankan bot seperti dulu.
+Preset di Pengaturan → Akun:
+
+| Preset          | Hasil                                                                                                                        |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Semua akun bot  | Semua akun dicentang dan dijalankan bot (satu jendela per akun)                                                              |
+| 1 bot jadi host | Hanya akun bot yang dicentang dan menjadi host: membuat room tanpa mengundang, mulai saat `Minimal pemain untuk mulai` hadir |
+| 1 bot jadi tamu | Hanya akun bot yang dicentang; host dipindah ke akun yang kamu mainkan manual. Bot menunggu undangan dari host itu           |
+
+Akun yang tidak dicentang ditandai **Main manual**: tetap dianggap akun milikmu oleh pengaman, jadi boleh ada di room. Dashboard tetap menganalisa semua pemain di meja (kekayaan, peluang juara, AFK/Auto/putus, kejadian), termasuk yang dimainkan manual. Jangan login akun bot di browser lain selama runner jalan: game menolak sesi ganda.
 
 > **Gunakan dengan bijak.** Hanya untuk akun milikmu sendiri di room **Privat** atau **Teman**.
 
@@ -46,7 +54,7 @@ npm run runner -- doctor
 npm run runner -- run --config runner.config.json
 ```
 
-Tambahkan `--headful` untuk melihat jendela browser. **Berhenti:** `Ctrl+C` pertama = berhenti **setelah game yang sedang berjalan selesai** (bot tetap main sampai layar hasil, lalu browser ditutup sebelum host menekan Main lagi; kalau tidak ada game berjalan, langsung berhenti). `Ctrl+C` kedua = paksa berhenti sekarang. Di dashboard: tombol `Berhenti setelah game selesai` (bisa dibatalkan dengan `Batalkan berhenti`) dan `Paksa berhenti sekarang`. Kalau layar hasil tidak pernah datang, runner berhenti paksa setelah 2 jam. Dalam mode `--headful`, menutup jendela sebuah akun menghentikan akun itu saja (tidak dibuka ulang).
+Tambahkan `--headful` untuk melihat jendela browser. **Berhenti:** `Ctrl+C` pertama = berhenti **setelah game yang sedang berjalan selesai** (bot tetap main sampai layar hasil, lalu browser ditutup sebelum host menekan Main lagi; kalau tidak ada game berjalan, langsung berhenti). `Ctrl+C` kedua = paksa berhenti sekarang. Di dashboard: `Hentikan bot setelah game selesai` / `Hentikan bot sekarang` menutup browser bot tapi dashboard tetap jalan (ganti pengaturan lalu `Mulai bot` lagi); `Tutup runner & dashboard` sama dengan `Ctrl+C`. Kalau layar hasil tidak pernah datang, runner berhenti paksa setelah 2 jam. Dalam mode `--headful`, menutup jendela sebuah akun menghentikan akun itu saja (tidak dibuka ulang).
 
 Tambahkan `--dashboard [port]` (bawaan 6262) untuk memantau dan mengendalikan semua akun di browser: buka `http://127.0.0.1:6262`. Lihat [Dashboard](#dashboard).
 
@@ -81,11 +89,13 @@ Data diambil dengan polling: `/api/state` tiap 2 dtk, `/api/history` tiap 30 dtk
   ukuran penuh; hanya diambil selama dashboard terbuka), status bot, keputusan + alasan, insight, posisi kini, statistik
   sesi, tab **Misi & statistik** (Kerja Bakti dengan progres, statistik profil, per peta/tingkat), **Riwayat match**
   (dari profil game), **Log** (log terakhir + pencapaian terbaru).
-- **Meja:** pemain (kekayaan, selisih ke pemimpin, kas, nilai aset & jumlah kota, utang, piutang, provinsi lengkap, posisi,
-  kartu simpanan, lencana giliran/Lapas/lewati/bangkrut/AFK/Auto/putus/bot dijeda/bukan akunmu), papan 48 petak (bingkai =
+- **Meja:** pemain (nick di game + label profil + id pemain, kekayaan, selisih ke pemimpin, **peluang juara & kalah**,
+  kas, nilai aset & jumlah kota, utang, piutang, provinsi lengkap, posisi, kartu simpanan, lencana
+  giliran/Lapas/lewati/bangkrut/AFK/Auto/putus/bot dijeda/bukan akunmu; Negara ikut diperingkat di mode Ronde), papan 48 petak (bingkai =
   pemilik, `P1–P12` = provinsi, garis kecil = level bangunan, pudar = digadai, token pemain; arahkan kursor untuk detail),
   insight bot per akun (sikap, risiko sewa, posisi terhadap Kas Negara, pemimpin, catatan & strategi, tabel lawan), urutan
-  giliran, Kas Negara, gaji & biaya (tol, parkir, denda, jaminan), setelan room, pinjaman, kejadian game, klasemen akhir
+  giliran, Kas Negara, gaji & biaya (tol, parkir, denda, jaminan), setelan room (tempo, akses, kursi), pinjaman,
+  kejadian game (disusun dari perubahan state antar snapshot, 30 terakhir), klasemen akhir
   (di layar hasil), ruang tunggu (terhubung/AFK, host) dan peringatan pemain asing.
 - **Pencapaian:** rencana game berikutnya (fokus, setelan room, yang harus manual, catatan), setelan **Target** (akun utama,
   Kejar kalahkan Negara + peluang, statistik di atas Negara) via `POST /api/achieve`, dan matriks akun × semua pencapaian
@@ -99,26 +109,31 @@ Data diambil dengan polling: `/api/state` tiap 2 dtk, `/api/history` tiap 30 dtk
 - **Peringatan:** judul tab menampilkan jumlah akun bermasalah. Tombol lonceng = notifikasi browser sekali per masalah
   serius baru (error, browser mati, pemain asing, akun diam lama); pilihan disimpan di browser.
 
-Data meja diambil dari snapshot ringkas yang dikirim bot (`status.table`, dari state game yang sudah dibersihkan dari seed/rng, paling sering tiap 1,5 dtk dan hanya bila berubah). Semua akun melihat meja yang sama; dashboard memakai snapshot terbaru.
+Data meja diambil dari snapshot ringkas yang dikirim bot (`status.table`, dari state game yang sudah dibersihkan dari seed/rng, paling sering tiap 1,5 dtk dan hanya bila berubah). AFK/Auto/terputus dan setelan room dibaca dari data room yang juga dipakai layar game. Semua akun melihat meja yang sama; dashboard memakai snapshot terbaru.
+
+**Peluang juara** adalah perkiraan sederhana, bukan prediksi: bobot tiap pemain = (kekayaan bersih ÷ kekayaan pemimpin)^k, dengan k naik dari 1 di awal game ke 5 di ronde terakhir. Di layar hasil, pemenang = 100%.
 
 **Kontrol** (per akun di halaman Akun, untuk semua akun di menu `Kontrol runner`). Ini hanya mengendalikan runner/loop bot; dashboard **tidak** pernah melakukan aksi di game.
 
-| Tombol                                                | Efek                                                                                              |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `Jeda bot`                                            | Loop bot berhenti, browser tetap terbuka. Bertahan saat halaman dimuat ulang atau browser restart |
-| `Lanjutkan bot`                                       | Loop bot jalan lagi                                                                               |
-| `Muat ulang` / `Muat ulang halaman game`              | Membuka ulang beranda game                                                                        |
-| `Restart` / `Restart browser…`                        | Menutup dan membuka ulang browser akun itu (seperti pemulihan crash; ada konfirmasi)              |
-| `Berhenti setelah game selesai` / `Batalkan berhenti` | Sama dengan `Ctrl+C` pertama: tunggu game selesai lalu berhenti                                   |
-| `Paksa berhenti sekarang`                             | Sama dengan `Ctrl+C` kedua (ada konfirmasi)                                                       |
+| Tombol                                                    | Efek                                                                                              |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `Jeda bot`                                                | Loop bot berhenti, browser tetap terbuka. Bertahan saat halaman dimuat ulang atau browser restart |
+| `Lanjutkan bot`                                           | Loop bot jalan lagi                                                                               |
+| `Muat ulang` / `Muat ulang halaman game`                  | Membuka ulang beranda game                                                                        |
+| `Restart` / `Restart browser…`                            | Menutup dan membuka ulang browser akun itu (seperti pemulihan crash; ada konfirmasi)              |
+| `Mulai bot`                                               | Menjalankan akun yang dicentang "Ikut main" (muncul saat bot belum/tidak jalan)                   |
+| `Hentikan bot setelah game selesai` / `Batalkan berhenti` | Tunggu game selesai, lalu tutup browser bot; dashboard tetap jalan                                |
+| `Hentikan bot sekarang`                                   | Tutup browser bot sekarang; dashboard tetap jalan (ada konfirmasi)                                |
+| `Tutup runner & dashboard`                                | Sama dengan `Ctrl+C` kedua (ada konfirmasi)                                                       |
 
 **Pengaturan** (halaman sendiri) mengubah `runner.config.json` tanpa mengedit file:
 
 - Room (untuk host): akses (hanya `Privat`/`Teman` dari dashboard), mode Survival/Ronde, batas ronde (saat Ronde), tingkat, modal awal, maks. pemain, tempo, peta, malam penghargaan, atur room menurut pencapaian.
-- Per akun: ikut main (roster), mode (`Arena`, `Pencapaian`, `Grinding XP`, `Normal`) dan host (tepat satu). `Pemenang (grinding)` muncul bila ada akun grind.
-- `Minimal pemain untuk mulai` (`timing.minStartPlayers`).
+- Preset akun: `Semua akun bot`, `1 bot jadi host`, `1 bot jadi tamu` (lihat [Jalankan](#3-jalankan)).
+- Per akun: ikut main (roster, 1 sampai 8), mode (`Arena`, `Pencapaian`, `Grinding XP`, `Normal`; akun tidak dicentang = `Main manual`) dan host (tepat satu; boleh akun manual). `Pemenang (grinding)` muncul bila ada akun grind.
+- `Minimal pemain untuk mulai` (`timing.minStartPlayers`, 2 sampai Maks. pemain room; pemain manual ikut dihitung).
 
-`Simpan` memvalidasi persis seperti saat runner start; bila salah, pesan tampil di panel dan file tidak diubah. Bila valid, file ditulis atomik (field lain dipertahankan): mode per akun disimpan di `accountModes`, `mode` = mode terbanyak, `smartAccounts` = akun arena. Perubahan **tidak pernah** diterapkan di tengah game dan tidak mengganggu akun lain: akun yang config-nya berubah diberi status `perlu restart`. Tombol `Terapkan` (spanduk, atau bar Simpan) me-restart **hanya akun yang berubah**, di antara game; kalau game sedang berjalan, penerapan ditunda sampai layar hasil (`game_over`). Pemulihan crash/watchdog tetap memakai config lama. Ganti host = semua akun berubah, jadi semuanya di-restart dan host baru membuat room baru.
+`Simpan` memvalidasi persis seperti saat runner start; bila salah, pesan tampil di panel dan file tidak diubah. Bila valid, file ditulis atomik (field lain dipertahankan): mode per akun disimpan di `accountModes`, `mode` = mode terbanyak, `smartAccounts` = akun arena. Saat bot dihentikan, pengaturan yang disimpan langsung dipakai pada `Mulai bot` berikutnya. Saat bot jalan, perubahan **tidak pernah** diterapkan di tengah game dan tidak mengganggu akun lain: akun yang config-nya berubah diberi status `perlu restart`. Tombol `Terapkan` (spanduk, atau bar Simpan) me-restart **hanya akun yang berubah**, di antara game; kalau game sedang berjalan, penerapan ditunda sampai layar hasil (`game_over`). Pemulihan crash/watchdog tetap memakai config lama. Ganti host = semua akun berubah, jadi semuanya di-restart dan host baru membuat room baru.
 
 Bot yang dijeda tidak bermain; bila terlalu lama, game bisa menganggap akun itu AFK dan menyalakan Autopilot.
 
@@ -142,7 +157,7 @@ Bentuknya sama dengan konfigurasi extension, ditambah:
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `lowGraphics`       | `true` (bawaan): browser runner memakai grafis **Ringan** game (tanpa bayangan/antialias, resolusi 1x, lingkungan diam), ±30% CPU lebih hemat per akun. `false` = grafis normal                                                                                                                 |
 | `headless`          | `true` (bawaan) tanpa jendela; `--headful` menimpa                                                                                                                                                                                                                                              |
-| `accounts`          | 2 sampai 8 nick milikmu yang ikut main (roster; tiap akun dijalankan); tidak boleh melebihi `room.maxPlayers`                                                                                                                                                                                   |
+| `accounts`          | nick milikmu (akun bot dan akun yang dimainkan manual); dijalankan semua bila `roster` tidak ada                                                                                                                                                                                                |
 | `knownAccounts`     | opsional: nick milikmu lain yang boleh ada di room tanpa menjeda bot (tidak dijalankan, tidak diundang)                                                                                                                                                                                         |
 | `hostName`          | nick host; akun ini jadi `host`, sisanya `guest`                                                                                                                                                                                                                                                |
 | `winnerName`        | akun pemenang untuk mode `grind`                                                                                                                                                                                                                                                                |

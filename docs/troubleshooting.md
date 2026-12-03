@@ -50,5 +50,8 @@ di tengah pertandingan: keputusan berikutnya langsung memakai mode baru.
 - Semua akun terlihat logout padahal sudah login (runner versi ≤ 2.7): runner lama memakai `chrome-headless-shell` yang menghapus cookie profil. Perbarui (`git pull && npm run build`), lalu login ulang tiap akun.
 - Akun terlihat logout: `npm run accounts -- login <nick>`, login lagi, lalu keluar dengan **Cmd+Q** (bukan hanya tutup jendela).
 - `ProcessSingleton`/profil sedang dipakai: pastikan Chromium login sebelumnya benar-benar sudah keluar, lalu jalankan ulang.
+- Dashboard terbuka tapi tidak ada browser bot: memang begitu sejak runner versi terbaru. Pilih akun di **Pengaturan**, lalu tekan **Mulai bot** (atau jalankan dengan `--now`).
+- Preset atau tombol baru tidak muncul di dashboard: build lama. Jalankan `git pull && npm run build`, restart runner, lalu muat ulang tab dashboard (Cmd+Shift+R).
+- Bot tetap membuat room padahal ingin jadi tamu: host masih akun bot. Pilih preset **1 bot jadi tamu** atau pilih akun manual di kolom Host.
 - Dashboard tidak memuat gambar: tunggu beberapa detik (screenshot baru diambil setelah tab dashboard dibuka) dan pastikan runner dijalankan dengan `--dashboard`. Port lain: `--dashboard 7000`.
 - Error `smartAccounts`: nick harus ada di `accounts` dan tidak boleh sama dengan `winnerName` di mode grind.

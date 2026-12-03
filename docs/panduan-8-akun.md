@@ -148,10 +148,11 @@ Ini menjalankan `npm run runner -- doctor`: memeriksa Node, Playwright, `dist/bo
 caffeinate -i npm run accounts -- start      # macOS: Mac tidak tidur selama bot jalan
 ```
 
-Jalankan di Terminal biasa (prosesnya terus berjalan sampai `Ctrl+C`). Lalu buka <http://127.0.0.1:6262> di browser biasa. Dashboard menampilkan papan (pemilik petak, bangunan, posisi pion), tabel pemain (kas, kekayaan, utang, kartu, Lapas/AFK), ronde/fase/giliran, log gabungan, serta kartu per akun berisi tangkapan layar dan keputusan bot terakhir. Tiap akun (atau semua sekaligus) punya tombol `Jeda bot`, `Lanjutkan bot`, `Muat ulang halaman`, dan `Restart`; `Hentikan runner` sama dengan `Ctrl+C`. Rincian: [runner.md](runner.md#dashboard). Perintah yang setara tanpa skrip:
+Jalankan di Terminal biasa (prosesnya terus berjalan sampai `Ctrl+C`). Lalu buka <http://127.0.0.1:6262> di browser biasa. **Bot belum jalan**: buka **Pengaturan**, pilih preset **Semua akun bot** (8 jendela), Simpan, lalu tekan **Mulai bot**. Mau main bareng? Pilih **1 bot jadi host** atau **1 bot jadi tamu**: hanya 1 jendela bot, 7 akun lain kamu mainkan sendiri. Dashboard menampilkan papan (pemilik petak, bangunan, posisi pion), tabel pemain (kas, kekayaan, utang, kartu, Lapas/AFK), ronde/fase/giliran, log gabungan, serta kartu per akun berisi tangkapan layar dan keputusan bot terakhir. Tiap akun (atau semua sekaligus) punya tombol `Jeda bot`, `Lanjutkan bot`, `Muat ulang halaman`, dan `Restart`. `Hentikan bot` menutup browser bot tapi dashboard tetap jalan; `Tutup runner & dashboard` sama dengan `Ctrl+C`. Rincian: [runner.md](runner.md#dashboard). Perintah yang setara tanpa skrip:
 
 ```bash
 npm run runner -- run --config runner.config.json --dashboard
+npm run runner -- run --config runner.config.json --dashboard --now   # langsung jalan tanpa menunggu Mulai bot
 ```
 
 Mau melihat jendela aslinya (misalnya saat pertama kali mencoba)? Tambahkan `--headful`:
@@ -162,7 +163,7 @@ npm run runner -- run --config runner.config.json --headful
 
 **Mulai & main lagi bersama-sama:** tambahkan `"timing": { "minStartPlayers": 8 }` di `runner.config.json`. Host baru `Mulai main` setelah kedelapan akun hadir. Setelah game selesai host menekan `Main lagi` hanya bila ketujuh guest masih di room, terhubung, dan tidak AFK; kalau ada yang hilang, host menunggu sebentar lalu `Keluar`, membuat room baru, dan mengundang semuanya lagi. Akun rusak tidak menahan selamanya: setelah `watchdogMs` di ruang tunggu host mulai dengan yang hadir. Hanya akun **host** yang perlu berteman dengan ketujuh akun lain.
 
-**Berhenti:** tekan `Ctrl+C` sekali di Terminal (atau tombol `Berhenti setelah game selesai` di dashboard): bot menyelesaikan game yang sedang berjalan dulu, lalu berhenti. Mau berhenti saat itu juga? Tekan `Ctrl+C` lagi (atau `Paksa berhenti sekarang`). Tekan `Ctrl+C` ketiga kali hanya kalau macet.
+**Berhenti:** tekan `Ctrl+C` sekali di Terminal (atau `Hentikan bot setelah game selesai` di dashboard, yang membiarkan dashboard tetap jalan): bot menyelesaikan game yang sedang berjalan dulu, lalu berhenti. Mau berhenti saat itu juga? Tekan `Ctrl+C` lagi (atau `Paksa berhenti sekarang`). Tekan `Ctrl+C` ketiga kali hanya kalau macet.
 
 ## 7. Logout, login ulang, ganti akun
 
