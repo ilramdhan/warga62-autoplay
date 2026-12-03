@@ -4,6 +4,20 @@ Semua perubahan penting pada proyek ini dicatat di berkas ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
+## [2.11.0](https://github.com/ilramdhan/warga62-autoplay/compare/v2.10.2...v2.11.0) (2026-12-03)
+
+
+### Features
+
+* **dashboard:** level akun, statistik & riwayat lintas sesi, notifikasi, filter log, CSV ([#50](https://github.com/ilramdhan/warga62-autoplay/issues/50)) ([0008e8c](https://github.com/ilramdhan/warga62-autoplay/commit/0008e8c20431797927183291c1fb3d3d4a29c0e1))
+* mode Kejar Pencapaian, kejar kalahkan Negara, profil akun, dashboard React ([#54](https://github.com/ilramdhan/warga62-autoplay/issues/54)) ([64633fe](https://github.com/ilramdhan/warga62-autoplay/commit/64633feed8a711c689e452973553eb72f1efb6de))
+* **runner:** nick dibaca otomatis dari game, pilih akun ikut main di dashboard ([#53](https://github.com/ilramdhan/warga62-autoplay/issues/53)) ([6f6d48a](https://github.com/ilramdhan/warga62-autoplay/commit/6f6d48a1bf4a148406413824bd3ae4339f986a07))
+
+
+### Bug Fixes
+
+* **upgrade:** bot akhirnya membangun + tuning smart segala medan ([#51](https://github.com/ilramdhan/warga62-autoplay/issues/51)) ([3a51943](https://github.com/ilramdhan/warga62-autoplay/commit/3a519430be20fa0fe283a431b0b251f7aadf6098))
+
 ## [2.10.2](https://github.com/ilramdhan/warga62-autoplay/compare/v2.10.1...v2.10.2) (2026-12-01)
 
 
