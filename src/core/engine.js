@@ -77,6 +77,8 @@ export function runTimeoutFor(handler, { tempo = 1, fallbackMs = RUN_TIMEOUT_MS 
 }
 /** Batas total di ruang tunggu (kelipatan watchdogMs) walau handler terus "beraksi"; lalu pulang. */
 export const LOBBY_DEADLINE_MULT = 5;
+/** Batas diam di tengah game sebelum room dimuat ulang (watchdogMs yang lebih kecil tetap menang). */
+export const IN_GAME_WATCHDOG_MS = 60000;
 /** Banner RoomPage saat koneksi room putus / menyambung ulang. */
 export const RECONNECT_RE = /koneksi putus, menyambung lagi|menyambung lagi ke room/;
 
@@ -506,7 +508,14 @@ export function createEngine({ getConfig, emit, log, handlers = allHandlers, env
       // (5× watchdog) agar room mati tetap ditinggalkan.
       const guestHome = cfg.role === 'guest' && (path === '/' || path.startsWith('/online'));
       const guestWaits = cfg.role === 'guest' && (scopes.has('lobby') || game?.phase === 'game_over');
-      const limit = guestWaits ? cfg.timing.watchdogMs * 5 : cfg.timing.watchdogMs;
+      const inGame = path.startsWith('/room/') && !scopes.has('lobby') && game?.phase !== 'game_over';
+      // Di tengah game sinyal progres (giliran/kas/posisi) berubah tiap beberapa detik; diam selama IN_GAME_WATCHDOG_MS
+      // berarti koneksi room mati diam-diam, jadi reload lebih cepat (pulang tetap menunggu watchdogMs penuh).
+      const limit = guestWaits
+        ? cfg.timing.watchdogMs * 5
+        : inGame
+          ? Math.min(cfg.timing.watchdogMs, IN_GAME_WATCHDOG_MS)
+          : cfg.timing.watchdogMs;
       const lobbyStuck =
         memo.lobbySince != null && now() - memo.lobbySince > cfg.timing.watchdogMs * LOBBY_DEADLINE_MULT;
       if (lobbyStuck) {
@@ -520,12 +529,13 @@ export function createEngine({ getConfig, emit, log, handlers = allHandlers, env
         memo.reconnectLogged = true;
         lastActionAt = now();
       } else if (!guestHome && now() - lastActionAt > limit) {
-        lastActionAt = now();
-        const inGame = path.startsWith('/room/') && !scopes.has('lobby') && game?.phase !== 'game_over';
         // Di tengah game: muat ulang room yang sama dulu (kursi tetap). Macet lagi dalam 2× batas -> reload
-        // ditolak jedanya -> pulang seperti biasa.
-        if (inGame && act.reload?.(limit * 2)) log.warn('Tidak ada aksi terlalu lama; memuat ulang room.');
-        else {
+        // ditolak jedanya -> pulang, tapi baru setelah watchdogMs penuh (pemain manual yang lambat tidak mengusir bot).
+        if (inGame && act.reload?.(limit * 2)) {
+          lastActionAt = now();
+          log.warn('Tidak ada aksi terlalu lama; memuat ulang room.');
+        } else if (!inGame || now() - lastActionAt > cfg.timing.watchdogMs) {
+          lastActionAt = now();
           log.warn('Tidak ada aksi terlalu lama; kembali ke beranda.');
           memo = {};
           act.goHome(0);

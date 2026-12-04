@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createEngine, isNewGame, LOBBY_DEADLINE_MULT } from '../src/core/engine.js';
+import { createEngine, isNewGame, IN_GAME_WATCHDOG_MS, LOBBY_DEADLINE_MULT } from '../src/core/engine.js';
 import { normalizeConfig } from '../src/core/config.js';
 import { norm } from '../src/core/dom/query.js';
 
@@ -263,6 +263,27 @@ test('watchdog di tengah game: reload room dulu, macet lagi (reload ditolak jeda
   assert.equal(homes(), 0);
   allowed = false;
   clock.t += WATCHDOG + 1000;
+  await engine.tick();
+  assert.equal(homes(), 1);
+});
+
+test('watchdog di tengah game: reload setelah IN_GAME_WATCHDOG_MS, pulang baru setelah watchdogMs penuh', async (t) => {
+  let allowed = true;
+  const { engine, clock, homes, reloads } = setup(t, {
+    handlers: [handler({ run: async () => false })],
+    games: () => ({ phase: 'pre_roll', round: 3, players: [{ id: 1, name: 'A', cash: 1, position: 0 }] }),
+    reloadOk: () => allowed,
+    timing: { watchdogMs: 180000 },
+  });
+  await engine.tick();
+  clock.t += IN_GAME_WATCHDOG_MS + 1000;
+  await engine.tick();
+  assert.equal(reloads(), 1, 'reload setelah 60 dtk diam, bukan 180 dtk');
+  allowed = false;
+  clock.t += IN_GAME_WATCHDOG_MS + 1000;
+  await engine.tick();
+  assert.equal(homes(), 0, 'reload ditolak jeda: belum pulang sebelum watchdogMs');
+  clock.t += 180000;
   await engine.tick();
   assert.equal(homes(), 1);
 });

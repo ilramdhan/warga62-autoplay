@@ -48,6 +48,7 @@ diverifikasi; bila nama tidak terbaca, host tetap mulai setelah jendela undangan
 
 Guest yang menunggu di ruang tunggu tidak memicu watchdog (dulu dipulangkan ke beranda setelah `watchdogMs`).
 Terlepas dari aksi handler, bot yang berada di ruang tunggu lebih dari 5× `watchdogMs` (`memo.lobbySince`) kembali ke beranda.
+Di tengah game, room dimuat ulang setelah 60 detik tanpa progres (`IN_GAME_WATCHDOG_MS`, atau `watchdogMs` bila lebih kecil); pulang ke beranda tetap menunggu `watchdogMs` penuh.
 
 Watchdog di `/room/*`: selama banner `Koneksi putus, menyambung lagi…` / `Menyambung lagi ke room…` terlihat, waktu diam tidak dihitung. Di tengah game (bukan ruang tunggu/`game_over`) batas pertama memuat ulang room yang sama (`act.reload`, jeda 2× batas); macet lagi dalam jeda itu baru kembali ke beranda (kursi hilang). Host yang gagal `Buat room` 3× berturut-turut memuat ulang `/online` (paling sering sekali per 5 menit). Watchdog runner juga memuat ulang room yang sama bila halaman di `/room/*`.
 
