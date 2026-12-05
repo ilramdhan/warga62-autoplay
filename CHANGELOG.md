@@ -4,6 +4,18 @@ Semua perubahan penting pada proyek ini dicatat di berkas ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
+## [2.14.0](https://github.com/ilramdhan/warga62-autoplay/compare/v2.13.0...v2.14.0) (2026-12-05)
+
+
+### Features
+
+* **grind:** feeder tidak bangkrut/kabur sebelum ronde 5, ronde feed diacak per akun ([#71](https://github.com/ilramdhan/warga62-autoplay/issues/71)) ([68b9841](https://github.com/ilramdhan/warga62-autoplay/commit/68b984181cdf42acf2c03921bc8d4f6bd422706a))
+
+
+### Bug Fixes
+
+* **engine:** watchdog di tengah game memuat ulang room setelah 60 dtk ([#69](https://github.com/ilramdhan/warga62-autoplay/issues/69)) ([de13b70](https://github.com/ilramdhan/warga62-autoplay/commit/de13b705f65fd0da285b15d1309e3c8ce367c331))
+
 ## [2.13.0](https://github.com/ilramdhan/warga62-autoplay/compare/v2.12.0...v2.13.0) (2026-12-03)
 
 
