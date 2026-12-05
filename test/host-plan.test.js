@@ -57,7 +57,7 @@ test('planGame: undian beatNegara per game & rencana achieve dari profil target'
   assert.ok(plan.achievePlan, 'rencana achieve dibuat');
   assert.ok(plan.achievePlan.flags.main && plan.achievePlan.flags.support);
   const pc = accountPatch(plan, 'c', 'arena');
-  assert.deepEqual(pc, { achievePlan: null, beatNegara: true });
+  assert.deepEqual(pc, { achievePlan: null, beatNegara: true, feedRound: 5 });
   const pb = accountPatch(plan, 'b', 'achieve');
   assert.equal(pb.beatNegara, false);
   assert.equal(pb.achieveTarget, 'b');

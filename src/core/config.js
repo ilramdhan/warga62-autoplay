@@ -28,6 +28,8 @@ export const DEFAULT_CONFIG = {
   beatNegara: false,
   // Rencana pencapaian game ini (mode achieve), diisi runner / bridge: { focus[], room{}, flags{main, support} }.
   achievePlan: null,
+  // Ronde paling awal feeder/support boleh bangkrut (diundi host per akun per game, 0 = pakai minimum 3).
+  feedRound: 0,
   room: {
     access: 'privat',
     mode: 'survival',
@@ -250,6 +252,7 @@ export function normalizeConfig(partial = {}) {
     // Undian host (runner/bridge) untuk akun ini; hanya berlaku di mode arena (pengaman bila host salah kirim).
     beatNegara: bool(src.beatNegara, false) && oneOf(src.mode, MODES, d.mode) === 'arena',
     achievePlan: achievePlanOf(src.achievePlan),
+    feedRound: Math.round(num(src.feedRound, 0, 0, 20)),
     room: {
       access: typeof room.access === 'string' ? room.access.trim().toLowerCase() : d.room.access,
       mode: oneOf(room.mode, ROOM_MODES, d.room.mode),

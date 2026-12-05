@@ -154,6 +154,12 @@ function rankingOf(game) {
  * `env` = seam untuk tes (semua opsional): dom, act, readGame, readMe, readLobby, now, isHidden, path, runTimeoutMs.
  * @param {{getConfig: () => object, emit: (e: object) => void, log: object, handlers?: object[], env?: object}} deps
  */
+/** Ronde paling awal feeder/support boleh bangkrut/keluar (cfg.feedRound dari host, minimum 5). */
+export const feedRoundOf = (cfg) => Math.max(5, Number(cfg?.feedRound) || 0);
+/** Akun grind/achieve (bukan arena) masih di bawah ronde bangkrutnya: tidak boleh pulang dari game. */
+export const feederHolds = (cfg, game) =>
+  (cfg?.mode === 'grind' || cfg?.mode === 'achieve') && Number(game?.round) < feedRoundOf(cfg);
+
 export function createEngine({ getConfig, emit, log, handlers = allHandlers, env = {} }) {
   const dom = env.dom ?? domDefault;
   const act = env.act ?? actDefault;
@@ -534,6 +540,12 @@ export function createEngine({ getConfig, emit, log, handlers = allHandlers, env
         if (inGame && act.reload?.(limit * 2)) {
           lastActionAt = now();
           log.warn('Tidak ada aksi terlalu lama; memuat ulang room.');
+        } else if (inGame && feederHolds(cfg, game)) {
+          // Feeder/support sebelum ronde bangkrutnya: jangan pulang (= kabur dari game); tunggu jeda reload berikutnya.
+          if (!memo.holdLogged) {
+            log.warn(`Macet di ronde ${game.round}; tidak keluar sebelum ronde ${feedRoundOf(cfg)}.`);
+          }
+          memo.holdLogged = true;
         } else if (!inGame || now() - lastActionAt > cfg.timing.watchdogMs) {
           lastActionAt = now();
           log.warn('Tidak ada aksi terlalu lama; kembali ke beranda.');
