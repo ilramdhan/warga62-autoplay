@@ -20,7 +20,7 @@ test('pencapaian mati + tanpa auto room: flag kosong, akses tetap aman', () => {
     achievements: { enabled: false },
     room: { autoByAchievement: false, access: 'umum' },
   });
-  assert.deepEqual(cfg.policyFlags, {});
+  assert.deepEqual(cfg.policyFlags, { feeder: { holdBankruptUntilRound: 5 } }, 'grind: hanya tahan bangkrut ronde 5');
   assert.equal(cfg.roomPreset.access, 'privat', 'akses tak dikenal dijepit ke privat');
 });
 
@@ -36,7 +36,7 @@ test('Ronde: roomPreset punya rounds; Survival: rounds null', () => {
 
 test('updateConfig menghitung ulang planner', () => {
   const bot = createBot({ achievements: { enabled: false }, room: { autoByAchievement: false } }, { emit() {} });
-  assert.deepEqual(bot.getConfig().policyFlags, {});
+  assert.deepEqual(bot.getConfig().policyFlags, { feeder: { holdBankruptUntilRound: 5 } });
   bot.updateConfig({ achievements: { enabled: true } });
   assert.ok(bot.getConfig().roomPreset, 'roomPreset tetap ada setelah update');
 });

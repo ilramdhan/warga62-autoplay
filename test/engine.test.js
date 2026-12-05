@@ -253,7 +253,7 @@ test('watchdog di tengah game: reload room dulu, macet lagi (reload ditolak jeda
   let allowed = true;
   const { engine, clock, homes, reloads } = setup(t, {
     handlers: [handler({ run: async () => false })],
-    games: () => ({ phase: 'pre_roll', round: 3, players: [{ id: 1, name: 'A', cash: 1, position: 0 }] }),
+    games: () => ({ phase: 'pre_roll', round: 9, players: [{ id: 1, name: 'A', cash: 1, position: 0 }] }),
     reloadOk: () => allowed,
   });
   await engine.tick();
@@ -271,7 +271,7 @@ test('watchdog di tengah game: reload setelah IN_GAME_WATCHDOG_MS, pulang baru s
   let allowed = true;
   const { engine, clock, homes, reloads } = setup(t, {
     handlers: [handler({ run: async () => false })],
-    games: () => ({ phase: 'pre_roll', round: 3, players: [{ id: 1, name: 'A', cash: 1, position: 0 }] }),
+    games: () => ({ phase: 'pre_roll', round: 9, players: [{ id: 1, name: 'A', cash: 1, position: 0 }] }),
     reloadOk: () => allowed,
     timing: { watchdogMs: 180000 },
   });

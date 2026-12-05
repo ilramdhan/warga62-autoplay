@@ -4,6 +4,10 @@
  */
 import * as strategy from './strategy/index.js';
 
+/** Rentang undian ronde feeder/support mulai boleh bangkrut (min 5: tidak bangkrut/kabur sebelum ronde 5). */
+export const FEED_ROUND_MIN = 5;
+export const FEED_ROUND_MAX = 8;
+
 const lc = (s) =>
   String(s ?? '')
     .trim()
@@ -56,8 +60,14 @@ export function planGame({ cfg, modes = {}, profile = null, gameIndex = 0, rand 
   const bn = c.beatNegaraAccount;
   const chance = Number.isFinite(c.beatNegaraChance) ? c.beatNegaraChance : 0;
   const eligible = bn && modeOf(bn) === 'arena' && roster.some((n) => lc(n) === lc(bn));
+  // Tiap akun dapat ronde bangkrut acak sendiri tiap game (feeder tidak tumbang bersamaan di ronde yang sama).
+  const span = FEED_ROUND_MAX - FEED_ROUND_MIN + 1;
+  const feedRounds = Object.fromEntries(
+    roster.map((n) => [lc(n), FEED_ROUND_MIN + Math.min(span - 1, Math.floor(rand() * span))]),
+  );
   return {
     gameIndex,
+    feedRounds,
     achieveTarget: c.achieveTarget || null,
     achievePlan,
     beatNegara: eligible && rand() < chance ? bn : null,
@@ -74,6 +84,7 @@ export function accountPatch(plan, account, mode, isHost = false) {
     ...(mode === 'achieve' && plan?.achieveTarget ? { achieveTarget: plan.achieveTarget } : {}),
     achievePlan: mode === 'achieve' || isHost ? (plan?.achievePlan ?? null) : null,
     beatNegara: Boolean(plan?.beatNegara) && lc(plan.beatNegara) === lc(account),
+    feedRound: plan?.feedRounds?.[lc(account)] ?? 0,
   };
 }
 

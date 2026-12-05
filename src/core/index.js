@@ -4,7 +4,7 @@
  */
 import { deepMerge, normalizeConfig, validateConfig } from './config.js';
 import { createLogger } from './log.js';
-import { createEngine } from './engine.js';
+import { createEngine, feedRoundOf } from './engine.js';
 import { planAchievements } from './strategy/index.js';
 import { ACHIEVEMENTS } from './data/achievements.js';
 import { safeAccess } from './handlers/util.js';
@@ -23,11 +23,31 @@ function baseRoomPreset(room = {}) {
 const beat = (cfg, flags) => (cfg.beatNegara ? { ...flags, beatNegara: true } : flags);
 
 /**
+ * Feeder (grind) / akun achieve menahan bangkrut sampai cfg.feedRound (acak per game dari host, min 5):
+ * holdBankruptUntilRound diangkat, tidak pernah diturunkan (Juara 2 tetap 10).
+ */
+function withFeedRound(cfg, flags) {
+  if (cfg.mode !== 'grind' && cfg.mode !== 'achieve') return flags;
+  const r = feedRoundOf(cfg);
+  const lift = (f = {}) => ({
+    ...f,
+    holdBankruptUntilRound: Math.max(r, f.holdBankruptUntilRound ?? 0, flags.holdBankruptUntilRound ?? 0),
+  });
+  if (cfg.mode === 'grind') return { ...flags, feeder: lift(flags.feeder) };
+  return { ...flags, main: lift(flags.main), support: lift(flags.support) };
+}
+
+/**
  * Isi cfg.policyFlags dan cfg.roomPreset dari perencana pencapaian.
  * Perencana hanya dijalankan kalau pencapaian diaktifkan atau room diatur otomatis;
  * kalau tidak, flag kosong dan room apa adanya (hanya ditambah `rounds`).
  */
 function withPlan(cfg) {
+  const out = planned(cfg);
+  return { ...out, policyFlags: withFeedRound(cfg, out.policyFlags ?? {}) };
+}
+
+function planned(cfg) {
   const roomPreset = baseRoomPreset(cfg.room);
   // Rencana per game dari host (runner / bridge extension): room dipakai host mana pun; policyFlags = {main, support}
   // apa adanya hanya untuk mode achieve. Akses room tetap dari cfg.room (rencana tidak boleh membuka room Publik).
